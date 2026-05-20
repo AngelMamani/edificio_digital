@@ -35,6 +35,29 @@ Domain/
     IAuthRepository.cs         (contrato; GetByEmailAsync + GetByIdAsync)
     IRefreshTokenRepository.cs (contrato; Add/FindByHash/Update/RevokeAll)
     IPasswordHasher.cs         (contrato implementado por Infrastructure)
+  Usuarios/
+    Usuario.cs                 (entidad admin; sin contraseña)
+    UsuarioTipos.cs            (constantes de tipo)
+    IUsuarioRepository.cs      (ListAsync — listado)
+    IUsuarioQueryRepository.cs (lectura: GetById, Exists)
+    IUsuarioCommandRepository.cs (escritura: Add, Update, roles)
+    README.md                  (guía del módulo)
+  Usuarios/
+    UsuarioListItemDto.cs
+    UsuarioDetailDto.cs
+    CrearUsuarioRequestDto.cs
+    ActualizarUsuarioRequestDto.cs
+    AsignarRolesUsuarioRequestDto.cs
+    UsuarioOperationResultDto.cs
+  Estructura/
+    README.md
+    Sedes/      Sede.cs + ISede*Repository
+    Edificios/  Edificio.cs + IEdificio*Repository
+    Pisos/      Piso.cs + IPiso*Repository
+    Dependencias/ Dependencia.cs + IDependencia*Repository
+    Ambientes/  Ambiente.cs + IAmbiente*Repository
+Estructura/
+  Sedes/ … Ambientes/   (*Dto por entidad)
 ```
 
 ## Cómo extender

@@ -1,4 +1,10 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!--
+    Capa Domain + Shared Kernel.
+    Es el centro de Clean Architecture: 
+    nadie depende de nada externo y todos dependen de él.
+-->
+
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

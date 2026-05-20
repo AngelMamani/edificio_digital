@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 namespace edificio_digital.Service.Auth;
 
+// Autenticación: credenciales, JWT, refresh tokens y revocación.
 public class AuthService(
     IAuthRepository authRepository,
     IPasswordHasher passwordHasher,
@@ -14,6 +15,7 @@ public class AuthService(
 {
     private readonly JwtSettings _jwt = jwtSettings.Value;
 
+    // Login: verifica contraseña, rol vigente, genera tokens y guarda refresh hasheado.
     public async Task<AuthLoginResultDto> LoginAsync(LoginRequestDto request)
     {
         var normalizedEmail = request.Email.Trim();
@@ -77,6 +79,7 @@ public class AuthService(
         };
     }
 
+    // Refresh: valida hash, revoca token viejo, emite nuevo par access + refresh.
     public async Task<RefreshTokenResultDto> RefreshAsync(string refreshToken)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
@@ -122,6 +125,7 @@ public class AuthService(
         };
     }
 
+    // Logout: marca refresh como revocado si existe y está activo.
     public async Task LogoutAsync(string refreshToken)
     {
         if (string.IsNullOrWhiteSpace(refreshToken)) return;
@@ -135,6 +139,7 @@ public class AuthService(
         }
     }
 
+    // Rol mostrado en login: admin tiene prioridad sobre solicitante.
     private static string? ResolverRolPrimario(IEnumerable<string> roles)
     {
         var normalizados = roles.Select(r => r.ToLowerInvariant()).ToHashSet();

@@ -1,0 +1,99 @@
+@using edificio_digital.Models.Domain.Usuarios
+@using edificio_digital.Models.Usuarios
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">Nombre de usuario</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.NombreUsuario" />
+            <ValidationMessage For="@(() => EditModel!.NombreUsuario)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.NombreUsuario" />
+            <ValidationMessage For="@(() => CreateModel!.NombreUsuario)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Correo electrónico</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Email" />
+            <ValidationMessage For="@(() => EditModel!.Email)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Email" />
+            <ValidationMessage For="@(() => CreateModel!.Email)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Nombre completo</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.NombreCompleto" />
+            <ValidationMessage For="@(() => EditModel!.NombreCompleto)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.NombreCompleto" />
+            <ValidationMessage For="@(() => CreateModel!.NombreCompleto)" class="small text-danger" />
+        }
+    </div>
+
+    @if (!EsEdicion)
+    {
+        <div class="col-md-6">
+            <label class="form-label">Contraseña</label>
+            <InputText type="password" class="form-control" @bind-Value="CreateModel!.Contrasena" autocomplete="new-password" />
+            <ValidationMessage For="@(() => CreateModel!.Contrasena)" class="small text-danger" />
+        </div>
+    }
+
+    <div class="col-md-6">
+        <label class="form-label">Tipo</label>
+        @if (EsEdicion)
+        {
+            <InputSelect class="form-select" @bind-Value="EditModel!.Tipo">
+                <option value="@UsuarioTipos.Usuario">@UsuarioTipos.Usuario</option>
+                <option value="@UsuarioTipos.Administrador">@UsuarioTipos.Administrador</option>
+            </InputSelect>
+        }
+        else
+        {
+            <InputSelect class="form-select" @bind-Value="CreateModel!.Tipo">
+                <option value="@UsuarioTipos.Usuario">@UsuarioTipos.Usuario</option>
+                <option value="@UsuarioTipos.Administrador">@UsuarioTipos.Administrador</option>
+            </InputSelect>
+        }
+    </div>
+
+    <div class="col-12">
+        <label class="form-label d-block">Roles</label>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="rol-admin"
+                   checked="@RolAdminSeleccionado"
+                   @onchange="e => RolAdminSeleccionadoChanged.InvokeAsync((bool)(e.Value ?? false))" />
+            <label class="form-check-label" for="rol-admin">@AppConstants.Roles.Display.Admin</label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="rol-solicitante"
+                   checked="@RolSolicitanteSeleccionado"
+                   @onchange="e => RolSolicitanteSeleccionadoChanged.InvokeAsync((bool)(e.Value ?? false))" />
+            <label class="form-check-label" for="rol-solicitante">@AppConstants.Roles.Display.Solicitante</label>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public CrearUsuarioRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarUsuarioRequestDto? EditModel { get; set; }
+    [Parameter] public bool RolAdminSeleccionado { get; set; }
+    [Parameter] public EventCallback<bool> RolAdminSeleccionadoChanged { get; set; }
+    [Parameter] public bool RolSolicitanteSeleccionado { get; set; }
+    [Parameter] public EventCallback<bool> RolSolicitanteSeleccionadoChanged { get; set; }
+}

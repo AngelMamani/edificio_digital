@@ -1,29 +1,51 @@
 using edificio_digital.Entity.Model.Usuario;
-using edificio_digital.Models.Common;
 using edificio_digital.Models.Domain.Auth;
+using edificio_digital.Models.Domain.Usuarios;
+using RolNombresSistema = edificio_digital.Models.Domain.Seguridad.Roles.RolNombresSistema;
 using Microsoft.EntityFrameworkCore;
+using EntityUsuario = edificio_digital.Entity.Model.Usuario.Usuario;
 
 namespace edificio_digital.Entity.Data;
 
+/// <summary>
+/// Orquestación de arranque: migraciones, datos de referencia (orden FK) y usuario admin.
+/// </summary>
 public static class DbSeeder
 {
-    public static async Task SeedAsync(AppDbContext db, IPasswordHasher hasher, CancellationToken ct = default)
+    public static async Task SeedAsync(
+        AppDbContext db,
+        IPasswordHasher hasher,
+        bool resetSeedCredentials = false,
+        CancellationToken ct = default)
     {
         await db.Database.MigrateAsync(ct);
 
-        var rolAdmin = await EnsureRolAsync(db, AppConstants.Roles.Admin, AppConstants.Roles.Display.Admin, ct);
-        var rolSolicitante = await EnsureRolAsync(db, AppConstants.Roles.Solicitante, AppConstants.Roles.Display.Solicitante, ct);
+        var rolAdmin = await EnsureRolAsync(
+            db,
+            UsuarioRolesProyeccion.Admin,
+            RolNombresSistema.Admin,
+            ct);
+        _ = await EnsureRolAsync(
+            db,
+            UsuarioRolesProyeccion.Solicitante,
+            RolNombresSistema.Solicitante,
+            ct);
+
+        await CatalogSeeder.SeedReferenceDataAsync(db, rolAdmin.Id, ct);
 
         await EnsureUsuarioConRolAsync(
             db,
             hasher,
-            email: "admin@edificiodigital.com",
-            nombreUsuario: "admin",
+            email: UsuarioSistemaSeed.Email,
+            nombreUsuario: UsuarioSistemaSeed.NombreUsuario,
             nombreCompleto: "Administrador del sistema",
-            tipo: AppConstants.Roles.Display.Admin,
+            tipo: UsuarioTipos.Administrador,
             contrasenaPlana: "admin",
             rol: rolAdmin,
+            resetSeedCredentials,
             ct);
+
+        await LinkAdminToCatalogDependenciaAsync(db, ct);
     }
 
     private static async Task<Rol> EnsureRolAsync(AppDbContext db, string codigo, string nombre, CancellationToken ct)
@@ -46,13 +68,14 @@ public static class DbSeeder
         string tipo,
         string contrasenaPlana,
         Rol rol,
+        bool resetSeedCredentials,
         CancellationToken ct)
     {
         var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email, ct);
 
         if (usuario is null)
         {
-            usuario = new Usuario
+            usuario = new EntityUsuario
             {
                 Id = Guid.NewGuid(),
                 NombreUsuario = nombreUsuario,
@@ -67,35 +90,75 @@ public static class DbSeeder
         }
         else
         {
-            var contrasenaCambio = !hasher.Verify(contrasenaPlana, usuario.Contrasena);
-            var datosCambio = usuario.Tipo != tipo
-                || !usuario.Activo
-                || usuario.NombreCompleto != nombreCompleto
-                || usuario.NombreUsuario != nombreUsuario;
-
-            if (contrasenaCambio || datosCambio)
+            if (!usuario.Activo)
             {
-                if (contrasenaCambio) usuario.Contrasena = hasher.Hash(contrasenaPlana);
-                usuario.Tipo = tipo;
                 usuario.Activo = true;
-                usuario.NombreCompleto = nombreCompleto;
-                usuario.NombreUsuario = nombreUsuario;
                 await db.SaveChangesAsync(ct);
+            }
+
+            if (resetSeedCredentials)
+            {
+                var contrasenaCambio = !hasher.Verify(contrasenaPlana, usuario.Contrasena);
+                var datosCambio = usuario.Tipo != tipo
+                    || usuario.NombreCompleto != nombreCompleto
+                    || usuario.NombreUsuario != nombreUsuario;
+
+                if (contrasenaCambio || datosCambio)
+                {
+                    if (contrasenaCambio) usuario.Contrasena = hasher.Hash(contrasenaPlana);
+                    usuario.Tipo = tipo;
+                    usuario.NombreCompleto = nombreCompleto;
+                    usuario.NombreUsuario = nombreUsuario;
+                    await db.SaveChangesAsync(ct);
+                }
             }
         }
 
-        var asignado = await db.UsuariosRoles
-            .AnyAsync(ur => ur.UsuarioId == usuario.Id && ur.RolId == rol.Id, ct);
+        await EnsureVigenteUsuarioRolAsync(db, usuario.Id, rol, ct);
+    }
 
-        if (!asignado)
+    private static async Task EnsureVigenteUsuarioRolAsync(
+        AppDbContext db,
+        Guid usuarioId,
+        Rol rol,
+        CancellationToken ct)
+    {
+        var ahora = DateTime.UtcNow;
+
+        var tieneVigente = await db.UsuariosRoles.AnyAsync(
+            ur => ur.UsuarioId == usuarioId
+                && ur.RolId == rol.Id
+                && ur.VigenciaDesde <= ahora
+                && (ur.VigenciaHasta == null || ur.VigenciaHasta > ahora),
+            ct);
+
+        if (tieneVigente) return;
+
+        db.UsuariosRoles.Add(new UsuarioRol
         {
-            db.UsuariosRoles.Add(new UsuarioRol
-            {
-                Id = Guid.NewGuid(),
-                UsuarioId = usuario.Id,
-                RolId = rol.Id,
-                VigenciaDesde = DateTime.UtcNow
-            });
+            Id = Guid.NewGuid(),
+            UsuarioId = usuarioId,
+            RolId = rol.Id,
+            VigenciaDesde = ahora
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task LinkAdminToCatalogDependenciaAsync(AppDbContext db, CancellationToken ct)
+    {
+        var dep = await db.Dependencias.FirstOrDefaultAsync(
+            d => d.Codigo == CatalogSeeder.DependenciaCodigo,
+            ct);
+        if (dep is null) return;
+
+        var admin = await db.Usuarios.FirstOrDefaultAsync(
+            u => u.Email == UsuarioSistemaSeed.Email,
+            ct);
+        if (admin is null) return;
+
+        if (admin.DependenciaId != dep.Id)
+        {
+            admin.DependenciaId = dep.Id;
             await db.SaveChangesAsync(ct);
         }
     }

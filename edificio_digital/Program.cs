@@ -9,6 +9,20 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using edificio_digital.Models.Domain.Usuarios;
+using edificio_digital.Service.Usuarios;
+using edificio_digital.Entity.Usuarios;
+using edificio_digital.Entity.Estructura;
+using edificio_digital.Entity.Seguridad;
+using edificio_digital.Entity.Recursos;
+using edificio_digital.Entity.Disponibilidad;
+using edificio_digital.Entity.Reservas;
+using edificio_digital.Entity.Auditoria;
+using edificio_digital.Service.Estructura;
+using edificio_digital.Service.Seguridad;
+using edificio_digital.Service.Recursos;
+using edificio_digital.Service.Disponibilidad;
+using edificio_digital.Service.Reservas;
+using edificio_digital.Service.Auditoria;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +34,31 @@ builder.Services.AddScoped<IAuthRepository, PostgreSqlAuthRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, PostgreSqlRefreshTokenRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IUsuario, Users>();
+builder.Services.AddScoped<PostgreSqlUsuarioRepository>();
+builder.Services.AddScoped<IUsuarioRepository>(sp => sp.GetRequiredService<PostgreSqlUsuarioRepository>());
+builder.Services.AddScoped<IUsuarioQueryRepository>(sp => sp.GetRequiredService<PostgreSqlUsuarioRepository>());
+builder.Services.AddScoped<IUsuarioCommandRepository>(sp => sp.GetRequiredService<PostgreSqlUsuarioRepository>());
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+
+// Infrastructure + Application · Estructura (repos PostgreSQL + casos de uso).
+builder.Services.AddEstructuraRepositories();
+builder.Services.AddEstructuraApplicationServices();
+
+// Infrastructure + Application · Seguridad (roles, permisos, asignaciones).
+builder.Services.AddSeguridadRepositories();
+builder.Services.AddSeguridadApplicationServices();
+
+builder.Services.AddRecursosRepositories();
+builder.Services.AddRecursosApplicationServices();
+
+builder.Services.AddDisponibilidadRepositories();
+builder.Services.AddDisponibilidadApplicationServices();
+
+builder.Services.AddReservasRepositories();
+builder.Services.AddReservasApplicationServices();
+
+builder.Services.AddAuditoriaRepositories();
+builder.Services.AddAuditoriaApplicationServices();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
@@ -67,8 +105,16 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// MapStaticAssets sirve wwwroot + _framework (WASM). No usar UseStaticFiles aquí:
+// puede interferir con los assets con huella del cliente y provocar 404/SRI en `/_framework/*`.
+
 app.Use(async (context, next) =>
 {
+    // connect-src: en Development las DevTools pueden pedir fuentes TS del runtime WASM (raw.githubusercontent.com).
+    var connectSrc = app.Environment.IsDevelopment()
+        ? "connect-src 'self' https://raw.githubusercontent.com; "
+        : "connect-src 'self'; ";
+
     var headers = context.Response.Headers;
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "DENY";
@@ -78,11 +124,11 @@ app.Use(async (context, next) =>
     headers["Cross-Origin-Resource-Policy"] = "same-origin";
     headers["Content-Security-Policy"] =
         "default-src 'self'; " +
-        "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; " +
-        "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; " +
+        "script-src 'self' 'wasm-unsafe-eval'; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "font-src 'self' https://fonts.gstatic.com; " +
         "img-src 'self' data: blob:; " +
-        "connect-src 'self'; " +
+        connectSrc +
         "frame-ancestors 'none'; " +
         "base-uri 'self'; " +
         "form-action 'self'; " +
@@ -90,7 +136,6 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.UseStaticFiles();
 app.UseAntiforgery();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -106,7 +151,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    await DbSeeder.SeedAsync(db, hasher);
+    var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+    await DbSeeder.SeedAsync(db, hasher, resetSeedCredentials: env.IsDevelopment());
 }
 
 app.Run();

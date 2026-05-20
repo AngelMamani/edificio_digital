@@ -1,0 +1,274 @@
+Project edificio_digital {
+  database_type: "PostgreSQL"
+  Note: "DER multisede para sistema de ambientes y recursos"
+}
+
+Table sedes {
+  id uuid [pk]
+  codigo varchar [not null, unique]
+  nombre varchar [not null]
+  direccion varchar
+  activo boolean [not null, default: true]
+}
+
+Table edificios {
+  id uuid [pk]
+  sede_id uuid [not null, ref: > sedes.id]
+  codigo varchar [not null]
+  nombre varchar [not null]
+  activo boolean [not null, default: true]
+
+  indexes {
+    (sede_id, codigo) [unique]
+  }
+}
+
+Table pisos {
+  id uuid [pk]
+  edificio_id uuid [not null, ref: > edificios.id]
+  numero int [not null]
+  nombre varchar
+  activo boolean [not null, default: true]
+
+  indexes {
+    (edificio_id, numero) [unique]
+  }
+}
+
+Table dependencias {
+  id uuid [pk]
+  sede_id uuid [not null, ref: > sedes.id]
+  codigo varchar [not null]
+  nombre varchar [not null]
+  tipo varchar [not null] // FACULTAD, AREA_ADMINISTRATIVA, etc.
+  activo boolean [not null, default: true]
+
+  indexes {
+    (sede_id, codigo) [unique]
+  }
+}
+
+Table ambientes {
+  id uuid [pk]
+  piso_id uuid [not null, ref: > pisos.id]
+  dependencia_id uuid [not null, ref: > dependencias.id]
+  codigo varchar [not null]
+  nombre varchar [not null]
+  tipo varchar [not null] // AULA, LABORATORIO, OFICINA...
+  aforo_maximo int [not null]
+  estado varchar [not null] // ACTIVO, BLOQUEADO, INACTIVO
+  publicable boolean [not null, default: false]
+  observacion text
+
+  indexes {
+    (piso_id, codigo) [unique]
+  }
+}
+
+Table equipos {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  dependencia_id uuid [not null, ref: > dependencias.id]
+  codigo_patrimonial varchar [not null, unique]
+  serie varchar
+  nombre varchar [not null]
+  tipo varchar [not null]
+  estado varchar [not null] // OPERATIVO, MANTENIMIENTO, BAJA
+}
+
+Table historial_tipo_ambiente {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  tipo_anterior varchar [not null]
+  tipo_nuevo varchar [not null]
+  motivo_cambio varchar [not null]
+  fecha_cambio timestamp [not null]
+}
+
+Table bloqueos_ambiente {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  bloqueado_por_usuario_id uuid [not null, ref: > usuarios.id]
+  motivo_bloqueo varchar [not null]
+  bloqueado_en timestamp [not null]
+  desbloqueado_por_usuario_id uuid [ref: > usuarios.id]
+  motivo_desbloqueo varchar
+  desbloqueado_en timestamp
+  activo boolean [not null, default: true]
+}
+
+Table historial_uso_equipo {
+  id uuid [pk]
+  equipo_id uuid [not null, ref: > equipos.id]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  usuario_id uuid [ref: > usuarios.id]
+  inicio timestamp [not null]
+  fin timestamp
+  motivo varchar
+}
+
+Table usuarios {
+  id uuid [pk]
+  dependencia_id uuid [ref: > dependencias.id]
+  tipo varchar [not null] // ADMIN, DOCENTE, ESTUDIANTE, EXTERNO, PUBLICO...
+  username varchar [not null, unique]
+  email varchar [not null, unique]
+  nombre_completo varchar [not null]
+  activo boolean [not null, default: true]
+}
+
+Table roles {
+  id uuid [pk]
+  codigo varchar [not null, unique]
+  nombre varchar [not null]
+}
+
+Table permisos {
+  id uuid [pk]
+  codigo varchar [not null, unique]
+  recurso varchar [not null]
+  accion varchar [not null]
+}
+
+Table usuarios_roles {
+  id uuid [pk]
+  usuario_id uuid [not null, ref: > usuarios.id]
+  rol_id uuid [not null, ref: > roles.id]
+  vigencia_desde timestamp [not null]
+  vigencia_hasta timestamp
+
+  indexes {
+    (usuario_id, rol_id, vigencia_desde) [unique]
+  }
+}
+
+Table roles_permisos {
+  id uuid [pk]
+  rol_id uuid [not null, ref: > roles.id]
+  permiso_id uuid [not null, ref: > permisos.id]
+
+  indexes {
+    (rol_id, permiso_id) [unique]
+  }
+}
+
+Table franjas_horarias {
+  id uuid [pk]
+  dia_semana int [not null] // 1-7
+  hora_inicio time [not null]
+  hora_fin time [not null]
+
+  indexes {
+    (dia_semana, hora_inicio, hora_fin) [unique]
+  }
+}
+
+Table disponibilidades_ambiente {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  franja_horaria_id uuid [not null, ref: > franjas_horarias.id]
+  vigencia_desde date [not null]
+  vigencia_hasta date
+  disponible boolean [not null, default: true]
+}
+
+Table prioridades_reserva {
+  id uuid [pk]
+  rol_id uuid [ref: > roles.id]
+  tipo_usuario varchar // opcional cuando no aplica por rol
+  nivel_prioridad int [not null]
+  antelacion_horas int [not null, default: 0]
+  activo boolean [not null, default: true]
+}
+
+Table reservas {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  solicitante_id uuid [not null, ref: > usuarios.id]
+  dependencia_solicitante_id uuid [ref: > dependencias.id]
+  tipo_reserva varchar [not null] // PUNTUAL, RANGO_DIAS, RECURRENTE
+  fecha_inicio date [not null]
+  fecha_fin date [not null]
+  hora_inicio time
+  hora_fin time
+  tipo_franja varchar [not null] // HORARIO_ESPECIFICO, TODO_EL_DIA
+  regla_recurrencia varchar
+  estado varchar [not null] // PENDIENTE, APROBADA...
+  prioridad_aplicada int [not null, default: 0]
+  motivo varchar [not null]
+}
+
+Table reservas_calendario_dia {
+  id uuid [pk]
+  reserva_id uuid [not null, ref: > reservas.id]
+  fecha date [not null]
+  hora_inicio time [not null]
+  hora_fin time [not null]
+  estado varchar [not null]
+
+  indexes {
+    (reserva_id, fecha, hora_inicio, hora_fin)
+  }
+}
+
+Table historial_uso_ambiente {
+  id uuid [pk]
+  ambiente_id uuid [not null, ref: > ambientes.id]
+  usuario_id uuid [ref: > usuarios.id]
+  reserva_id uuid [ref: > reservas.id]
+  inicio timestamp [not null]
+  fin timestamp
+  tipo_uso varchar [not null]
+  observacion text
+}
+
+Table bitacora_auditoria {
+  id uuid [pk]
+  fecha_hora timestamp [not null]
+  tabla varchar [not null]
+  registro_id varchar [not null]
+  accion varchar [not null]
+  valores_anteriores_json text
+  valores_nuevos_json text
+  direccion_ip varchar
+  agente_usuario varchar
+  actor_usuario_id uuid [ref: > usuarios.id]
+}
+
+// Bitácoras independientes (sin FK)
+Table historial_login {
+  id uuid [pk]
+  fecha_hora timestamp [not null]
+  usuario_intentado varchar [not null]
+  exitoso boolean [not null]
+  causa varchar
+  detalle_error text
+  direccion_ip varchar
+  agente_usuario varchar
+}
+
+Table historial_configuracion {
+  id uuid [pk]
+  fecha_hora timestamp [not null]
+  modulo varchar [not null]
+  clave_configuracion varchar [not null]
+  valor_anterior text
+  valor_nuevo text
+  accion varchar [not null]
+  ejecutado_por varchar
+  observacion text
+}
+
+Table historial_movimiento_global {
+  id uuid [pk]
+  fecha_hora timestamp [not null]
+  entidad varchar [not null]
+  entidad_id varchar
+  accion varchar [not null]
+  creado_por varchar
+  modificado_por varchar
+  eliminado_por varchar
+  motivo varchar
+  detalle_json text
+}
+

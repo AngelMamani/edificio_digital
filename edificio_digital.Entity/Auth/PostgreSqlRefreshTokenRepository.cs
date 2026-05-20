@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace edificio_digital.Entity.Auth;
 
+// Persistencia de refresh tokens (tabla seguridad.refresh_tokens; solo guarda hash).
 public class PostgreSqlRefreshTokenRepository(AppDbContext db) : IRefreshTokenRepository
 {
+    // Inserta fila con hash del refresh (nunca el valor en claro).
     public async Task AddAsync(RefreshToken token)
     {
         db.RefreshTokens.Add(new RefreshTokenEntity
@@ -22,6 +24,7 @@ public class PostgreSqlRefreshTokenRepository(AppDbContext db) : IRefreshTokenRe
         await db.SaveChangesAsync();
     }
 
+    // Busca por hash SHA-256 para validar refresh en login/rotación.
     public async Task<RefreshToken?> FindByHashAsync(string tokenHash)
     {
         var entity = await db.RefreshTokens
@@ -31,6 +34,7 @@ public class PostgreSqlRefreshTokenRepository(AppDbContext db) : IRefreshTokenRe
         return entity is null ? null : Map(entity);
     }
 
+    // Actualiza revocación o cadena de reemplazo (rotación de refresh).
     public async Task UpdateAsync(RefreshToken token)
     {
         var entity = await db.RefreshTokens.FirstOrDefaultAsync(x => x.Id == token.Id);
@@ -41,6 +45,7 @@ public class PostgreSqlRefreshTokenRepository(AppDbContext db) : IRefreshTokenRe
         await db.SaveChangesAsync();
     }
 
+    // Revoca todos los refresh activos de un usuario (cierre de sesiones).
     public async Task RevokeAllForUserAsync(Guid userId)
     {
         var now = DateTime.UtcNow;

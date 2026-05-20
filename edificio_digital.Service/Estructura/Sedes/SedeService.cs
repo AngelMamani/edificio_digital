@@ -1,0 +1,141 @@
+using edificio_digital.Models.Domain.Estructura.Sedes;
+using edificio_digital.Models.Estructura.Sedes;
+
+namespace edificio_digital.Service.Estructura.Sedes;
+
+// Casos de uso de Sedes: validaciones de aplicación y delegación a puertos del dominio.
+public class SedeService(
+    ISedeRepository sedeRepository,
+    ISedeQueryRepository sedeQueryRepository,
+    ISedeCommandRepository sedeCommandRepository) : ISedeService
+{
+    // Lista sedes y mapea a DTO de fila.
+    public async Task<IReadOnlyList<SedeListItemDto>> ListAsync(
+        bool soloActivas = false,
+        CancellationToken cancellationToken = default)
+    {
+        var sedes = await sedeRepository.ListAsync(soloActivas, cancellationToken);
+        return sedes.Select(ToListItemDto).ToList();
+    }
+
+    // Detalle por id.
+    public async Task<SedeDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var sede = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
+        return sede is null ? null : ToDetailDto(sede);
+    }
+
+    // Alta de sede con validación de código único.
+    public async Task<SedeOperationResultDto> CreateAsync(
+        CrearSedeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var sede = new Sede
+        {
+            Id = Guid.NewGuid(),
+            Codigo = Sede.NormalizarCodigo(request.Codigo),
+            Nombre = Sede.NormalizarNombre(request.Nombre),
+            Direccion = string.IsNullOrWhiteSpace(request.Direccion) ? null : request.Direccion.Trim(),
+            Activo = request.Activo
+        };
+
+        var validationError = sede.ValidarDatosBasicos();
+        if (validationError is not null)
+            return Fail(validationError);
+
+        if (await sedeQueryRepository.ExistsByCodigoAsync(sede.Codigo, cancellationToken: cancellationToken))
+            return Fail("Ya existe una sede con ese código.");
+
+        await sedeCommandRepository.AddAsync(sede, cancellationToken);
+
+        return new SedeOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Sede creada correctamente.",
+            SedeId = sede.Id
+        };
+    }
+
+    // Actualización de sede existente.
+    public async Task<SedeOperationResultDto> UpdateAsync(
+        Guid id,
+        ActualizarSedeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Sede no encontrada.");
+
+        var sede = new Sede
+        {
+            Id = id,
+            Codigo = Sede.NormalizarCodigo(request.Codigo),
+            Nombre = Sede.NormalizarNombre(request.Nombre),
+            Direccion = string.IsNullOrWhiteSpace(request.Direccion) ? null : request.Direccion.Trim(),
+            Activo = request.Activo
+        };
+
+        var validationError = sede.ValidarDatosBasicos();
+        if (validationError is not null)
+            return Fail(validationError);
+
+        if (await sedeQueryRepository.ExistsByCodigoAsync(sede.Codigo, id, cancellationToken))
+            return Fail("Ya existe otra sede con ese código.");
+
+        await sedeCommandRepository.UpdateAsync(sede, cancellationToken);
+
+        return new SedeOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Sede actualizada correctamente.",
+            SedeId = id
+        };
+    }
+
+    // Cambia solo el flag activo.
+    public async Task<SedeOperationResultDto> SetActivoAsync(
+        Guid id,
+        bool activo,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Sede no encontrada.");
+
+        await sedeCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+
+        return new SedeOperationResultDto
+        {
+            IsSuccess = true,
+            Message = activo ? "Sede activada correctamente." : "Sede desactivada correctamente.",
+            SedeId = id
+        };
+    }
+
+    // DTO listado.
+    private static SedeListItemDto ToListItemDto(Sede s) => new()
+    {
+        Id = s.Id,
+        Codigo = s.Codigo,
+        Nombre = s.Nombre,
+        Direccion = s.Direccion,
+        Activo = s.Activo
+    };
+
+    // DTO detalle.
+    private static SedeDetailDto ToDetailDto(Sede s) => new()
+    {
+        Id = s.Id,
+        Codigo = s.Codigo,
+        Nombre = s.Nombre,
+        Direccion = s.Direccion,
+        Activo = s.Activo
+    };
+
+    // Operación fallida con mensaje.
+    private static SedeOperationResultDto Fail(string message) => new()
+    {
+        IsSuccess = false,
+        Message = message
+    };
+}

@@ -1,0 +1,161 @@
+@page "/admin/usuarios/{Id:guid}"
+@using edificio_digital.Models.Usuarios
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>Editar usuario · Admin</PageTitle>
+
+@if (cargando)
+{
+    <p class="text-secondary">Cargando...</p>
+}
+else if (noEncontrado)
+{
+    <Alert Visible="true" Variant="warning">Usuario no encontrado.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Volver</NavLink>
+}
+else
+{
+    <PageHeader Title="Editar usuario"
+                Eyebrow="ADMIN"
+                Subtitle="@model.NombreCompleto" />
+
+    <Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="danger">@message</Alert>
+
+    <div class="card ed-card-glass">
+        <div class="card-body p-4">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <UsuarioFormFields EditModel="model"
+                                   EsEdicion="true"
+                                   RolAdminSeleccionado="rolAdmin"
+                                   RolAdminSeleccionadoChanged="v => rolAdmin = v"
+                                   RolSolicitanteSeleccionado="rolSolicitante"
+                                   RolSolicitanteSeleccionadoChanged="v => rolSolicitante = v" />
+
+                <div class="form-check form-switch mb-3">
+                    <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo" />
+                    <label class="form-check-label" for="activo">Usuario activo</label>
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary" disabled="@busy">
+                        @(busy ? "Guardando..." : "Guardar cambios")
+                    </button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarUsuarioRequestDto model = new();
+    private bool rolAdmin;
+    private bool rolSolicitante;
+    private bool cargando = true;
+    private bool noEncontrado;
+    private string message = string.Empty;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var response = await Http.GetAsync($"{AppConstants.ApiRoutes.Usuarios.Group}/{Id}");
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+            var detalle = await response.Content.ReadFromJsonAsync<UsuarioDetailDto>();
+            if (detalle is null)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            model = new ActualizarUsuarioRequestDto
+            {
+                NombreUsuario = detalle.NombreUsuario,
+                Email = detalle.Email,
+                NombreCompleto = detalle.NombreCompleto,
+                Tipo = detalle.Tipo,
+                Activo = detalle.Activo,
+                DependenciaId = detalle.DependenciaId,
+                Roles = detalle.Roles.ToList()
+            };
+
+            rolAdmin = detalle.Roles.Contains(AppConstants.Roles.Admin, StringComparer.OrdinalIgnoreCase);
+            rolSolicitante = detalle.Roles.Contains(AppConstants.Roles.Solicitante, StringComparer.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            message = "No se pudo cargar el usuario.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        message = string.Empty;
+        if (!SincronizarRoles())
+            return;
+
+        busy = true;
+        try
+        {
+            var response = await Http.PutAsJsonAsync($"{AppConstants.ApiRoutes.Usuarios.Group}/{Id}", model);
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
+                return;
+            }
+
+            message = await LeerErrorAsync(response);
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private bool SincronizarRoles()
+    {
+        model.Roles = [];
+        if (rolAdmin) model.Roles.Add(AppConstants.Roles.Admin);
+        if (rolSolicitante) model.Roles.Add(AppConstants.Roles.Solicitante);
+
+        if (model.Roles.Count == 0)
+        {
+            message = "Selecciona al menos un rol.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static async Task<string> LeerErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var result = await response.Content.ReadFromJsonAsync<UsuarioOperationResultDto>();
+            if (!string.IsNullOrWhiteSpace(result?.Message))
+                return result.Message;
+        }
+        catch { }
+
+        return $"Error al guardar ({(int)response.StatusCode}).";
+    }
+}

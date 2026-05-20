@@ -1,0 +1,102 @@
+@page "/admin/usuarios/nuevo"
+@using edificio_digital.Models.Usuarios
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>Nuevo usuario · Admin</PageTitle>
+
+<PageHeader Title="Nuevo usuario"
+            Eyebrow="ADMIN"
+            Subtitle="Completa los datos y asigna al menos un rol." />
+
+<Alert Visible="true" Variant="info">
+    La cuenta del sistema usa <strong>admin@edificiodigital.com</strong> y usuario <strong>admin</strong>.
+    Para otro administrador, usa correo y nombre de usuario distintos (no edites la fila del admin del sistema para “crear” uno nuevo).
+</Alert>
+
+<Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="danger">@message</Alert>
+
+<div class="card ed-card-glass">
+    <div class="card-body p-4">
+        <EditForm Model="model" OnValidSubmit="GuardarAsync">
+            <DataAnnotationsValidator />
+            <UsuarioFormFields CreateModel="model"
+                               EsEdicion="false"
+                               RolAdminSeleccionado="rolAdmin"
+                               RolAdminSeleccionadoChanged="v => rolAdmin = v"
+                               RolSolicitanteSeleccionado="rolSolicitante"
+                               RolSolicitanteSeleccionadoChanged="v => rolSolicitante = v" />
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary" disabled="@busy">
+                    @(busy ? "Guardando..." : "Crear usuario")
+                </button>
+                <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Cancelar</NavLink>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private CrearUsuarioRequestDto model = new();
+    private bool rolAdmin;
+    private bool rolSolicitante = true;
+    private string message = string.Empty;
+    private bool busy;
+
+    private async Task GuardarAsync()
+    {
+        message = string.Empty;
+        if (!SincronizarRoles())
+            return;
+
+        busy = true;
+        try
+        {
+            var response = await Http.PostAsJsonAsync(AppConstants.ApiRoutes.Usuarios.Group, model);
+            if (response.IsSuccessStatusCode)
+            {
+                Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
+                return;
+            }
+
+            message = await LeerErrorAsync(response);
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private bool SincronizarRoles()
+    {
+        model.Roles = [];
+        if (rolAdmin) model.Roles.Add(AppConstants.Roles.Admin);
+        if (rolSolicitante) model.Roles.Add(AppConstants.Roles.Solicitante);
+
+        if (model.Roles.Count == 0)
+        {
+            message = "Selecciona al menos un rol.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private static async Task<string> LeerErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var result = await response.Content.ReadFromJsonAsync<UsuarioOperationResultDto>();
+            if (!string.IsNullOrWhiteSpace(result?.Message))
+                return result.Message;
+        }
+        catch { }
+
+        return $"Error al guardar ({(int)response.StatusCode}).";
+    }
+}

@@ -1,4 +1,5 @@
 @page "/admin"
+@using edificio_digital.Models.Common
 
 <PageTitle>Inicio · Admin</PageTitle>
 
@@ -12,7 +13,7 @@
             <div class="card-body">
                 <h5 class="card-title fw-medium">Usuarios</h5>
                 <p class="card-text text-secondary small">Gestiona credenciales y roles.</p>
-                <a class="btn btn-outline-primary btn-sm" href="/admin/usuarios">Ir a usuarios</a>
+                <NavLink class="btn btn-outline-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Ir a usuarios</NavLink>
             </div>
         </div>
     </div>

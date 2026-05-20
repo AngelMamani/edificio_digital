@@ -7,7 +7,8 @@
 - Implementa **casos de uso** (verbos del sistema): `LoginAsync`, `CrearReservaAsync`, `AprobarReservaAsync`, etc.
 - Coordina entidades del dominio, repositorios (a través de sus interfaces) y servicios externos.
 - Devuelve DTOs definidos en `Models`. **Nunca expone tipos de EF Core, HttpContext ni cookies.**
-- Aplica reglas que dependen de varias entidades o de operaciones combinadas (validar disponibilidad, calcular prioridad, decidir página destino tras login, etc.).
+- Aplica reglas que dependen de varias entidades o de operaciones combinadas (padre activo, unicidad, sincronización entre agregados, login, etc.).
+- **Delega en Domain** normalización y `ValidarDatosBasicos` / `ValidarRegistro*`; no duplica catálogos ni validaciones de campo en los servicios.
 
 ## Reglas
 
@@ -19,12 +20,17 @@
 ## Estructura actual
 
 ```
-Auth/
-  IAuthService.cs           Login · Refresh · Logout
-  AuthService.cs            valida credenciales, genera tokens, rota refresh, revoca
-  IJwtTokenService.cs       contrato de generación de JWT (HS256) y refresh value
-  JwtTokenService.cs        impl HS256 con SymmetricSecurityKey + SHA-256 para hash de refresh
+Auth/           IAuthService, AuthService, IJwtTokenService, JwtTokenService
+Usuarios/       IUsuarioService, UsuarioService
+Estructura/     ISedeService … IAmbienteService + EstructuraServiceExtensions
+Seguridad/      IRolService … + SeguridadServiceExtensions
+Recursos/       IEquipoService … + RecursosServiceExtensions
+Disponibilidad/ IFranjaHorariaService, IDisponibilidadAmbienteService + DisponibilidadServiceExtensions
+Reservas/       IPrioridadReservaService … IHistorialUsoAmbienteService + ReservasServiceExtensions
+Auditoria/      IBitacoraAuditoriaService … + AuditoriaServiceExtensions
 ```
+
+**Application (casos de uso DER): completa.** Siguiente fase: Infrastructure (repos) y Presentation (`Program.cs`).
 
 > Nota arquitectónica: `JwtTokenService` está en Service (no en Entity) porque la generación/firma de tokens es una **utilidad de aplicación**, no persistencia. Service depende solo de `Models` y trae los paquetes `System.IdentityModel.Tokens.Jwt` + `Microsoft.Extensions.Options.ConfigurationExtensions`.
 

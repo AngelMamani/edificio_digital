@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace edificio_digital.Entity.Auth;
 
+// Lee credenciales y roles para login (solo usuarios activos).
 public class PostgreSqlAuthRepository(AppDbContext dbContext) : IAuthRepository
 {
+    // Busca por email y devuelve UserCredential con hash y roles vigentes.
     public async Task<UserCredential?> GetByEmailAsync(string email)
     {
         var normalizedEmail = email.Trim().ToLower();
@@ -31,6 +33,7 @@ public class PostgreSqlAuthRepository(AppDbContext dbContext) : IAuthRepository
         return credential;
     }
 
+    // Busca por id de usuario (refresh token); solo activos.
     public async Task<UserCredential?> GetByIdAsync(Guid id)
     {
         var credential = await dbContext.Usuarios
@@ -54,6 +57,7 @@ public class PostgreSqlAuthRepository(AppDbContext dbContext) : IAuthRepository
         return credential;
     }
 
+    // Códigos de rol vigentes desde usuarios_roles.
     private async Task<List<string>> LoadActiveRolesAsync(Guid userId)
     {
         var ahora = DateTime.UtcNow;

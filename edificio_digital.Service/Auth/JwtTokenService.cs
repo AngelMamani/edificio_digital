@@ -9,10 +9,12 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace edificio_digital.Service.Auth;
 
+// Implementación JWT: claims, firma HMAC y refresh (valor + hash). Config en JwtSettings.
 public class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenService
 {
     private readonly JwtSettings _settings = options.Value;
 
+    // Arma claims y devuelve JWT con expiración según AccessTokenMinutes.
     public AccessTokenResult CreateAccessToken(UserCredential user)
     {
         var claims = new List<Claim>
@@ -45,6 +47,7 @@ public class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenService
         return new AccessTokenResult(tokenString, expires);
     }
 
+    // 64 bytes aleatorios en Base64.
     public string CreateRefreshTokenValue()
     {
         var bytes = new byte[64];
@@ -52,6 +55,7 @@ public class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenService
         return Convert.ToBase64String(bytes);
     }
 
+    // Hash hexadecimal SHA-256 del refresh.
     public string HashRefreshToken(string token)
     {
         var bytes = Encoding.UTF8.GetBytes(token);

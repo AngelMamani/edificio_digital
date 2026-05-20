@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!--
+    Capa Application.
+    Orquesta los casos de uso del sistema. 
+    Es el lugar donde vive la lógica de negocio que no es puramente del dominio.
+  -->
+
   <ItemGroup>
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.0" />

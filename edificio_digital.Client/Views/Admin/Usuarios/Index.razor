@@ -1,57 +1,103 @@
-﻿@page "/admin/usuarios-list"
-@using edificio_digital.Models.Models.Usuarios
+@page "/admin/usuarios-list"
+@using edificio_digital.Models.Usuarios
 @inject HttpClient Http
+@inject NavigationManager Nav
 
-<PageTitle>usuarios</PageTitle>
+<PageTitle>Usuarios · Admin</PageTitle>
 
-<PageHeader Title="Panel administrativo"
+<PageHeader Title="Usuarios"
             Eyebrow="ADMIN"
-            Subtitle="Bienvenido. Gestiona usuarios y reservas." />
+            Subtitle="Alta, edición y baja lógica (activo/inactivo).">
+    <Actions>
+        <NavLink class="btn btn-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.UsuariosNuevo">Nuevo usuario</NavLink>
+    </Actions>
+</PageHeader>
 
-<div class="row g-3">
+<Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="@messageVariant" Dismissible="true">
+    @message
+</Alert>
 
-    @if (usuarios is null)
-    {
-        <p>Cargando...</p>
-    }
-    else if (!usuarios.Any())
-    {
-        <p>No hay usuarios.</p>
-    }
-    else
-    {
-        @foreach (var usuario in usuarios)
-        {
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title fw-medium">
-                            Usuario #@usuario.Id
-                        </h5>
-                        <p class="card-text">
-                            <strong>Nombre:</strong> @usuario.NombreCompleto<br />
-                            <strong>Email:</strong> @usuario.Email<br />
-                        </p>
-
-                        <p class="card-text text-secondary small">
-                            Usuario registrado en el sistema
-                        </p>
-                    </div>
-                </div>
-            </div>
-        }
-    }
-
-</div>
+@if (usuarios is null)
+{
+    <p class="text-secondary">Cargando...</p>
+}
+else if (usuarios.Count == 0)
+{
+    <p class="text-secondary">No hay usuarios registrados.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Usuario</th>
+                    <th>Email</th>
+                    <th>Tipo</th>
+                    <th>Roles</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in usuarios)
+                {
+                    <tr>
+                        <td class="fw-medium">@u.NombreCompleto</td>
+                        <td>@u.NombreUsuario</td>
+                        <td>@u.Email</td>
+                        <td>@u.Tipo</td>
+                        <td>
+                            @if (u.Roles.Count == 0)
+                            {
+                                <span class="text-secondary">—</span>
+                            }
+                            else
+                            {
+                                @string.Join(", ", u.Roles)
+                            }
+                        </td>
+                        <td>
+                            <span class="badge @(u.Activo ? "text-bg-success" : "text-bg-secondary")">
+                                @(u.Activo ? "Activo" : "Inactivo")
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <NavLink class="btn btn-outline-primary btn-sm"
+                                     href="@AppConstants.BlazorRoutes.Admin.UsuariosEditar(u.Id)">
+                                Editar
+                            </NavLink>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 
 @code {
-
-    private List<UserDto> usuarios = new();
+    private List<UsuarioListItemDto>? usuarios;
+    private string message = string.Empty;
+    private string messageVariant = "success";
 
     protected override async Task OnInitializedAsync()
     {
-        usuarios = await Http.GetFromJsonAsync<List<UserDto>>(
-            "api/admin/users/list"
-        ) ?? new();
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        try
+        {
+            usuarios = await Http.GetFromJsonAsync<List<UsuarioListItemDto>>(
+                AppConstants.ApiRoutes.Usuarios.Group) ?? [];
+        }
+        catch
+        {
+            message = "No se pudo cargar el listado de usuarios.";
+            messageVariant = "danger";
+            usuarios = [];
+        }
     }
 }

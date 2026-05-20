@@ -1,0 +1,167 @@
+using edificio_digital.Models.Domain.Estructura.Edificios;
+using edificio_digital.Models.Domain.Estructura.Pisos;
+using edificio_digital.Models.Estructura.Pisos;
+
+namespace edificio_digital.Service.Estructura.Pisos;
+
+// Casos de uso de Pisos: valida edificio activo, unicidad de número por edificio y delega a puertos.
+public class PisoService(
+    IPisoRepository pisoRepository,
+    IPisoQueryRepository pisoQueryRepository,
+    IPisoCommandRepository pisoCommandRepository,
+    IEdificioQueryRepository edificioQueryRepository) : IPisoService
+{
+    // Lista pisos y mapea a DTO de fila.
+    public async Task<IReadOnlyList<PisoListItemDto>> ListAsync(
+        Guid? edificioId = null,
+        bool soloActivos = false,
+        CancellationToken cancellationToken = default)
+    {
+        var pisos = await pisoRepository.ListAsync(edificioId, soloActivos, cancellationToken);
+        return pisos.Select(ToListItemDto).ToList();
+    }
+
+    // Detalle por id.
+    public async Task<PisoDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var piso = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
+        return piso is null ? null : ToDetailDto(piso);
+    }
+
+    // Alta de piso con validación de edificio y número único en el edificio.
+    public async Task<PisoOperationResultDto> CreateAsync(
+        CrearPisoRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var edificioError = await ValidarEdificioActivoAsync(request.EdificioId, cancellationToken);
+        if (edificioError is not null)
+            return Fail(edificioError);
+
+        var piso = new Piso
+        {
+            Id = Guid.NewGuid(),
+            EdificioId = request.EdificioId,
+            Numero = request.Numero,
+            Nombre = Piso.NormalizarNombre(request.Nombre),
+            Activo = request.Activo
+        };
+
+        var validationError = piso.ValidarDatosBasicos();
+        if (validationError is not null)
+            return Fail(validationError);
+
+        if (await pisoQueryRepository.ExistsByNumeroEnEdificioAsync(
+                piso.EdificioId, piso.Numero, cancellationToken: cancellationToken))
+            return Fail("Ya existe un piso con ese número en el edificio seleccionado.");
+
+        await pisoCommandRepository.AddAsync(piso, cancellationToken);
+
+        return new PisoOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Piso creado correctamente.",
+            PisoId = piso.Id
+        };
+    }
+
+    // Actualización de piso existente.
+    public async Task<PisoOperationResultDto> UpdateAsync(
+        Guid id,
+        ActualizarPisoRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Piso no encontrado.");
+
+        var edificioError = await ValidarEdificioActivoAsync(request.EdificioId, cancellationToken);
+        if (edificioError is not null)
+            return Fail(edificioError);
+
+        var piso = new Piso
+        {
+            Id = id,
+            EdificioId = request.EdificioId,
+            Numero = request.Numero,
+            Nombre = Piso.NormalizarNombre(request.Nombre),
+            Activo = request.Activo
+        };
+
+        var validationError = piso.ValidarDatosBasicos();
+        if (validationError is not null)
+            return Fail(validationError);
+
+        if (await pisoQueryRepository.ExistsByNumeroEnEdificioAsync(
+                piso.EdificioId, piso.Numero, id, cancellationToken))
+            return Fail("Ya existe otro piso con ese número en el edificio seleccionado.");
+
+        await pisoCommandRepository.UpdateAsync(piso, cancellationToken);
+
+        return new PisoOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Piso actualizado correctamente.",
+            PisoId = id
+        };
+    }
+
+    // Cambia solo el flag activo.
+    public async Task<PisoOperationResultDto> SetActivoAsync(
+        Guid id,
+        bool activo,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Piso no encontrado.");
+
+        await pisoCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+
+        return new PisoOperationResultDto
+        {
+            IsSuccess = true,
+            Message = activo ? "Piso activado correctamente." : "Piso desactivado correctamente.",
+            PisoId = id
+        };
+    }
+
+    // El edificio debe existir y estar activo para asignar o mover un piso.
+    private async Task<string?> ValidarEdificioActivoAsync(Guid edificioId, CancellationToken cancellationToken)
+    {
+        var edificio = await edificioQueryRepository.GetByIdAsync(edificioId, cancellationToken);
+        if (edificio is null)
+            return "El edificio seleccionado no existe.";
+
+        if (!edificio.Activo)
+            return "El edificio seleccionado no está activo.";
+
+        return null;
+    }
+
+    // DTO listado.
+    private static PisoListItemDto ToListItemDto(Piso p) => new()
+    {
+        Id = p.Id,
+        EdificioId = p.EdificioId,
+        Numero = p.Numero,
+        Nombre = p.Nombre,
+        Activo = p.Activo
+    };
+
+    // DTO detalle.
+    private static PisoDetailDto ToDetailDto(Piso p) => new()
+    {
+        Id = p.Id,
+        EdificioId = p.EdificioId,
+        Numero = p.Numero,
+        Nombre = p.Nombre,
+        Activo = p.Activo
+    };
+
+    // Operación fallida con mensaje.
+    private static PisoOperationResultDto Fail(string message) => new()
+    {
+        IsSuccess = false,
+        Message = message
+    };
+}
