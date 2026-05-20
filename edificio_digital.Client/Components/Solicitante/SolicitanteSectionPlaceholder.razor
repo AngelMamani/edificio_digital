@@ -1,0 +1,12 @@
+<PageHeader Title="@Title" Eyebrow="@Eyebrow" Subtitle="@Subtitle" />
+
+<div class="ed-sol-placeholder" role="status">
+    <p class="mb-2 fw-medium text-body">Sección en preparación</p>
+    <p class="mb-0 small">Esta vista se conectará con la API de reservas. Mientras tanto, usa el panel principal para orientarte.</p>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string Eyebrow { get; set; } = "SOLICITANTE";
+}

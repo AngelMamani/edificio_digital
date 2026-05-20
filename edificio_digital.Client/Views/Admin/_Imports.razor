@@ -1,2 +1,2 @@
 @layout AdminLayout
-@attribute [Authorize(Roles = AppConstants.Roles.Admin)]
+@attribute [Authorize(Policy = AppConstants.Policies.AdminOnly)]

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using edificio_digital.Models.Common;
 
 namespace edificio_digital.Client.Auth;
 
@@ -10,25 +11,34 @@ public class AuthorizationMessageHandler(
 {
     private static readonly string[] SkipPaths =
     [
-        "/api/auth/login",
-        "/api/auth/refresh"
+        AppConstants.ApiRoutes.Auth.Login,
+        AppConstants.ApiRoutes.Auth.Refresh,
+        AppConstants.ApiRoutes.Auth.Logout
     ];
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken ct)
     {
         var skip = ShouldSkip(request);
+        var hadAccessToken = false;
 
         if (!skip)
         {
             var token = await tokenStorage.GetAccessTokenAsync();
             if (!string.IsNullOrEmpty(token))
+            {
+                hadAccessToken = true;
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
         }
 
         var response = await base.SendAsync(request, ct);
 
         if (skip || response.StatusCode != HttpStatusCode.Unauthorized)
+            return response;
+
+        // Sin access token en cliente no renovar sesión (evita re-login tras logout con cookie residual).
+        if (!hadAccessToken)
             return response;
 
         var refreshed = await TryRefreshAsync(ct);
@@ -57,7 +67,7 @@ public class AuthorizationMessageHandler(
     {
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, "api/auth/refresh");
+            using var req = new HttpRequestMessage(HttpMethod.Post, AppConstants.ApiRoutes.Auth.Refresh);
             using var resp = await base.SendAsync(req, ct);
             if (!resp.IsSuccessStatusCode) return false;
 

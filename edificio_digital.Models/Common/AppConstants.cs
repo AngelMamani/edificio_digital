@@ -10,10 +10,34 @@ public static class AppConstants
         {
             public const string Group = ApiBase + "/auth";
             public const string Login = Group + "/login";
+            public const string Refresh = Group + "/refresh";
             public const string Logout = Group + "/logout";
         }
     }
 
+    /// <summary>Rutas Blazor WASM (lowercase). Fuente de verdad para navegación en el cliente.</summary>
+    public static class BlazorRoutes
+    {
+        public const string Home = "/";
+        public const string Login = "/login";
+        public const string AccessDenied = "/access-denied";
+        public const string AdminHome = "/admin";
+        public const string AdminUsuarios = "/admin/usuarios-list";
+        public const string AdminSedes = "/admin/sedes";
+        public const string AdminEdificios = "/admin/edificios";
+        public const string AdminPisos = "/admin/pisos";
+        public const string AdminDependencias = "/admin/dependencias";
+        public const string AdminAmbientes = "/admin/ambientes";
+        public const string AdminReservas = "/admin/reservas";
+        public const string AdminAuditoria = "/admin/auditoria";
+        public const string SolicitanteHome = "/solicitante";
+        public const string SolicitanteNuevaReserva = "/solicitante/nueva-reserva";
+        public const string SolicitanteMisReservas = "/solicitante/mis-reservas";
+        public const string SolicitanteAmbientes = "/solicitante/ambientes";
+        public const string SolicitanteDisponibilidad = "/solicitante/disponibilidad";
+    }
+
+    [Obsolete("Usar BlazorRoutes en el cliente WASM.")]
     public static class Pages
     {
         public const string Home = "/Index";

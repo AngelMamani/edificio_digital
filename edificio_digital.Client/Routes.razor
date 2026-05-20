@@ -1,17 +1,39 @@
-<Router AppAssembly="@typeof(_Imports).Assembly">
-    <Found Context="routeData">
-        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(PublicLayout)">
-            <NotAuthorized Context="auth">
-                @if (auth.User.Identity?.IsAuthenticated != true)
-                {
-                    <RedirectTo Url="/login" />
-                }
-                else
-                {
-                    <RedirectTo Url="/access-denied" />
-                }
-            </NotAuthorized>
-        </AuthorizeRouteView>
-        <FocusOnNavigate RouteData="routeData" Selector="h1" />
-    </Found>
-</Router>
+@using edificio_digital.Models.Common
+@using Microsoft.AspNetCore.Components.Authorization
+
+<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(_Imports).Assembly">
+        <Found Context="routeData">
+            <div class="ed-app-route-ready">
+                <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(PublicLayout)">
+                    <Authorizing>
+                        <div class="d-flex justify-content-center py-5" role="status" aria-live="polite">
+                            <span class="text-secondary small">Cargando…</span>
+                        </div>
+                    </Authorizing>
+                    <NotAuthorized Context="auth">
+                        @if (auth.User.Identity?.IsAuthenticated != true)
+                        {
+                            <RedirectTo Url="@AppConstants.BlazorRoutes.Login" />
+                        }
+                        else
+                        {
+                            <RedirectTo Url="@AppConstants.BlazorRoutes.AccessDenied" />
+                        }
+                    </NotAuthorized>
+                </AuthorizeRouteView>
+            </div>
+            <FocusOnNavigate RouteData="routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <LayoutView Layout="typeof(PublicLayout)">
+                <div class="container py-5 text-center">
+                    <h1 class="h3">Página no encontrada</h1>
+                    <p class="text-secondary">La ruta solicitada no existe.</p>
+                    <a class="btn btn-ed-accent text-white mt-2" href="@AppConstants.BlazorRoutes.Home">Ir al inicio</a>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+

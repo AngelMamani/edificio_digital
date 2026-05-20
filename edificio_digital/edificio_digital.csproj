@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Recompila el cliente WASM antes del host para alinear manifests _framework -->
+    <BuildProjectReferences>true</BuildProjectReferences>
   </PropertyGroup>
 
   <ItemGroup>

@@ -24,6 +24,17 @@ public static class DbSeeder
             contrasenaPlana: "admin",
             rol: rolAdmin,
             ct);
+
+        await EnsureUsuarioConRolAsync(
+            db,
+            hasher,
+            email: "solicitante@edificiodigital.com",
+            nombreUsuario: "solicitante",
+            nombreCompleto: "Usuario solicitante de prueba",
+            tipo: AppConstants.Roles.Display.Solicitante,
+            contrasenaPlana: "solicitante",
+            rol: rolSolicitante,
+            ct);
     }
 
     private static async Task<Rol> EnsureRolAsync(AppDbContext db, string codigo, string nombre, CancellationToken ct)
