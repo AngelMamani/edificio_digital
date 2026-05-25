@@ -235,11 +235,12 @@ public static class AppConstants
             public const string Permisos = "/admin/seguridad/permisos";
             public const string RolesPermisos = "/admin/seguridad/roles-permisos";
             public const string UsuariosRoles = "/admin/seguridad/usuarios-roles";
-            public const string Sedes = "/admin/estructura/sedes";
-            public const string Edificios = "/admin/estructura/edificios";
-            public const string Pisos = "/admin/estructura/pisos";
-            public const string Dependencias = "/admin/estructura/dependencias";
-            public const string Ambientes = "/admin/estructura/ambientes";
+            public const string Auditoria = "/admin/auditoria";
+            public const string Sedes = "/admin/sedes";
+            public const string Edificios = "/admin/edificios";
+            public const string Pisos = "/admin/pisos";
+            public const string Dependencias = "/admin/dependencias";
+            public const string Ambientes = "/admin/ambientes";
             public const string PrioridadesReserva = "/admin/reservas/prioridades";
             public const string Reservas = "/admin/reservas";
             public const string ReservasCalendarioDias = "/admin/reservas/calendario-dias";
@@ -262,8 +263,37 @@ public static class AppConstants
             public const string Login = "/login";
             public const string AccessDenied = "/access-denied";
         }
+
+        public static class Solicitante
+        {
+            public const string Home = "/solicitante";
+            public const string NuevaReserva = "/solicitante/nueva-reserva";
+            public const string MisReservas = "/solicitante/mis-reservas";
+            public const string Ambientes = "/solicitante/ambientes";
+            public const string Disponibilidad = "/solicitante/disponibilidad";
+        }
+
+        // Alias planos para layouts/dashboard (misma ruta que Admin.*).
+        public const string Home = "/";
+        public const string Login = Auth.Login;
+        public const string AccessDenied = Auth.AccessDenied;
+        public const string AdminHome = Admin.Home;
+        public const string AdminUsuarios = Admin.UsuariosList;
+        public const string AdminSedes = Admin.Sedes;
+        public const string AdminEdificios = Admin.Edificios;
+        public const string AdminPisos = Admin.Pisos;
+        public const string AdminDependencias = Admin.Dependencias;
+        public const string AdminAmbientes = Admin.Ambientes;
+        public const string AdminReservas = Admin.Reservas;
+        public const string AdminAuditoria = Admin.Auditoria;
+        public const string SolicitanteHome = Solicitante.Home;
+        public const string SolicitanteNuevaReserva = Solicitante.NuevaReserva;
+        public const string SolicitanteMisReservas = Solicitante.MisReservas;
+        public const string SolicitanteAmbientes = Solicitante.Ambientes;
+        public const string SolicitanteDisponibilidad = Solicitante.Disponibilidad;
     }
 
+    [Obsolete("Usar BlazorRoutes en el cliente WASM.")]
     public static class Pages
     {
         public const string Home = "/Index";

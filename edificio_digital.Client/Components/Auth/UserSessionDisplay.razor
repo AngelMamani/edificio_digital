@@ -1,0 +1,29 @@
+@using System.Security.Claims
+@using edificio_digital.Models.Common
+
+<AuthorizeView>
+    <Authorized Context="auth">
+        @if (ShowLabel)
+        {
+            <span class="@($"{Prefix}__user-label")">@LabelText</span>
+        }
+        @{
+            var name = UserClaims.GetDisplayName(auth.User);
+            var email = UserClaims.GetDisplayEmail(auth.User);
+        }
+        @if (!string.IsNullOrWhiteSpace(name))
+        {
+            <span class="@($"{Prefix}__user-name")">@name</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(email))
+        {
+            <span class="@($"{Prefix}__user-email")">@email</span>
+        }
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public string Prefix { get; set; } = "ed-admin-sidebar";
+    [Parameter] public bool ShowLabel { get; set; } = true;
+    [Parameter] public string LabelText { get; set; } = "Sesión activa";
+}

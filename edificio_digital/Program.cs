@@ -97,13 +97,18 @@ builder.Services.AddRazorComponents()
 
 var app = builder.Build();
 
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment())
+{
+    app.UseWebAssemblyDebugging();
+}
+else
 {
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 
 // MapStaticAssets sirve wwwroot + _framework (WASM). No usar UseStaticFiles aquí:
 // puede interferir con los assets con huella del cliente y provocar 404/SRI en `/_framework/*`.
@@ -112,8 +117,8 @@ app.Use(async (context, next) =>
 {
     // connect-src: en Development las DevTools pueden pedir fuentes TS del runtime WASM (raw.githubusercontent.com).
     var connectSrc = app.Environment.IsDevelopment()
-        ? "connect-src 'self' https://raw.githubusercontent.com; "
-        : "connect-src 'self'; ";
+        ? "connect-src 'self' https://raw.githubusercontent.com https://cdn.jsdelivr.net; "
+        : "connect-src 'self' https://cdn.jsdelivr.net; ";
 
     var headers = context.Response.Headers;
     headers["X-Content-Type-Options"] = "nosniff";
@@ -124,7 +129,7 @@ app.Use(async (context, next) =>
     headers["Cross-Origin-Resource-Policy"] = "same-origin";
     headers["Content-Security-Policy"] =
         "default-src 'self'; " +
-        "script-src 'self' 'wasm-unsafe-eval'; " +
+        "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; " +
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "font-src 'self' https://fonts.gstatic.com; " +
         "img-src 'self' data: blob:; " +
@@ -149,10 +154,20 @@ app.MapRazorComponents<App>()
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
-    await DbSeeder.SeedAsync(db, hasher, resetSeedCredentials: env.IsDevelopment());
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+        await DbSeeder.SeedAsync(db, hasher, resetSeedCredentials: env.IsDevelopment());
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex,
+            "No se pudo conectar a PostgreSQL o ejecutar el seeder. " +
+            "Revisa ConnectionStrings:PostgreSql en appsettings.json y que el servicio esté activo.");
+    }
 }
 
 app.Run();

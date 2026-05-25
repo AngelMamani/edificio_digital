@@ -1,20 +1,176 @@
-@page "/admin"
+﻿@page "/admin"
 @using edificio_digital.Models.Common
+@using edificio_digital.Models.Usuarios
+@inject HttpClient Http
 
-<PageTitle>Inicio · Admin</PageTitle>
+<PageTitle>Panel principal · Admin</PageTitle>
 
-<PageHeader Title="Panel administrativo"
-            Eyebrow="ADMIN"
-            Subtitle="Bienvenido. Gestiona usuarios y reservas." />
+<section class="ed-admin-dashboard">
+    <header class="ed-admin-dashboard__welcome">
+        <PageHeader Title="Panel principal"
+                    Eyebrow="ADMINISTRACIÓN"
+                    Subtitle="@welcomeSubtitle" />
+    </header>
 
-<div class="row g-3">
-    <div class="col-md-6 col-lg-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title fw-medium">Usuarios</h5>
-                <p class="card-text text-secondary small">Gestiona credenciales y roles.</p>
-                <NavLink class="btn btn-outline-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Ir a usuarios</NavLink>
-            </div>
-        </div>
+    <p class="ed-admin-stat-note" role="note">
+        Indicadores de demostración. <!-- FIXME: API dashboard — reemplazar conteos y listas por datos reales -->
+        Los números de usuarios se actualizan si la API responde.
+    </p>
+
+    <div class="ed-admin-stat-grid" aria-label="Resumen del campus">
+        @foreach (var stat in Stats)
+        {
+            <article class="ed-admin-stat-card">
+                <p class="ed-admin-stat-card__label">@stat.Label</p>
+                <p class="ed-admin-stat-card__value @(stat.IsPlaceholder ? "ed-admin-stat-card__value--demo" : null)">@stat.Value</p>
+                @if (!string.IsNullOrWhiteSpace(stat.Hint))
+                {
+                    <p class="ed-admin-stat-card__hint">@stat.Hint</p>
+                }
+            </article>
+        }
     </div>
-</div>
+
+    <h2 class="ed-admin-section-title">Módulos del sistema</h2>
+    <div class="ed-admin-module-grid">
+        @foreach (var mod in Modulos)
+        {
+            <a class="ed-admin-module-card" href="@mod.Route">
+                <span class="ed-admin-module-card__icon" aria-hidden="true">@((MarkupString)mod.IconSvg)</span>
+                <span class="ed-admin-module-card__title">@mod.Title</span>
+                <span class="ed-admin-module-card__desc">@mod.Description</span>
+                <span class="ed-admin-module-card__cta">Abrir módulo →</span>
+            </a>
+        }
+    </div>
+
+    <div class="ed-admin-dashboard-panels">
+        <section class="ed-admin-panel" aria-labelledby="reservas-recientes-title">
+            <div class="ed-admin-panel__head">
+                <h2 id="reservas-recientes-title" class="ed-admin-section-title mb-0">Reservas recientes y pendientes</h2>
+                <a class="ed-admin-panel__link" href="@AppConstants.BlazorRoutes.AdminReservas">Ver todas</a>
+            </div>
+            <ul class="ed-admin-activity-list list-unstyled mb-0">
+                @foreach (var r in ReservasRecientes)
+                {
+                    <li class="ed-admin-activity-item">
+                        <div class="ed-admin-activity-item__main">
+                            <span class="ed-admin-activity-item__title">@r.Ambiente</span>
+                            <span class="ed-admin-activity-item__meta">@r.Solicitante · @r.Fecha</span>
+                        </div>
+                        <span class="ed-admin-badge ed-admin-badge--@r.EstadoCss">@r.Estado</span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="ed-admin-panel" aria-labelledby="actividad-reciente-title">
+            <div class="ed-admin-panel__head">
+                <h2 id="actividad-reciente-title" class="ed-admin-section-title mb-0">Actividad y auditoría</h2>
+                <a class="ed-admin-panel__link" href="@AppConstants.BlazorRoutes.AdminAuditoria">Ver auditoría</a>
+            </div>
+            <ul class="ed-admin-activity-list list-unstyled mb-0">
+                @foreach (var a in ActividadReciente)
+                {
+                    <li class="ed-admin-activity-item ed-admin-activity-item--audit">
+                        <span class="ed-admin-activity-item__dot" aria-hidden="true"></span>
+                        <div class="ed-admin-activity-item__main">
+                            <span class="ed-admin-activity-item__title">@a.Titulo</span>
+                            <span class="ed-admin-activity-item__meta">@a.Detalle · @a.Hace</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+</section>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private string welcomeSubtitle = "Gestiona la infraestructura, usuarios y reservas del campus.";
+    private List<StatItem> Stats = [];
+
+    private static readonly ModuloItem[] Modulos =
+    [
+        new("Usuarios", "Credenciales, roles y acceso institucional.", AppConstants.BlazorRoutes.AdminUsuarios,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>"""),
+        new("Sedes", "Campus y sedes físicas de la institución.", AppConstants.BlazorRoutes.AdminSedes,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>"""),
+        new("Edificios", "Estructura y edificios por sede.", AppConstants.BlazorRoutes.AdminEdificios,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/></svg>"""),
+        new("Pisos", "Niveles y distribución vertical.", AppConstants.BlazorRoutes.AdminPisos,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M4 14h16M4 8h16"/></svg>"""),
+        new("Dependencias", "Unidad o área responsable de cada ambiente.", AppConstants.BlazorRoutes.AdminDependencias,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>"""),
+        new("Ambientes", "Salas, laboratorios y espacios reservables.", AppConstants.BlazorRoutes.AdminAmbientes,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>"""),
+        new("Reservas", "Agenda, solicitudes y ocupación.", AppConstants.BlazorRoutes.AdminReservas,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>"""),
+        new("Auditoría", "Historial de acciones y trazabilidad.", AppConstants.BlazorRoutes.AdminAuditoria,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>""")
+    ];
+
+    private static readonly ReservaRecienteItem[] ReservasRecientes =
+    [
+        new("Sala A-204", "solicitante@edificiodigital.com", "Hoy 10:00 – 12:00", "Pendiente", "pending"),
+        new("Laboratorio B-102", "docente@campus.edu", "Mañana 08:00 – 11:00", "Confirmada", "ok"),
+        new("Auditorio principal", "admin@edificiodigital.com", "Viernes 14:00 – 16:00", "Activa", "active"),
+        new("Sala C-301", "solicitante@edificiodigital.com", "Lunes 09:00 – 10:30", "Pendiente", "pending")
+    ];
+
+    private static readonly ActividadItem[] ActividadReciente =
+    [
+        new("Inicio de sesión", "Administrador", "Hace 2 min"),
+        new("Reserva pendiente de aprobación", "Sala A-204", "Hace 18 min"),
+        new("Ambiente actualizado", "Laboratorio B-102 · capacidad", "Hace 1 h"),
+        new("Usuario creado", "Nuevo solicitante registrado", "Ayer"),
+        new("Consulta de disponibilidad", "Edificio Centro · piso 3", "Ayer")
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var usuariosCount = await TryLoadUsuariosCountAsync();
+        Stats = BuildStats(usuariosCount);
+
+        if (AuthStateTask is null) return;
+
+        var user = (await AuthStateTask).User;
+        var nombre = UserClaims.GetDisplayName(user);
+
+        if (!string.IsNullOrWhiteSpace(nombre))
+            welcomeSubtitle = $"Bienvenido, {nombre}. Revisa el estado del campus y accede a cada módulo.";
+    }
+
+    private static List<StatItem> BuildStats(int? usuariosReales) =>
+    [
+        new("Usuarios", FormatCount(usuariosReales, 15), "Registrados en el sistema", usuariosReales is null),
+        new("Sedes", "2", "Campus y ubicaciones", true),
+        new("Edificios", "4", "Por sede", true),
+        new("Pisos", "12", "Niveles catalogados", true),
+        new("Ambientes", "24", "Salas y espacios", true),
+        new("Reservas activas / pendientes", "8", "3 pendientes · 5 activas", true)
+    ];
+
+    private async Task<int?> TryLoadUsuariosCountAsync()
+    {
+        try
+        {
+            var lista = await Http.GetFromJsonAsync<List<UsuarioListItemDto>>(
+                AppConstants.ApiRoutes.Usuarios.List);
+            return lista?.Count;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string FormatCount(int? real, int demo) =>
+        real.HasValue ? real.Value.ToString() : demo.ToString();
+
+    private sealed record StatItem(string Label, string Value, string? Hint, bool IsPlaceholder);
+    private sealed record ModuloItem(string Title, string Description, string Route, string IconSvg);
+    private sealed record ReservaRecienteItem(string Ambiente, string Solicitante, string Fecha, string Estado, string EstadoCss);
+    private sealed record ActividadItem(string Titulo, string Detalle, string Hace);
+}

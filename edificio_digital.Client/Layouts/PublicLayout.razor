@@ -1,37 +1,79 @@
 @inherits LayoutComponentBase
+@using edificio_digital.Client.Auth
 
 <div class="layout-public d-flex flex-column min-vh-100">
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-light bg-light border-bottom">
-            <div class="container">
-                <a class="navbar-brand fw-semibold" href="/">Edificio digital</a>
-                <ul class="navbar-nav ms-auto align-items-center">
-                    <li class="nav-item"><NavLink class="nav-link" href="/" Match="NavLinkMatch.All">Inicio</NavLink></li>
-                    <AuthorizeView>
-                        <NotAuthorized>
-                            <li class="nav-item ms-2"><a class="btn btn-primary btn-sm" href="/login">Iniciar sesión</a></li>
-                        </NotAuthorized>
-                        <Authorized>
-                            <li class="nav-item ms-2"><a class="btn btn-outline-primary btn-sm" href="@LandingFor(context)">Ir a mi panel</a></li>
-                        </Authorized>
-                    </AuthorizeView>
-                </ul>
+    <header class="ed-public-nav-wrap">
+        <nav class="ed-public-nav" aria-label="Navegación principal">
+            <a class="ed-public-nav__brand" href="@AppConstants.BlazorRoutes.Home">
+                <PublicBrandMark />
+                <span class="ed-public-nav__title">Edificio Digital</span>
+            </a>
+
+            <ul class="ed-public-nav__menu">
+                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#inicio")" Match="NavLinkMatch.All">Inicio</NavLink></li>
+                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#ambientes")">Ambientes</NavLink></li>
+                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#disponibilidad")">Disponibilidad</NavLink></li>
+                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#contacto")">Contacto</NavLink></li>
+            </ul>
+
+            <div class="ed-public-nav__actions">
+                <AuthorizeView>
+                    <NotAuthorized>
+                        <a class="btn btn-ed-nav-link btn-sm" href="@AppConstants.BlazorRoutes.Login">Iniciar sesión</a>
+                        <a class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Login">
+                            Reservar ambiente <span aria-hidden="true">→</span>
+                        </a>
+                    </NotAuthorized>
+                    <Authorized>
+                        <a class="btn btn-outline-primary btn-sm" href="@RoleNavigation.ResolveHomeRoute(context.User)">Ir a mi panel</a>
+                    </Authorized>
+                </AuthorizeView>
             </div>
         </nav>
     </header>
 
-    <main class="container py-4 flex-grow-1">
+    <main class="layout-public__main flex-grow-1">
         @Body
     </main>
 
-    <footer class="border-top text-secondary py-3 mt-auto">
-        <div class="container small">© 2026 Edificio digital · Layout público</div>
+    <footer class="ed-public-footer" id="contacto">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <p class="ed-public-footer__brand mb-2">Edificio Digital</p>
+                    <p class="small mb-0 opacity-75">
+                        Plataforma institucional de reserva y gestión de ambientes para universidades,
+                        edificios corporativos y centros cívicos.
+                    </p>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <p class="fw-medium text-white small mb-2">Producto</p>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><a href="@($"{AppConstants.BlazorRoutes.Home}#ambientes")">Ambientes</a></li>
+                        <li class="mb-1"><a href="@($"{AppConstants.BlazorRoutes.Home}#disponibilidad")">Disponibilidad</a></li>
+                        <li class="mb-1"><a href="@AppConstants.BlazorRoutes.Login">Acceso</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <p class="fw-medium text-white small mb-2">Institución</p>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><a href="#contacto">Soporte</a></li>
+                        <li class="mb-1"><a href="#contacto">Políticas</a></li>
+                        <li class="mb-1"><a href="mailto:hola@edificiodigital.com">Contacto</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <p class="fw-medium text-white small mb-2">Seguridad</p>
+                    <p class="small mb-0 opacity-75">
+                        Autenticación institucional, auditoría de reservas y roles separados para
+                        administración y solicitudes.
+                    </p>
+                </div>
+            </div>
+            <div class="ed-public-footer__bottom d-flex flex-wrap justify-content-between gap-2">
+                <span>© @DateTime.UtcNow.Year Edificio Digital · Todos los derechos reservados</span>
+                <span class="ed-mono">Autenticación institucional · Auditoría · Disponibilidad</span>
+            </div>
+        </div>
     </footer>
 </div>
-
-@code {
-    private static string LandingFor(AuthenticationState ctx) =>
-        ctx.User.IsInRole(AppConstants.Roles.Admin) ? "/admin" :
-        ctx.User.IsInRole(AppConstants.Roles.Solicitante) ? "/solicitante" :
-        "/";
-}

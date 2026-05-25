@@ -1,42 +1,50 @@
 @page "/login"
 
-<PageTitle>Iniciar sesión · Edificio digital</PageTitle>
+<PageTitle>Iniciar sesión · Edificio Digital</PageTitle>
 
-<div class="ed-bg-aurora py-5">
-    <div class="container" style="max-width:480px;">
-        <div class="text-center mb-4">
-            <span class="ed-eyebrow d-inline-flex"><i class="dot"></i> ACCESO</span>
-            <h1 class="h2 fw-medium mt-3" style="letter-spacing:-0.025em;">Iniciar sesión</h1>
-            <p class="text-secondary small mb-0">Ingresa con tu correo institucional</p>
-        </div>
+<section class="ed-login-page ed-bg-aurora">
+    <div class="container ed-login-page__inner">
+        <header class="ed-login-page__header text-center">
+            <a class="ed-login-page__brand" href="@AppConstants.BlazorRoutes.Home" aria-label="Volver al inicio">
+                <PublicBrandMark />
+                <span class="ed-login-page__brand-name">Edificio Digital</span>
+            </a>
+            <span class="ed-eyebrow d-inline-flex mt-4"><i class="dot"></i> Acceso institucional</span>
+            <h1 class="ed-login-page__title mt-3">Iniciar sesión</h1>
+            <p class="ed-login-page__subtitle">Ingresa con tu correo institucional asignado por la universidad</p>
+        </header>
 
-        <div class="card ed-card-glass">
-            <div class="card-body p-4">
+        <div class="card ed-card-glass ed-login-card border-0">
+            <div class="card-body p-4 p-md-5">
                 <Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="@variant">@message</Alert>
 
-                <EditForm Model="model" OnValidSubmit="HandleSubmit">
+                <EditForm Model="model" OnValidSubmit="HandleSubmit" class="ed-login-form">
                     <DataAnnotationsValidator />
 
                     <div class="mb-3">
-                        <label class="form-label">Correo electrónico</label>
-                        <InputText class="form-control" @bind-Value="model.Email" autocomplete="username" />
-                        <ValidationMessage For="@(() => model.Email)" class="small text-danger" />
+                        <label class="form-label ed-login-form__label" for="login-email">Correo electrónico</label>
+                        <InputText id="login-email" class="form-control ed-login-form__input" @bind-Value="model.Email" autocomplete="username" />
+                        <ValidationMessage For="@(() => model.Email)" class="small text-danger mt-1" />
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label">Contraseña</label>
-                        <InputText type="password" class="form-control" @bind-Value="model.Contrasena" autocomplete="current-password" />
-                        <ValidationMessage For="@(() => model.Contrasena)" class="small text-danger" />
+                        <label class="form-label ed-login-form__label" for="login-password">Contraseña</label>
+                        <InputText id="login-password" type="password" class="form-control ed-login-form__input" @bind-Value="model.Contrasena" autocomplete="current-password" />
+                        <ValidationMessage For="@(() => model.Contrasena)" class="small text-danger mt-1" />
                     </div>
 
-                    <button class="btn btn-primary w-100" type="submit" disabled="@busy">
-                        @(busy ? "Validando..." : "Entrar")
+                    <button class="btn btn-ed-accent w-100 text-white ed-login-form__submit" type="submit" disabled="@busy">
+                        @(busy ? "Validando credenciales…" : "Entrar al sistema")
                     </button>
                 </EditForm>
             </div>
         </div>
+
+        <p class="ed-login-page__footnote text-center">
+            <a href="@AppConstants.BlazorRoutes.Home">← Volver al inicio público</a>
+        </p>
     </div>
-</div>
+</section>
 
 @code {
     [Inject] private HttpClient Http { get; set; } = default!;
@@ -48,6 +56,23 @@
     private string message = string.Empty;
     private string variant = "danger";
     private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RedirectIfAlreadyAuthenticatedAsync();
+    }
+
+    private async Task RedirectIfAlreadyAuthenticatedAsync()
+    {
+        var token = await TokenStorage.GetAccessTokenAsync();
+        if (string.IsNullOrWhiteSpace(token)) return;
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        var destino = RoleNavigation.ResolveHomeRoute(authState.User);
+        if (destino == AppConstants.BlazorRoutes.Home) return;
+
+        Nav.NavigateTo(destino, replace: true);
+    }
 
     private async Task HandleSubmit()
     {
@@ -63,16 +88,25 @@
             }
 
             var data = await resp.Content.ReadFromJsonAsync<LoginResponseDto>();
-            if (data is { IsSuccess: true, AccessToken: not null })
-            {
-                await TokenStorage.SetAccessTokenAsync(data.AccessToken);
-                AuthState.NotifyUserChanged();
-                Nav.NavigateTo(LandingFor(data.Roles), forceLoad: false);
-            }
-            else
+            if (data is not { IsSuccess: true, AccessToken: not null })
             {
                 message = data?.Message ?? "No se pudo iniciar sesión.";
+                return;
             }
+
+            await TokenStorage.SetAccessTokenAsync(data.AccessToken);
+            AuthState.NotifyUserChanged();
+
+            var destino = await ResolveDestinoTrasLoginAsync(data);
+            if (destino == AppConstants.BlazorRoutes.Home)
+            {
+                await TokenStorage.RemoveAccessTokenAsync();
+                AuthState.NotifySignedOut();
+                message = "Tu cuenta no tiene un rol asignado. Contacta al administrador.";
+                return;
+            }
+
+            Nav.NavigateTo(destino, replace: true);
         }
         catch
         {
@@ -84,8 +118,17 @@
         }
     }
 
-    private static string LandingFor(List<string> roles) =>
-        roles.Contains(AppConstants.Roles.Admin) ? "/admin" :
-        roles.Contains(AppConstants.Roles.Solicitante) ? "/solicitante" :
-        "/";
+    private async Task<string> ResolveDestinoTrasLoginAsync(LoginResponseDto data)
+    {
+        var roles = data.Roles.Count > 0
+            ? data.Roles
+            : string.IsNullOrWhiteSpace(data.Rol) ? [] : [data.Rol];
+
+        var destino = RoleNavigation.ResolveHomeRoute(roles);
+        if (destino != AppConstants.BlazorRoutes.Home)
+            return destino;
+
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        return RoleNavigation.ResolveHomeRoute(authState.User);
+    }
 }

@@ -1,0 +1,12 @@
+<PageHeader Title="@Title" Eyebrow="@Eyebrow" Subtitle="@Subtitle" />
+
+<div class="ed-admin-placeholder" role="status">
+  <p class="mb-2 fw-medium text-body">Módulo en preparación</p>
+    <p class="mb-0 small">Esta sección formará parte del catálogo institucional. Por ahora puedes usar el panel principal para orientarte.</p>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string Eyebrow { get; set; } = "ADMIN";
+}

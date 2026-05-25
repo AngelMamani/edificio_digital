@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using edificio_digital.Models.Common;
 using Microsoft.AspNetCore.Components.Authorization;
 
 namespace edificio_digital.Client.Auth;
@@ -23,7 +24,10 @@ public class JwtAuthenticationStateProvider(TokenStorage tokenStorage) : Authent
             {
                 var expDate = DateTimeOffset.FromUnixTimeSeconds(expSeconds);
                 if (expDate <= DateTimeOffset.UtcNow)
+                {
+                    await tokenStorage.RemoveAccessTokenAsync();
                     return Anonymous;
+                }
             }
 
             var identity = new ClaimsIdentity(claims, "jwt", ClaimTypes.Name, ClaimTypes.Role);
@@ -31,6 +35,7 @@ public class JwtAuthenticationStateProvider(TokenStorage tokenStorage) : Authent
         }
         catch
         {
+            await tokenStorage.RemoveAccessTokenAsync();
             return Anonymous;
         }
     }
@@ -72,8 +77,9 @@ public class JwtAuthenticationStateProvider(TokenStorage tokenStorage) : Authent
     {
         "role" => ClaimTypes.Role,
         "roles" => ClaimTypes.Role,
-        "name" => ClaimTypes.Name,
+        "name" or AppConstants.Claims.NombreCompleto or "nombre_completo" => ClaimTypes.Name,
         "sub" => ClaimTypes.NameIdentifier,
+        "email" or AppConstants.Claims.Email => ClaimTypes.Email,
         _ => jwtKey
     };
 

@@ -53,7 +53,7 @@ public class AuthController(IAuthService authService, IOptions<JwtSettings> jwtO
     }
 
     [HttpPost("logout")]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
         var refreshToken = Request.Cookies[_jwt.RefreshCookieName];

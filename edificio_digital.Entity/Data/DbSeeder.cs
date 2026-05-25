@@ -25,7 +25,7 @@ public static class DbSeeder
             UsuarioRolesProyeccion.Admin,
             RolNombresSistema.Admin,
             ct);
-        _ = await EnsureRolAsync(
+        var rolSolicitante = await EnsureRolAsync(
             db,
             UsuarioRolesProyeccion.Solicitante,
             RolNombresSistema.Solicitante,
@@ -46,6 +46,18 @@ public static class DbSeeder
             ct);
 
         await LinkAdminToCatalogDependenciaAsync(db, ct);
+
+        await EnsureUsuarioConRolAsync(
+            db,
+            hasher,
+            email: "solicitante@edificiodigital.com",
+            nombreUsuario: "solicitante",
+            nombreCompleto: "Usuario solicitante de prueba",
+            tipo: UsuarioTipos.Usuario,
+            contrasenaPlana: "solicitante",
+            rol: rolSolicitante,
+            resetSeedCredentials,
+            ct);
     }
 
     private static async Task<Rol> EnsureRolAsync(AppDbContext db, string codigo, string nombre, CancellationToken ct)

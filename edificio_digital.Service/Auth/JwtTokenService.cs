@@ -22,6 +22,8 @@ public class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenService
             new(AppConstants.Claims.UserId, user.Id.ToString()),
             new(AppConstants.Claims.Email, user.Email),
             new(AppConstants.Claims.NombreCompleto, user.NombreCompleto),
+            new(ClaimTypes.Name, user.NombreCompleto),
+            new(ClaimTypes.Email, user.Email),
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())

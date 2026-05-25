@@ -1,0 +1,79 @@
+@using Microsoft.AspNetCore.Components.Authorization
+@using edificio_digital.Models.Common
+@implements IDisposable
+@inject AuthenticationStateProvider AuthProvider
+@inject TokenStorage TokenStorage
+@inject NavigationManager Nav
+
+@if (_estado == EstadoGuardia.Comprobando)
+{
+    <div class="d-flex justify-content-center align-items-center py-5 min-vh-50" role="status" aria-live="polite">
+        <span class="text-secondary small">Verificando acceso…</span>
+    </div>
+}
+else if (_estado == EstadoGuardia.Permitido)
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired] public string RequiredRole { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private EstadoGuardia _estado = EstadoGuardia.Comprobando;
+    private bool _redirigiendo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+        await ValidateAccessAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await ValidateAccessAsync();
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _estado = EstadoGuardia.Comprobando;
+        await InvokeAsync(ValidateAccessAsync);
+    }
+
+    private async Task ValidateAccessAsync()
+    {
+        if (_redirigiendo) return;
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            await TokenStorage.RemoveAccessTokenAsync();
+            _redirigiendo = true;
+            Nav.NavigateTo(AppConstants.BlazorRoutes.Login, replace: true);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(RequiredRole) && !user.IsInRole(RequiredRole))
+        {
+            _redirigiendo = true;
+            Nav.NavigateTo(AppConstants.BlazorRoutes.AccessDenied, replace: true);
+            return;
+        }
+
+        _estado = EstadoGuardia.Permitido;
+        _redirigiendo = false;
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+
+    private enum EstadoGuardia
+    {
+        Comprobando,
+        Permitido
+    }
+}

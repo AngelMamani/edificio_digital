@@ -1,0 +1,66 @@
+@implements IAsyncDisposable
+
+<div class="ed-hero-3d" id="@_containerId">
+    <div class="ed-hero-3d__glow ed-hero-3d__glow--red"></div>
+    <div class="ed-hero-3d__glow ed-hero-3d__glow--glass"></div>
+
+    <div class="ed-hero-3d__stage">
+        <div class="ed-hero-3d__fallback" aria-hidden="true">
+            <div class="ed-building-css">
+                <div class="ed-building-css__pillar ed-building-css__pillar--l"></div>
+                <div class="ed-building-css__glass">
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                    <div class="ed-building-css__row"><span></span><span></span><span></span><span></span></div>
+                </div>
+                <div class="ed-building-css__pillar ed-building-css__pillar--r"></div>
+                <div class="ed-building-css__sign"></div>
+            </div>
+        </div>
+        <canvas id="@_canvasId" class="ed-hero-3d__canvas"></canvas>
+    </div>
+
+    <div class="ed-hero-3d__caption">
+        <span class="ed-hero-3d__caption-badge ed-mono">Centro de Formación Académica</span>
+        <span class="ed-hero-3d__caption-sub text-secondary small">Universidad Amazónica de Madre de Dios</span>
+    </div>
+</div>
+
+@code {
+    private const string _canvasId = "edificio-hero-canvas";
+    private const string _containerId = "edificio-hero-3d";
+    private string? _instanceId;
+
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _instanceId is not null) return;
+
+        try
+        {
+            await Task.Delay(80);
+            _instanceId = await Js.InvokeAsync<string?>("EdificioDigital.initEdificio3dById", _canvasId);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Edificio3d] {ex.Message}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (string.IsNullOrEmpty(_instanceId)) return;
+        try
+        {
+            await Js.InvokeVoidAsync("EdificioDigital.disposeEdificio3d", _instanceId);
+        }
+        catch { }
+    }
+}
+

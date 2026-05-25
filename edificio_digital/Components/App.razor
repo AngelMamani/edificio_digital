@@ -11,13 +11,36 @@
 
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.css" />
     <link rel="stylesheet" href="css/design-tokens.css" />
+    <link rel="stylesheet" href="css/public-layout.css" />
+    <link rel="stylesheet" href="css/admin-layout.css" />
+    <link rel="stylesheet" href="css/solicitante-layout.css" />
+    <link rel="stylesheet" href="css/app-loading.css" />
 
     <HeadOutlet />
 </head>
 <body>
+    <div id="ed-app-loading" role="status" aria-live="polite" aria-busy="true">
+        <span class="ed-app-loading__logo" aria-hidden="true">ED</span>
+        <p class="ed-app-loading__title">Edificio Digital</p>
+        <div class="ed-app-loading__spinner" aria-hidden="true"></div>
+        <p class="ed-app-loading__hint">Cargando la aplicación…</p>
+        <div id="ed-app-loading-error" hidden>
+            <strong>No se pudo cargar la interfaz</strong>
+            <p class="mb-2" id="ed-app-loading-error-text"></p>
+            <p class="mb-0 small">
+                Usa <a href="http://localhost:5049/">http://localhost:5049</a>,
+                recarga con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>
+                o borra datos del sitio en DevTools → Application.
+            </p>
+        </div>
+    </div>
+
     <Routes @rendermode="@(new InteractiveWebAssemblyRenderMode(prerender: false))" />
 
     <script src="_framework/blazor.web.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
     <script src="lib/bootstrap/dist/js/bootstrap.bundle.js"></script>
+    <script src="js/edificio-3d.js"></script>
+    <script src="js/app-startup.js"></script>
 </body>
 </html>

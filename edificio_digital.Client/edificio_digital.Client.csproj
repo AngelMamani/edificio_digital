@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Evita caché de boot/WASM desalineada con el servidor tras rebuild (fallos SRI / 404 en desarrollo). -->
     <BlazorCacheBootResources>false</BlazorCacheBootResources>
+    <!-- Evita descargar .pdb en el navegador (404 / SRI vacío si el host no sirve símbolos WASM) -->
+    <WasmDebugLevel>0</WasmDebugLevel>
   </PropertyGroup>
 
   <ItemGroup>
