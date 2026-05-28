@@ -1,3 +1,4 @@
+using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Sedes;
 using edificio_digital.Models.Estructura.Sedes;
 
@@ -7,7 +8,8 @@ namespace edificio_digital.Service.Estructura.Sedes;
 public class SedeService(
     ISedeRepository sedeRepository,
     ISedeQueryRepository sedeQueryRepository,
-    ISedeCommandRepository sedeCommandRepository) : ISedeService
+    ISedeCommandRepository sedeCommandRepository,
+    IEdificioQueryRepository edificioQueryRepository) : ISedeService
 {
     // Lista sedes y mapea a DTO de fila.
     public async Task<IReadOnlyList<SedeListItemDto>> ListAsync(
@@ -15,7 +17,8 @@ public class SedeService(
         CancellationToken cancellationToken = default)
     {
         var sedes = await sedeRepository.ListAsync(soloActivas, cancellationToken);
-        return sedes.Select(ToListItemDto).ToList();
+        var sedeIdsConEdificios = await edificioQueryRepository.GetSedeIdsConEdificiosAsync(cancellationToken);
+        return sedes.Select(s => ToListItemDto(s, sedeIdsConEdificios.Contains(s.Id))).ToList();
     }
 
     // Detalle por id.
@@ -112,14 +115,43 @@ public class SedeService(
         };
     }
 
+    public async Task<SedeOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Sede no encontrada.");
+
+        if (await edificioQueryRepository.TieneEdificiosEnSedeAsync(id, cancellationToken))
+            return Fail("No se puede eliminar la sede: tiene edificios registrados. Elimine los edificios de esta sede primero.");
+
+        try
+        {
+            await sedeCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (SedeConReferenciasException)
+        {
+            return Fail("No se puede eliminar: la sede tiene dependencias u otras referencias asociadas. Elimine o reasigne esos registros primero.");
+        }
+
+        return new SedeOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Sede eliminada permanentemente de la base de datos.",
+            SedeId = id
+        };
+    }
+
     // DTO listado.
-    private static SedeListItemDto ToListItemDto(Sede s) => new()
+    private static SedeListItemDto ToListItemDto(Sede s, bool tieneEdificios) => new()
     {
         Id = s.Id,
         Codigo = s.Codigo,
         Nombre = s.Nombre,
         Direccion = s.Direccion,
-        Activo = s.Activo
+        Activo = s.Activo,
+        TieneEdificios = tieneEdificios
     };
 
     // DTO detalle.

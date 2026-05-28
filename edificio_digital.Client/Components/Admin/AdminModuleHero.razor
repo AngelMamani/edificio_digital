@@ -1,0 +1,31 @@
+@* Encabezado centrado de módulo admin (esquema BD + título + acciones opcionales). *@
+
+<section class="ed-admin-module-hero" aria-labelledby="@titleId">
+    <div class="ed-admin-module-hero__glow" aria-hidden="true"></div>
+    <div class="ed-admin-module-hero__content">
+        @if (!string.IsNullOrEmpty(Eyebrow))
+        {
+            <span class="ed-admin-module-hero__schema">@Eyebrow</span>
+        }
+        <h1 id="@titleId" class="ed-admin-module-hero__title">@Title</h1>
+        @if (!string.IsNullOrEmpty(Badge))
+        {
+            <span class="ed-admin-module-hero__badge">@Badge</span>
+        }
+        @if (Actions is not null)
+        {
+            <div class="ed-admin-module-hero__actions">
+                @Actions
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private readonly string titleId = $"admin-hero-{Guid.NewGuid():N}";
+}

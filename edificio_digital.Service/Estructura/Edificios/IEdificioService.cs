@@ -30,4 +30,8 @@ public interface IEdificioService
         Guid id,
         bool activo,
         CancellationToken cancellationToken = default);
+
+    Task<EdificioOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

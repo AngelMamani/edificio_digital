@@ -9,4 +9,12 @@ public interface IEdificioQueryRepository
         string codigo,
         Guid? excludeEdificioId = null,
         CancellationToken cancellationToken = default);
+
+    Task<bool> TieneEdificiosEnSedeAsync(Guid sedeId, CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetSedeIdsConEdificiosAsync(CancellationToken cancellationToken = default);
+
+    Task<bool> TienePisosEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default);
 }

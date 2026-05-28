@@ -35,16 +35,18 @@
     private const string _canvasId = "edificio-hero-canvas";
     private const string _containerId = "edificio-hero-3d";
     private string? _instanceId;
+    private bool _disposed;
 
     [Inject] private IJSRuntime Js { get; set; } = default!;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender || _instanceId is not null) return;
+        if (!firstRender || _instanceId is not null || _disposed) return;
 
         try
         {
-            await Task.Delay(80);
+            await Task.Yield();
+            if (_disposed) return;
             _instanceId = await Js.InvokeAsync<string?>("EdificioDigital.initEdificio3dById", _canvasId);
         }
         catch (Exception ex)
@@ -55,6 +57,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         if (string.IsNullOrEmpty(_instanceId)) return;
         try
         {

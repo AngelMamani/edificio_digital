@@ -18,7 +18,8 @@ public class EdificioService(
         CancellationToken cancellationToken = default)
     {
         var edificios = await edificioRepository.ListAsync(sedeId, soloActivos, cancellationToken);
-        return edificios.Select(ToListItemDto).ToList();
+        var edificioIdsConPisos = await edificioQueryRepository.GetEdificioIdsConPisosAsync(cancellationToken);
+        return edificios.Select(e => ToListItemDto(e, edificioIdsConPisos.Contains(e.Id))).ToList();
     }
 
     // Detalle por id.
@@ -125,6 +126,34 @@ public class EdificioService(
         };
     }
 
+    public async Task<EdificioOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await edificioQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Edificio no encontrado.");
+
+        if (await edificioQueryRepository.TienePisosEnEdificioAsync(id, cancellationToken))
+            return Fail("No se puede eliminar el edificio: tiene pisos registrados. Elimine los pisos primero.");
+
+        try
+        {
+            await edificioCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (EdificioConReferenciasException)
+        {
+            return Fail("No se puede eliminar: el edificio tiene referencias asociadas. Elimine o reasigne esos registros primero.");
+        }
+
+        return new EdificioOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Edificio eliminado permanentemente de la base de datos.",
+            EdificioId = id
+        };
+    }
+
     // La sede debe existir y estar activa para asignar o mover un edificio.
     private async Task<string?> ValidarSedeActivaAsync(Guid sedeId, CancellationToken cancellationToken)
     {
@@ -139,13 +168,14 @@ public class EdificioService(
     }
 
     // DTO listado.
-    private static EdificioListItemDto ToListItemDto(Edificio e) => new()
+    private static EdificioListItemDto ToListItemDto(Edificio e, bool tienePisos) => new()
     {
         Id = e.Id,
         SedeId = e.SedeId,
         Codigo = e.Codigo,
         Nombre = e.Nombre,
-        Activo = e.Activo
+        Activo = e.Activo,
+        TienePisos = tienePisos
     };
 
     // DTO detalle.

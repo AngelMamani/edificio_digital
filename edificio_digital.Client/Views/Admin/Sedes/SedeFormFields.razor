@@ -1,0 +1,51 @@
+@* Campos reutilizables del formulario de sede (alta y edición). Sin llamadas HTTP. *@
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label class="form-label">Código</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Codigo" />
+            <ValidationMessage For="@(() => EditModel!.Codigo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Codigo" />
+            <ValidationMessage For="@(() => CreateModel!.Codigo)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-8">
+        <label class="form-label">Nombre</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Nombre" />
+            <ValidationMessage For="@(() => EditModel!.Nombre)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Nombre" />
+            <ValidationMessage For="@(() => CreateModel!.Nombre)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-12">
+        <label class="form-label">Dirección <span class="text-secondary fw-normal">(opcional)</span></label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Direccion" />
+            <ValidationMessage For="@(() => EditModel!.Direccion)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Direccion" />
+            <ValidationMessage For="@(() => CreateModel!.Direccion)" class="small text-danger" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public CrearSedeRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarSedeRequestDto? EditModel { get; set; }
+}

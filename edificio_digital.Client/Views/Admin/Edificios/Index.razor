@@ -1,7 +1,153 @@
+@* Listado de edificios: UI optimista, caché y sincronización en segundo plano. *@
 @page "/admin/edificios"
+@implements IDisposable
+@inject EdificioListAdminService ListAdmin
 
 <PageTitle>Edificios · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Edificios"
-                       Eyebrow="INFRAESTRUCTURA"
-                       Subtitle="Registro de edificios asociados a cada sede." />
+<div class="ed-admin-edificios-page">
+    <AdminModuleHero Title="Edificios" Eyebrow="ESTRUCTURA">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevo">
+                + Nuevo edificio
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Edificios?.Count ?? 0)</strong>
+            </span>
+            <span class="ed-admin-module-stat ed-admin-module-stat--accent">
+                Activos <strong>@ListAdmin.ActivosCount</strong>
+            </span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div>
+                <label class="form-label small mb-1" for="filtro-sede">Sede</label>
+                <select class="form-select form-select-sm" id="filtro-sede"
+                        @bind="ListAdmin.SedeFiltroId" @bind:after="OnFiltrosChanged">
+                    <option value="">Todas las sedes</option>
+                    @foreach (var s in ListAdmin.Sedes.Where(x => x.Activo))
+                    {
+                        <option value="@s.Id">@s.Nombre</option>
+                    }
+                </select>
+            </div>
+            <div class="form-check form-switch mb-0 align-self-end">
+                <input class="form-check-input" type="checkbox" id="solo-activos"
+                       @bind="ListAdmin.SoloActivos" @bind:after="OnFiltrosChanged" />
+                <label class="form-check-label" for="solo-activos">Solo activos</label>
+            </div>
+        </div>
+    </div>
+
+    @if (ListAdmin.Edificios is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando edificios"></div>
+    }
+    else if (ListAdmin.Sedes.Count(x => x.Activo) == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin sedes activas</p>
+            <p class="small mb-3">Registra y activa al menos una sede antes de crear edificios.</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.SedesNuevo">
+                Crear sede
+            </NavLink>
+        </div>
+    }
+    else if (ListAdmin.Edificios.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin edificios registrados</p>
+            <p class="small mb-3">Crea el primer edificio asociado a una sede.</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevo">
+                Crear edificio
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Sede</th>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in ListAdmin.Edificios)
+                        {
+                            <tr>
+                                <td>@ListAdmin.ResolverNombreSede(e.SedeId)</td>
+                                <td class="ed-mono fw-medium">@e.Codigo</td>
+                                <td>@e.Nombre</td>
+                                <td>
+                                    <span class="badge @(e.Activo ? "text-bg-success" : "text-bg-secondary")">
+                                        @(e.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.EdificiosEditar(e.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (e.Activo)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-warning btn-sm"
+                                                    @onclick="() => ListAdmin.TryDesactivarAsync(e)">
+                                                Desactivar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-success btn-sm"
+                                                    @onclick="() => ListAdmin.ActivarOptimista(e)">
+                                                Activar
+                                            </button>
+                                            @if (!e.TienePisos)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        @onclick="() => ListAdmin.TryEliminarPermanenteAsync(e)">
+                                                    Eliminar
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="small text-secondary"
+                                                      title="Tiene pisos registrados; elimínelos antes de borrar el edificio.">
+                                                    Con pisos
+                                                </span>
+                                            }
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    private Task OnFiltrosChanged() => ListAdmin.ReloadAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

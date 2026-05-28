@@ -91,7 +91,7 @@ else
         try
         {
             usuarios = await Http.GetFromJsonAsync<List<UsuarioListItemDto>>(
-                AppConstants.ApiRoutes.Usuarios.Group) ?? [];
+                Core.ApiRoutes.Usuarios.Group) ?? [];
         }
         catch
         {

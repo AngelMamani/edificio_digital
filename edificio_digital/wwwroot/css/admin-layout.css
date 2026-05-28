@@ -293,6 +293,63 @@
   border-radius: 10px;
 }
 
+.ed-admin-dashboard__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ed-admin-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.ed-admin-dashboard__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--ed-admin-ink-muted);
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--ed-admin-line);
+  background: #fff;
+}
+
+.ed-admin-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5);
+  animation: ed-admin-live-pulse 1.8s infinite;
+}
+
+@keyframes ed-admin-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+  }
+}
+
+.ed-admin-dashboard__refresh-link {
+  text-decoration: none;
+  color: var(--ed-admin-red);
+}
+
+.ed-admin-dashboard__refresh-link:hover {
+  text-decoration: underline;
+}
+
 .ed-admin-stat-grid {
   display: grid;
   gap: 1rem;
@@ -311,6 +368,36 @@
   letter-spacing: -0.02em;
   color: var(--ed-admin-ink);
   margin-bottom: 1rem;
+}
+
+.ed-admin-module-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: -0.25rem 0 1rem;
+}
+
+.ed-admin-filter-chip {
+  border: 1px solid var(--ed-admin-line);
+  background: #fff;
+  color: var(--ed-admin-ink-muted);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.42rem 0.7rem;
+  transition: all 0.15s ease;
+}
+
+.ed-admin-filter-chip:hover {
+  border-color: color-mix(in srgb, var(--ed-admin-red) 35%, var(--ed-admin-line));
+  color: var(--ed-admin-red);
+}
+
+.ed-admin-filter-chip--active {
+  color: #fff;
+  background: var(--ed-admin-red);
+  border-color: var(--ed-admin-red);
 }
 
 .ed-admin-dashboard-panels {
@@ -446,6 +533,13 @@
   border-radius: 14px;
   padding: 1.1rem 1.15rem;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ed-admin-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ed-admin-red) 22%, var(--ed-admin-line));
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--ed-admin-glass) 12%, transparent);
 }
 
 .ed-admin-stat-card__label {
@@ -525,6 +619,19 @@
   flex: 1;
 }
 
+.ed-admin-module-card__meta {
+  align-self: flex-start;
+  margin-bottom: 0.7rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ed-admin-red-dark);
+  background: var(--ed-admin-red-soft);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+}
+
 .ed-admin-module-card__cta {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -551,6 +658,227 @@
   text-align: center;
   color: var(--ed-admin-ink-muted);
   font-size: 0.9375rem;
+}
+
+/* Encabezado centrado de módulo (p. ej. Sedes · esquema estructura) */
+.ed-admin-module-hero {
+  position: relative;
+  text-align: center;
+  padding: 1.75rem 1.25rem 1.5rem;
+  margin-bottom: 1.35rem;
+  border-radius: 18px;
+  border: 1px solid var(--ed-admin-line);
+  background:
+    radial-gradient(ellipse 80% 120% at 50% -20%, color-mix(in srgb, var(--ed-admin-red) 12%, transparent), transparent 55%),
+    linear-gradient(165deg, #fff 0%, var(--ed-admin-surface) 100%);
+  box-shadow: 0 4px 24px rgba(20, 28, 46, 0.06);
+  overflow: hidden;
+}
+
+.ed-admin-module-hero__glow {
+  position: absolute;
+  inset: -40% -10% auto;
+  height: 70%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ed-admin-glass) 18%, transparent) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.ed-admin-module-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.ed-admin-module-hero__schema {
+  display: inline-block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ed-admin-red-dark);
+  background: var(--ed-admin-red-soft);
+  border: 1px solid color-mix(in srgb, var(--ed-admin-red) 22%, transparent);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.ed-admin-module-hero__title {
+  margin: 0;
+  font-size: clamp(1.65rem, 4vw, 2.1rem);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  color: var(--ed-admin-ink);
+  line-height: 1.15;
+}
+
+.ed-admin-module-hero__badge {
+  display: inline-block;
+  margin-top: 0.65rem;
+  font-size: 0.8125rem;
+  font-family: var(--ed-font-mono, ui-monospace, monospace);
+  color: var(--ed-admin-ink-muted);
+  background: #fff;
+  border: 1px solid var(--ed-admin-line);
+  border-radius: 8px;
+  padding: 0.25rem 0.65rem;
+}
+
+.ed-admin-module-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+}
+
+.ed-admin-module-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+  border: 1px solid var(--ed-admin-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ed-admin-module-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.ed-admin-module-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--ed-admin-ink-muted);
+  background: var(--ed-admin-surface);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+}
+
+.ed-admin-module-stat strong {
+  color: var(--ed-admin-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-admin-module-stat--accent strong {
+  color: var(--ed-admin-red-dark);
+}
+
+.ed-admin-empty-state {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  background: #fff;
+  border: 1px dashed color-mix(in srgb, var(--ed-admin-glass) 30%, var(--ed-admin-line));
+  border-radius: 14px;
+  color: var(--ed-admin-ink-muted);
+}
+
+.ed-admin-empty-state__title {
+  font-weight: 650;
+  color: var(--ed-admin-ink);
+  margin-bottom: 0.35rem;
+}
+
+.ed-admin-skeleton {
+  display: inline-block;
+  min-height: 1rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--ed-admin-line) 25%, #f8fafc 50%, var(--ed-admin-line) 75%);
+  background-size: 200% 100%;
+  animation: ed-admin-shimmer 1.1s ease-in-out infinite;
+}
+
+.ed-admin-skeleton-block {
+  height: 220px;
+  width: 100%;
+  border-radius: 14px;
+}
+
+@keyframes ed-admin-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.ed-admin-table-row--fade-out {
+  animation: ed-admin-row-out 0.28s ease forwards;
+}
+
+@keyframes ed-admin-row-out {
+  to {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+.ed-admin-form-card {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Tablas admin: encabezado destacado y filas intercaladas */
+.ed-admin-table-wrap {
+  background: #fff;
+  border: 1px solid var(--ed-admin-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.ed-admin-table {
+  margin-bottom: 0;
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: color-mix(in srgb, var(--ed-admin-red-soft) 55%, #fff);
+  --bs-table-striped-bg: color-mix(in srgb, var(--ed-admin-surface) 85%, #fff);
+}
+
+.ed-admin-table thead {
+  background: linear-gradient(180deg, var(--ed-admin-glass) 0%, #152238 100%);
+  border-bottom: 2px solid color-mix(in srgb, var(--ed-admin-red) 40%, transparent);
+}
+
+.ed-admin-table thead th {
+  color: #f8fafc;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 0.85rem 1rem;
+  border: 0;
+  white-space: nowrap;
+}
+
+.ed-admin-table tbody td {
+  padding: 0.8rem 1rem;
+  vertical-align: middle;
+  border-color: var(--ed-admin-line);
+  font-size: 0.875rem;
+}
+
+.ed-admin-table tbody tr:nth-child(even) {
+  background: var(--bs-table-striped-bg);
+}
+
+.ed-admin-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.ed-admin-table tbody tr:hover {
+  background: var(--bs-table-hover-bg);
+}
+
+.ed-admin-table-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
 }
 
 /* Móvil */

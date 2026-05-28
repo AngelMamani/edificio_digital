@@ -7,4 +7,6 @@ public interface IEdificioCommandRepository
     Task UpdateAsync(Edificio edificio, CancellationToken cancellationToken = default);
 
     Task SetActivoAsync(Guid edificioId, bool activo, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid edificioId, CancellationToken cancellationToken = default);
 }

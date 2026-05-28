@@ -1,0 +1,139 @@
+@* Edición de edificio: feedback inmediato; PUT en segundo plano. *@
+@page "/admin/edificios/{Id:guid}"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject EdificioListRefreshNotifier RefreshNotifier
+@inject IEdificioApiClient EdificioApi
+@inject ISedeApiClient SedeApi
+
+<PageTitle>Editar edificio · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando edificio"></div>
+}
+else if (noEncontrado)
+{
+    <Alert Visible="true" Variant="warning">Edificio no encontrado.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Edificios">Volver</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Editar edificio"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="@($"{model.Codigo} · {model.Nombre}")" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <EdificioFormFields EditModel="model" EsEdicion="true" SedesActivas="sedesActivas" />
+
+                <div class="form-check form-switch mt-3">
+                    <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo-editar" />
+                    <label class="form-check-label" for="activo-editar">Edificio activo</label>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">
+                        Guardar cambios
+                    </button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Edificios">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarEdificioRequestDto model = new();
+    private EdificioListItemDto? snapshotLista;
+    private IReadOnlyList<SedeListItemDto> sedesActivas = [];
+    private bool cargando = true;
+    private bool noEncontrado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            sedesActivas = (await SedeApi.ListAsync(soloActivas: true)).ToList();
+
+            var detalle = await EdificioApi.GetByIdAsync(Id);
+            if (detalle is null)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            model = new ActualizarEdificioRequestDto
+            {
+                SedeId = detalle.SedeId,
+                Codigo = detalle.Codigo,
+                Nombre = detalle.Nombre,
+                Activo = detalle.Activo
+            };
+
+            snapshotLista = EdificioListItemMapper.FromDetail(Id, detalle);
+
+            if (sedesActivas.All(s => s.Id != model.SedeId))
+            {
+                var todas = await SedeApi.ListAsync(soloActivas: false);
+                var sedeActual = todas.FirstOrDefault(s => s.Id == model.SedeId);
+                if (sedeActual is not null)
+                    sedesActivas = sedesActivas.Concat([sedeActual]).ToList();
+            }
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar el edificio.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private Task GuardarAsync()
+    {
+        var payload = new ActualizarEdificioRequestDto
+        {
+            SedeId = model.SedeId,
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Activo = model.Activo
+        };
+
+        var optimista = EdificioListItemMapper.FromUpdate(Id, payload);
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Edificios, replace: true);
+        _ = Alerts.ToastSuccessAsync(
+            payload.Activo ? "Edificio actualizado y activado." : "Edificio actualizado correctamente.");
+        _ = PersistirEdicionAsync(payload);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarEdificioRequestDto payload)
+    {
+        try
+        {
+            var result = await EdificioApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
+                return;
+
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

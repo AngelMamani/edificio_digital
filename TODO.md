@@ -1,5 +1,155 @@
 # Registro de cambios
 
+## 2026-05-27 16:00 -05:00 — Pisos: UI directa (sin nombre ni desactivar)
+
+- Formulario y tabla solo **edificio + número** (sin campo nombre).
+- Listado: **Editar** + **Eliminar** en la misma fila (sin Desactivar/Activar ni columna estado).
+- Sin switch «solo activos» ni «piso activo» en formularios.
+
+## 2026-05-27 15:30 -05:00 — Módulo Pisos (vertical slice completo)
+
+- API: `PisosController` (list/detail, POST, PUT, DELETE desactivar, DELETE `/permanente`).
+- Domain/Service/Entity: `TieneAmbientes`, `PisoConReferenciasException`, borrado permanente con validación.
+- Client: `IPisoApiClient`, `PisoListAdminService`, `PisoListRefreshNotifier`, `PisoListItemMapper`.
+- UI: `Views/Admin/Pisos` (`Index`, `Crear`, `Editar`, `PisoFormFields`) — filtro por edificio, UX optimista.
+- Rutas: `PisosNuevo`, `PisosEditar(id)` en `ClientAppConstants`; DI en `Program.cs`.
+- Integración: al crear piso → `EdificioListRefreshNotifier.MarcarEdificioConPisos`; al eliminar piso → revisar `TienePisos` del edificio.
+- Regla: no eliminar piso con ambientes; no eliminar edificio con pisos (ya en Edificios).
+
+## 2026-05-27 14:00 -05:00 — Edificios: botón Eliminar (borrado permanente)
+
+- Mismo patrón que Sedes: `DELETE /permanente`, validación si tiene pisos, UI en filas inactivas.
+- `EdificioListItemDto.TienePisos`; al eliminar edificio se revisa si la sede puede borrarse otra vez.
+
+## 2026-05-27 13:45 -05:00 — Sedes: no eliminar si tiene edificios
+
+- `SedeListItemDto.TieneEdificios` calculado en `SedeService.ListAsync`.
+- `IEdificioQueryRepository`: `TieneEdificiosEnSedeAsync`, `GetSedeIdsConEdificiosAsync`.
+- `DeletePermanentlyAsync`: validación explícita antes del DELETE (mensaje claro).
+- UI Sedes: oculta botón **Eliminar** si `TieneEdificios`; muestra «Con edificios».
+- Al crear edificio: `SedeListRefreshNotifier.MarcarSedeConEdificios` actualiza caché del listado de sedes.
+
+## 2026-05-27 13:15 -05:00 — Fix WASM 404/SRI: rebuild con host detenido
+
+- Error `edificio_digital.Models.*.wasm 404` + integridad `47DEQpj8...` = respuesta vacía (manifest desincronizado).
+- Causa: `edificio_digital.exe` en ejecución bloqueaba copia de DLLs/assets al compilar el host.
+- Solución: detener la app → `dotnet clean` → `dotnet build` → hard refresh (Ctrl+Shift+R) en el navegador.
+- `Tracking Prevention blocked storage`: aviso del navegador (Edge/Safari), no bloquea Blazor si los `.wasm` cargan bien.
+
+## 2026-05-27 13:00 -05:00 — Módulo Edificios (vertical slice completo)
+
+- `EdificiosController`: GET list/detail, POST, PUT, DELETE (baja lógica) → `IEdificioService`.
+- Client: `IEdificioApiClient`, `EdificioListAdminService`, `EdificioListRefreshNotifier`, mapper.
+- UI: `Index`, `Crear`, `Editar`, `EdificioFormFields` (filtro por sede, solo activos, UX optimista).
+- Rutas: `EdificiosNuevo`, `EdificiosEditar(id)` en `ClientAppConstants`.
+- Sin borrado permanente (solo desactivar/activar; coherente con `IEdificioService`).
+
+## 2026-05-27 12:30 -05:00 — Auditoría arquitectura limpia (pre-Edificios)
+
+- **Cumple:** dirección de dependencias (Client→Models←Service←Entity), puertos en Domain, Sedes end-to-end como referencia.
+- **Parcial:** Client Usuarios/Login con `HttpClient` directo; controllers comparan `result.Message` para NotFound; muchos `I*Service` sin controller HTTP.
+- **Edificios:** `EdificioService` + repo listos; falta `EdificiosController` + `IEdificioApiClient` + UI (placeholder).
+- Ver informe en conversación / criterios en `ARCHITECTURE-LAYERS.md`.
+
+## 2026-05-27 12:00 -05:00 — Fase 3: Sedes Client — capa de servicios de presentación
+
+- `ISedeApiClient` / `SedeApiClient`: listado, detalle, crear, actualizar, desactivar, activar, eliminar permanente.
+- `SedeListAdminService`: caché optimista, fusionado con API, activar/desactivar/eliminar en segundo plano.
+- `SedeListItemMapper`: DTOs optimistas desde formularios/detalle.
+- `Index.razor` ~120 líneas (solo UI); `Crear.razor` / `Editar.razor` usan `ISedeApiClient`.
+- DI en `Program.cs`: `ISedeApiClient`, `SedeListAdminService`.
+
+## 2026-05-27 11:15 -05:00 — Arquitectura limpia: constantes por capa (Fase 2.1)
+
+- `Models/AppConstants`: solo API, auth host, roles, policies, claims (sin `BlazorRoutes`, `Layouts`, `Pages`).
+- `Client/ClientAppConstants`: solo `BlazorRoutes` (Presentation).
+- Client: `AppConstants` = UI, `Core` = contratos compartidos (`Models`).
+- Documento `ARCHITECTURE-LAYERS.md` en raíz del repo.
+
+## 2026-05-27 11:08 -05:00 — Fase 2: rutas de UI desacopladas de Models
+
+- Nuevo `edificio_digital.Client/Common/ClientAppConstants.cs` con `BlazorRoutes` en capa Client.
+- `_Imports.razor` del Client usa alias `AppConstants = ...ClientAppConstants`.
+- Archivos de Client (`Program`, `Auth/*`, `Layouts`, `Routes`, `Views/Admin/Index`, `RoleGuard`, etc.) ya consumen el alias local.
+- Objetivo: cambios de navegación/UI ya no dependen de `edificio_digital.Models/Common/AppConstants.cs`.
+
+## 2026-05-27 11:05 -05:00 — Sedes: contrato tipado para borrado seguro
+
+- Se agrega `SedeConReferenciasException` en dominio para evitar lógica por texto de excepción.
+- `PostgreSqlSedeRepository.DeleteAsync` traduce violación FK a excepción tipada.
+- `SedeService.DeletePermanentlyAsync` captura excepción tipada (más robusto ante cambios futuros).
+- Se elimina `TieneReferenciasAsync` del puerto `ISedeQueryRepository` para simplificar contrato.
+
+## 2026-05-27 09:57 -05:00 — Seeder sin `SEDE-PRINCIPAL` por defecto
+
+- `CatalogSeeder`: ya no crea una sede automática (`SEDE-PRINCIPAL`).
+- Se desactiva también la creación automática de demo dependiente (edificio/dependencia/piso/ambiente/equipo) sobre sedes existentes.
+- `SedeService.DeletePermanentlyAsync`: se eliminó el bloqueo por código protegido; ahora solo bloquea por referencias reales.
+- Borrado permanente de sede ahora se valida por violación FK real al eliminar (sin falso positivo por pre-check).
+
+## 2026-05-27 09:47 -05:00 — Refresh sin 401 en rutas privadas WASM
+
+- Se retiró `@attribute [Authorize(...)]` de `Views/Admin/_Imports.razor`, `Views/Admin/Usuarios/_Imports.razor` y `Views/Solicitante/_Imports.razor`.
+- El control de acceso queda en `RoleGuard` de `AdminLayout` y `SolicitanteLayout` (cliente), y en `[Authorize]` de controllers API (servidor).
+- Esto evita `401 Unauthorized` al refrescar (`F5`) en rutas como `/admin/sedes` y mantiene seguridad real en endpoints.
+
+## 2026-05-27 09:32 -05:00 — Estabilidad y rapidez init 3D
+
+- `EdificioModelo3d.razor`: se evita inicialización JS si el componente ya fue desmontado.
+- Se reemplaza `Task.Delay(80)` por `Task.Yield()` para reducir latencia de arranque del canvas.
+- Se reduce el warning `[Edificio3d] No se encontró #edificio-hero-canvas` en cambios rápidos de vista.
+
+## 2026-05-26 — Sedes: activar/editar instantáneo en listado
+
+- `SedeListRefreshNotifier`: caché del listado + `QueuePendingUpdate` (sin recarga completa).
+- `Index.razor`: botón **Activar**; desactivar actualiza badge (o quita fila si «Solo activas»); edición/activación reflejada al volver sin skeleton.
+- `Editar.razor`: aplica cambios optimistas al listado; rollback si falla el PUT.
+
+## 2026-05-26 — Sedes: UX más rápida + etiqueta «Eliminar»
+
+- Botón y confirmación SweetAlert: texto **Eliminar** (sin «Eliminar BD» / «borrar de la BD»).
+- Crear: listado muestra fila optimista al instante; `GET` completa el resto en segundo plano; `CommitCreatedId` evita recargar todo tras el POST.
+- Desactivar/eliminar: quitan fila al confirmar (sin animación de espera); API en segundo plano.
+- Editar/Crear: sin `busy` que bloquee el botón; navegación y toast inmediatos.
+
+## 2026-05-26 — Sedes: endpoint borrado físico
+
+- `DELETE /api/admin/estructura/sedes/{id}` → desactivar (baja lógica).
+- `DELETE /api/admin/estructura/sedes/{id}/permanente` → borrado en PostgreSQL (valida edificios/dependencias y protege SEDE-PRINCIPAL).
+- UI: **Desactivar** (activas) y **Eliminar** (inactivas).
+
+## 2026-05-26 — CSP SweetAlert2 + alta optimista visible en listado
+
+- `Program.cs`: `style-src` incluye `https://cdn.jsdelivr.net` (CSS SweetAlert2).
+- `SedeListRefreshNotifier`: `QueuePendingAdd` / `TakePendingAdd` para mostrar la sede nueva al volver al listado antes del POST.
+- `Crear.razor`: encola fila optimista; rollback por código si falla el POST.
+
+## 2026-05-26 — Client · Sedes UX optimista + diseño módulo ESTRUCTURA
+
+- UI optimista: eliminar quita fila al instante; crear/editar toast + navegación inmediata; API en segundo plano (`SedeListRefreshNotifier`).
+- `AdminModuleHero`: título centrado, badge esquema **ESTRUCTURA** (no INFRAESTRUCTURA).
+- Sedes: sin subtítulo largo; toolbar con stats; empty state; skeleton carga; formulario centrado.
+
+## 2026-05-26 — Client · Tabla admin + SweetAlert2 + eliminar sede
+
+- `wwwroot/js/sweetalert-interop.js` + CDN en `App.razor` (capa host, script de UI).
+- `Client/Ui/UiAlertService.cs`: fachada Presentation para confirmar, error y toast (sin lógica de negocio).
+- `admin-layout.css`: `.ed-admin-table` (encabezado oscuro, filas intercaladas, hover).
+- Sedes: botón **Eliminar** → `DELETE` API → `SetActivo(false)`; toasts en crear/editar/eliminar.
+
+## 2026-05-26 — Presentation · Sedes (vertical slice)
+
+- **Host** `Controllers/Admin/SedesController.cs`: adaptador REST (GET list/detail, POST, PUT) → `ISedeService`.
+- **Client** `Views/Admin/Sedes/`: `Index` (filtro solo activas), `Crear`, `Editar`, `SedeFormFields`, `_Imports`.
+- **Models** `AppConstants.BlazorRoutes.Admin`: `SedesNuevo`, `SedesEditar(id)`.
+- API: `AppConstants.ApiRoutes.Estructura.Sedes` (ya existía).
+
+## 2026-05-26 — Client · Dashboard Admin más dinámico
+
+- `Views/Admin/Index.razor`: acciones rápidas (nuevo usuario, reservas, auditoría), filtro de módulos (Todos/Gestión/Operación) y timestamp de actualización con refresh manual.
+- `Views/Admin/Index.razor`: metadata visual por tarjeta de módulo (categoría) y actualización periódica del reloj del panel.
+- `wwwroot/css/admin-layout.css`: microinteracciones (hover cards/chips), indicador live con pulso y estilos de toolbar/filtros para mayor dinamismo visual.
+
 ## 2026-05-20 — Merge `frontend` → `main`
 
 - Integración: UI (dashboard, layouts admin/solicitante, auth, CSS/JS, 3D) + backend completo de `main`.

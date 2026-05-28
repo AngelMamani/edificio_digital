@@ -7,4 +7,7 @@ public class EdificioListItemDto
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
     public bool Activo { get; set; }
+
+    /// <summary>True si existe al menos un piso en este edificio.</summary>
+    public bool TienePisos { get; set; }
 }

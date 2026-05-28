@@ -64,7 +64,7 @@ else
     {
         try
         {
-            var response = await Http.GetAsync($"{AppConstants.ApiRoutes.Usuarios.Group}/{Id}");
+            var response = await Http.GetAsync($"{Core.ApiRoutes.Usuarios.Group}/{Id}");
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 noEncontrado = true;
@@ -90,8 +90,8 @@ else
                 Roles = detalle.Roles.ToList()
             };
 
-            rolAdmin = detalle.Roles.Contains(AppConstants.Roles.Admin, StringComparer.OrdinalIgnoreCase);
-            rolSolicitante = detalle.Roles.Contains(AppConstants.Roles.Solicitante, StringComparer.OrdinalIgnoreCase);
+            rolAdmin = detalle.Roles.Contains(Core.Roles.Admin, StringComparer.OrdinalIgnoreCase);
+            rolSolicitante = detalle.Roles.Contains(Core.Roles.Solicitante, StringComparer.OrdinalIgnoreCase);
         }
         catch
         {
@@ -112,7 +112,7 @@ else
         busy = true;
         try
         {
-            var response = await Http.PutAsJsonAsync($"{AppConstants.ApiRoutes.Usuarios.Group}/{Id}", model);
+            var response = await Http.PutAsJsonAsync($"{Core.ApiRoutes.Usuarios.Group}/{Id}", model);
             if (response.IsSuccessStatusCode)
             {
                 Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
@@ -134,8 +134,8 @@ else
     private bool SincronizarRoles()
     {
         model.Roles = [];
-        if (rolAdmin) model.Roles.Add(AppConstants.Roles.Admin);
-        if (rolSolicitante) model.Roles.Add(AppConstants.Roles.Solicitante);
+        if (rolAdmin) model.Roles.Add(Core.Roles.Admin);
+        if (rolSolicitante) model.Roles.Add(Core.Roles.Solicitante);
 
         if (model.Roles.Count == 0)
         {

@@ -1,0 +1,49 @@
+@* Campos del formulario de piso: edificio + número. *@
+
+<div class="row g-3">
+    <div class="col-12">
+        <label class="form-label">Edificio</label>
+        @if (EsEdicion)
+        {
+            <InputSelect class="form-select" @bind-Value="EditModel!.EdificioId">
+                @foreach (var e in EdificiosActivos)
+                {
+                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => EditModel!.EdificioId)" class="small text-danger" />
+        }
+        else
+        {
+            <InputSelect class="form-select" @bind-Value="CreateModel!.EdificioId">
+                <option value="@Guid.Empty">— Seleccione edificio —</option>
+                @foreach (var e in EdificiosActivos)
+                {
+                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => CreateModel!.EdificioId)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Número de piso</label>
+        @if (EsEdicion)
+        {
+            <InputNumber class="form-control" @bind-Value="EditModel!.Numero" />
+            <ValidationMessage For="@(() => EditModel!.Numero)" class="small text-danger" />
+        }
+        else
+        {
+            <InputNumber class="form-control" @bind-Value="CreateModel!.Numero" />
+            <ValidationMessage For="@(() => CreateModel!.Numero)" class="small text-danger" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public IReadOnlyList<EdificioListItemDto> EdificiosActivos { get; set; } = [];
+    [Parameter] public CrearPisoRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarPisoRequestDto? EditModel { get; set; }
+}

@@ -80,7 +80,7 @@
         message = string.Empty;
         try
         {
-            var resp = await Http.PostAsJsonAsync(AppConstants.ApiRoutes.Auth.Login, model);
+            var resp = await Http.PostAsJsonAsync(Core.ApiRoutes.Auth.Login, model);
             if (!resp.IsSuccessStatusCode)
             {
                 message = "Credenciales inválidas.";

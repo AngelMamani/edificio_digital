@@ -9,4 +9,10 @@ public interface IPisoQueryRepository
         int numero,
         Guid? excludePisoId = null,
         CancellationToken cancellationToken = default);
+
+    Task<bool> TieneAmbientesEnPisoAsync(Guid pisoId, CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetPisoIdsConAmbientesAsync(CancellationToken cancellationToken = default);
 }

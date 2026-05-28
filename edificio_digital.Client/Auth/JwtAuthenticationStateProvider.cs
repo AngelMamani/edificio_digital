@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
-using edificio_digital.Models.Common;
+using Core = edificio_digital.Models.Common.AppConstants;
 using Microsoft.AspNetCore.Components.Authorization;
 
 namespace edificio_digital.Client.Auth;
@@ -77,9 +77,9 @@ public class JwtAuthenticationStateProvider(TokenStorage tokenStorage) : Authent
     {
         "role" => ClaimTypes.Role,
         "roles" => ClaimTypes.Role,
-        "name" or AppConstants.Claims.NombreCompleto or "nombre_completo" => ClaimTypes.Name,
+        "name" or Core.Claims.NombreCompleto or "nombre_completo" => ClaimTypes.Name,
         "sub" => ClaimTypes.NameIdentifier,
-        "email" or AppConstants.Claims.Email => ClaimTypes.Email,
+        "email" or Core.Claims.Email => ClaimTypes.Email,
         _ => jwtKey
     };
 

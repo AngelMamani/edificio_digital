@@ -1,0 +1,76 @@
+@* Alta de sede: feedback inmediato; persistencia API en segundo plano. *@
+@page "/admin/sedes/nuevo"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject SedeListRefreshNotifier RefreshNotifier
+@inject ISedeApiClient SedeApi
+
+<PageTitle>Nueva sede · Admin</PageTitle>
+
+<AdminModuleHero Title="Nueva sede" Eyebrow="ESTRUCTURA" />
+
+<div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+    <div class="card-body p-4 p-md-5">
+        <EditForm Model="model" OnValidSubmit="GuardarAsync">
+            <DataAnnotationsValidator />
+            <SedeFormFields CreateModel="model" EsEdicion="false" />
+
+            <div class="form-check form-switch mt-3">
+                <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo-nueva" />
+                <label class="form-check-label" for="activo-nueva">Sede activa</label>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                <button type="submit" class="btn btn-ed-accent text-white px-4">
+                    Crear sede
+                </button>
+                <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Sedes">Cancelar</NavLink>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private CrearSedeRequestDto model = new();
+
+    private async Task GuardarAsync()
+    {
+        var payload = new CrearSedeRequestDto
+        {
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Direccion = model.Direccion,
+            Activo = model.Activo
+        };
+
+        var codigo = payload.Codigo.Trim().ToUpperInvariant();
+        var optimista = SedeListItemMapper.FromCreateRequest(payload);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Sedes, replace: true);
+        _ = Alerts.ToastSuccessAsync("Sede creada correctamente.");
+        _ = PersistirCreacionAsync(payload, codigo);
+    }
+
+    private async Task PersistirCreacionAsync(CrearSedeRequestDto payload, string codigo)
+    {
+        try
+        {
+            var result = await SedeApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.SedeId is Guid sedeId)
+                    RefreshNotifier.CommitCreatedId(codigo, sedeId);
+                return;
+            }
+
+            RefreshNotifier.RequestRollback(codigo);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(codigo);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

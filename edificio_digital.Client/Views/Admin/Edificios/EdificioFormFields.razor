@@ -1,0 +1,63 @@
+@* Campos reutilizables del formulario de edificio (alta y edición). *@
+
+<div class="row g-3">
+    <div class="col-12">
+        <label class="form-label">Sede</label>
+        @if (EsEdicion)
+        {
+            <InputSelect class="form-select" @bind-Value="EditModel!.SedeId">
+                @foreach (var s in SedesActivas)
+                {
+                    <option value="@s.Id">@s.Nombre (@s.Codigo)</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => EditModel!.SedeId)" class="small text-danger" />
+        }
+        else
+        {
+            <InputSelect class="form-select" @bind-Value="CreateModel!.SedeId">
+                <option value="@Guid.Empty">— Seleccione sede —</option>
+                @foreach (var s in SedesActivas)
+                {
+                    <option value="@s.Id">@s.Nombre (@s.Codigo)</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="@(() => CreateModel!.SedeId)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Código</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Codigo" />
+            <ValidationMessage For="@(() => EditModel!.Codigo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Codigo" />
+            <ValidationMessage For="@(() => CreateModel!.Codigo)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-8">
+        <label class="form-label">Nombre</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Nombre" />
+            <ValidationMessage For="@(() => EditModel!.Nombre)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Nombre" />
+            <ValidationMessage For="@(() => CreateModel!.Nombre)" class="small text-danger" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public IReadOnlyList<SedeListItemDto> SedesActivas { get; set; } = [];
+    [Parameter] public CrearEdificioRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarEdificioRequestDto? EditModel { get; set; }
+}

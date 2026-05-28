@@ -1,7 +1,117 @@
+@* Listado de pisos: edificio, número, editar, eliminar. *@
 @page "/admin/pisos"
+@implements IDisposable
+@inject PisoListAdminService ListAdmin
 
 <PageTitle>Pisos · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Pisos"
-                       Eyebrow="INFRAESTRUCTURA"
-                       Subtitle="Niveles y plantas dentro de cada edificio." />
+<div class="ed-admin-pisos-page">
+    <AdminModuleHero Title="Pisos" Eyebrow="ESTRUCTURA">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.PisosNuevo">
+                + Nuevo piso
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Pisos?.Count ?? 0)</strong>
+            </span>
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="filtro-edificio">Edificio</label>
+            <select class="form-select form-select-sm" id="filtro-edificio"
+                    @bind="ListAdmin.EdificioFiltroId" @bind:after="OnFiltrosChanged">
+                <option value="">Todos los edificios</option>
+                @foreach (var e in ListAdmin.Edificios.Where(x => x.Activo))
+                {
+                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (ListAdmin.Pisos is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando pisos"></div>
+    }
+    else if (ListAdmin.Edificios.Count(x => x.Activo) == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin edificios activos</p>
+            <p class="small mb-3">Crea un edificio antes de registrar pisos.</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevo">
+                Crear edificio
+            </NavLink>
+        </div>
+    }
+    else if (ListAdmin.Pisos.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin pisos</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.PisosNuevo">
+                Crear piso
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Edificio</th>
+                            <th>Piso</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in ListAdmin.Pisos)
+                        {
+                            <tr>
+                                <td>@ListAdmin.ResolverEtiquetaEdificio(p.EdificioId)</td>
+                                <td class="ed-mono fw-medium">@p.Numero</td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.PisosEditar(p.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (!p.TieneAmbientes)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryEliminarAsync(p)">
+                                                Eliminar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-secondary" title="Tiene ambientes. Elimínelos primero.">
+                                                Con ambientes
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    private Task OnFiltrosChanged() => ListAdmin.ReloadAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

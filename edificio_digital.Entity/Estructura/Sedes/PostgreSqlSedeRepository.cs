@@ -81,6 +81,23 @@ public class PostgreSqlSedeRepository(AppDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    // Elimina la fila de estructura.sedes (borrado físico).
+    public async Task DeleteAsync(Guid sedeId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Sedes.FirstOrDefaultAsync(x => x.Id == sedeId, cancellationToken)
+            ?? throw new InvalidOperationException("Sede no encontrada.");
+
+        dbContext.Sedes.Remove(entity);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new SedeConReferenciasException(innerException: ex);
+        }
+    }
+
     // Convierte fila EF a entidad de dominio.
     private static DomainSede MapToDomain(EntitySede x) => new()
     {
@@ -100,4 +117,12 @@ public class PostgreSqlSedeRepository(AppDbContext dbContext)
         Direccion = x.Direccion,
         Activo = x.Activo
     };
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
+    }
 }

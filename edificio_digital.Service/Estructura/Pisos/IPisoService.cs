@@ -30,4 +30,8 @@ public interface IPisoService
         Guid id,
         bool activo,
         CancellationToken cancellationToken = default);
+
+    Task<PisoOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

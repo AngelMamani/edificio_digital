@@ -1,8 +1,8 @@
 ﻿@inherits LayoutComponentBase
-@using edificio_digital.Models.Common
+@using AppConstants = edificio_digital.Client.Common.ClientAppConstants
 @implements IDisposable
 
-<RoleGuard RequiredRole="@AppConstants.Roles.Admin">
+<RoleGuard RequiredRole="@Core.Roles.Admin">
     <div class="layout-admin @(sidebarOpen ? "ed-admin-sidebar-open" : null)">
         <button type="button"
                 class="ed-admin-overlay"
@@ -132,8 +132,14 @@
             "/admin" => "Panel principal",
             "/admin/usuarios-list" => "Usuarios",
             "/admin/sedes" => "Sedes",
+            "/admin/sedes/nuevo" => "Nueva sede",
+            _ when path.StartsWith("/admin/sedes/", StringComparison.Ordinal) && path != "/admin/sedes/nuevo" => "Editar sede",
             "/admin/edificios" => "Edificios",
+            "/admin/edificios/nuevo" => "Nuevo edificio",
+            _ when path.StartsWith("/admin/edificios/", StringComparison.Ordinal) && path != "/admin/edificios/nuevo" => "Editar edificio",
             "/admin/pisos" => "Pisos",
+            "/admin/pisos/nuevo" => "Nuevo piso",
+            _ when path.StartsWith("/admin/pisos/", StringComparison.Ordinal) && path != "/admin/pisos/nuevo" => "Editar piso",
             "/admin/dependencias" => "Dependencias",
             "/admin/ambientes" => "Ambientes",
             "/admin/reservas" => "Reservas",

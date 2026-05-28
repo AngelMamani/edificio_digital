@@ -8,4 +8,5 @@ public interface ISedeQueryRepository
         string codigo,
         Guid? excludeSedeId = null,
         CancellationToken cancellationToken = default);
+
 }

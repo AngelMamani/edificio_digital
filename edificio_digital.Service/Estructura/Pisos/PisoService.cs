@@ -18,7 +18,8 @@ public class PisoService(
         CancellationToken cancellationToken = default)
     {
         var pisos = await pisoRepository.ListAsync(edificioId, soloActivos, cancellationToken);
-        return pisos.Select(ToListItemDto).ToList();
+        var pisoIdsConAmbientes = await pisoQueryRepository.GetPisoIdsConAmbientesAsync(cancellationToken);
+        return pisos.Select(p => ToListItemDto(p, pisoIdsConAmbientes.Contains(p.Id))).ToList();
     }
 
     // Detalle por id.
@@ -125,6 +126,34 @@ public class PisoService(
         };
     }
 
+    public async Task<PisoOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+            return Fail("Piso no encontrado.");
+
+        if (await pisoQueryRepository.TieneAmbientesEnPisoAsync(id, cancellationToken))
+            return Fail("No se puede eliminar el piso: tiene ambientes registrados. Elimine los ambientes primero.");
+
+        try
+        {
+            await pisoCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (PisoConReferenciasException)
+        {
+            return Fail("No se puede eliminar: el piso tiene referencias asociadas. Elimine o reasigne esos registros primero.");
+        }
+
+        return new PisoOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Piso eliminado permanentemente de la base de datos.",
+            PisoId = id
+        };
+    }
+
     // El edificio debe existir y estar activo para asignar o mover un piso.
     private async Task<string?> ValidarEdificioActivoAsync(Guid edificioId, CancellationToken cancellationToken)
     {
@@ -139,13 +168,14 @@ public class PisoService(
     }
 
     // DTO listado.
-    private static PisoListItemDto ToListItemDto(Piso p) => new()
+    private static PisoListItemDto ToListItemDto(Piso p, bool tieneAmbientes) => new()
     {
         Id = p.Id,
         EdificioId = p.EdificioId,
         Numero = p.Numero,
         Nombre = p.Nombre,
-        Activo = p.Activo
+        Activo = p.Activo,
+        TieneAmbientes = tieneAmbientes
     };
 
     // DTO detalle.

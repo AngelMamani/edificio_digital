@@ -54,6 +54,21 @@ public class PostgreSqlPisoRepository(AppDbContext dbContext)
         return await query.AnyAsync(cancellationToken);
     }
 
+    public Task<bool> TieneAmbientesEnPisoAsync(Guid pisoId, CancellationToken cancellationToken = default) =>
+        dbContext.Ambientes.AsNoTracking().AnyAsync(x => x.PisoId == pisoId, cancellationToken);
+
+    public async Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Pisos.AsNoTracking()
+            .Select(x => x.EdificioId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
+    public async Task<HashSet<Guid>> GetPisoIdsConAmbientesAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Ambientes.AsNoTracking()
+            .Select(x => x.PisoId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
     // Alta en estructura.pisos.
     public async Task AddAsync(DomainPiso piso, CancellationToken cancellationToken = default)
     {
@@ -83,6 +98,30 @@ public class PostgreSqlPisoRepository(AppDbContext dbContext)
 
         entity.Activo = activo;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid pisoId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Pisos.FirstOrDefaultAsync(x => x.Id == pisoId, cancellationToken)
+            ?? throw new InvalidOperationException("Piso no encontrado.");
+
+        dbContext.Pisos.Remove(entity);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new PisoConReferenciasException(innerException: ex);
+        }
+    }
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DomainPiso MapToDomain(EntityPiso x) => new()

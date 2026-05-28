@@ -1,8 +1,8 @@
 @inherits LayoutComponentBase
-@using edificio_digital.Models.Common
+@using AppConstants = edificio_digital.Client.Common.ClientAppConstants
 @implements IDisposable
 
-<RoleGuard RequiredRole="@AppConstants.Roles.Solicitante">
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
     <div class="layout-solicitante @(sidebarOpen ? "ed-sol-sidebar-open" : null)">
         <button type="button"
                 class="ed-sol-overlay"

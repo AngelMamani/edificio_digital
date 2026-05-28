@@ -2,7 +2,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using edificio_digital.Client.Auth;
-using edificio_digital.Models.Common;
+using edificio_digital.Client.Services.Estructura.Edificios;
+using edificio_digital.Client.Services.Estructura.Pisos;
+using edificio_digital.Client.Services.Estructura.Sedes;
+using edificio_digital.Client.Ui;
+using Core = edificio_digital.Models.Common.AppConstants;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -11,6 +15,16 @@ builder.Services.AddScoped<JwtAuthenticationStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
     sp.GetRequiredService<JwtAuthenticationStateProvider>());
 builder.Services.AddScoped<AuthSession>();
+builder.Services.AddScoped<UiAlertService>();
+builder.Services.AddScoped<SedeListRefreshNotifier>();
+builder.Services.AddScoped<ISedeApiClient, SedeApiClient>();
+builder.Services.AddScoped<SedeListAdminService>();
+builder.Services.AddScoped<EdificioListRefreshNotifier>();
+builder.Services.AddScoped<IEdificioApiClient, EdificioApiClient>();
+builder.Services.AddScoped<EdificioListAdminService>();
+builder.Services.AddScoped<PisoListRefreshNotifier>();
+builder.Services.AddScoped<IPisoApiClient, PisoApiClient>();
+builder.Services.AddScoped<PisoListAdminService>();
 
 builder.Services.AddTransient<AuthorizationMessageHandler>();
 
@@ -24,8 +38,8 @@ builder.Services.AddScoped(sp =>
 
 builder.Services.AddAuthorizationCore(options =>
 {
-    options.AddPolicy(AppConstants.Policies.AdminOnly, p => p.RequireRole(AppConstants.Roles.Admin));
-    options.AddPolicy(AppConstants.Policies.SolicitanteOnly, p => p.RequireRole(AppConstants.Roles.Solicitante));
+    options.AddPolicy(Core.Policies.AdminOnly, p => p.RequireRole(Core.Roles.Admin));
+    options.AddPolicy(Core.Policies.SolicitanteOnly, p => p.RequireRole(Core.Roles.Solicitante));
 });
 builder.Services.AddCascadingAuthenticationState();
 

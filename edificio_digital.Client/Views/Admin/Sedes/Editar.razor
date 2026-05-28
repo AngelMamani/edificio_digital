@@ -1,0 +1,127 @@
+@* Edición de sede: feedback inmediato; PUT en segundo plano. *@
+@page "/admin/sedes/{Id:guid}"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject SedeListRefreshNotifier RefreshNotifier
+@inject ISedeApiClient SedeApi
+
+<PageTitle>Editar sede · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando sede"></div>
+}
+else if (noEncontrada)
+{
+    <Alert Visible="true" Variant="warning">Sede no encontrada.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Sedes">Volver</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Editar sede"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="@($"{model.Codigo} · {model.Nombre}")" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <SedeFormFields EditModel="model" EsEdicion="true" />
+
+                <div class="form-check form-switch mt-3">
+                    <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo-editar" />
+                    <label class="form-check-label" for="activo-editar">Sede activa</label>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">
+                        Guardar cambios
+                    </button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Sedes">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarSedeRequestDto model = new();
+    private SedeListItemDto? snapshotLista;
+    private bool cargando = true;
+    private bool noEncontrada;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var detalle = await SedeApi.GetByIdAsync(Id);
+            if (detalle is null)
+            {
+                noEncontrada = true;
+                return;
+            }
+
+            model = new ActualizarSedeRequestDto
+            {
+                Codigo = detalle.Codigo,
+                Nombre = detalle.Nombre,
+                Direccion = detalle.Direccion,
+                Activo = detalle.Activo
+            };
+
+            snapshotLista = SedeListItemMapper.FromDetail(Id, detalle);
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar la sede.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private Task GuardarAsync()
+    {
+        var payload = new ActualizarSedeRequestDto
+        {
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Direccion = model.Direccion,
+            Activo = model.Activo
+        };
+
+        var optimista = SedeListItemMapper.FromUpdate(Id, payload);
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Sedes, replace: true);
+        _ = Alerts.ToastSuccessAsync(
+            payload.Activo ? "Sede actualizada y activada." : "Sede actualizada correctamente.");
+        _ = PersistirEdicionAsync(payload);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarSedeRequestDto payload)
+    {
+        try
+        {
+            var result = await SedeApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
+                return;
+
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

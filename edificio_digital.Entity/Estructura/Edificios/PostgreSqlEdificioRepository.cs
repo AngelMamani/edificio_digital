@@ -55,6 +55,24 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         return await query.AnyAsync(cancellationToken);
     }
 
+    public Task<bool> TieneEdificiosEnSedeAsync(Guid sedeId, CancellationToken cancellationToken = default) =>
+        dbContext.Edificios.AsNoTracking().AnyAsync(x => x.SedeId == sedeId, cancellationToken);
+
+    public async Task<HashSet<Guid>> GetSedeIdsConEdificiosAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Edificios.AsNoTracking()
+            .Select(x => x.SedeId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
+    public Task<bool> TienePisosEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default) =>
+        dbContext.Pisos.AsNoTracking().AnyAsync(x => x.EdificioId == edificioId, cancellationToken);
+
+    public async Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Pisos.AsNoTracking()
+            .Select(x => x.EdificioId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
     // Alta en estructura.edificios.
     public async Task AddAsync(DomainEdificio edificio, CancellationToken cancellationToken = default)
     {
@@ -84,6 +102,30 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
 
         entity.Activo = activo;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid edificioId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Edificios.FirstOrDefaultAsync(x => x.Id == edificioId, cancellationToken)
+            ?? throw new InvalidOperationException("Edificio no encontrado.");
+
+        dbContext.Edificios.Remove(entity);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new EdificioConReferenciasException(innerException: ex);
+        }
+    }
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DomainEdificio MapToDomain(EntityEdificio x) => new()

@@ -9,7 +9,6 @@ namespace edificio_digital.Entity.Data;
 // Datos de catálogo demo en orden FK. Idempotente por códigos; corrige valores legacy al reiniciar.
 public static class CatalogSeeder
 {
-    public const string SedeCodigo = "SEDE-PRINCIPAL";
     public const string EdificioCodigo = "ED-A";
     public const string DependenciaCodigo = "DEP-SISTEMAS";
     public const string AmbienteCodigo = "AMB-101";
@@ -24,15 +23,8 @@ public static class CatalogSeeder
     // Orden: franjas → sede → edificio → dependencia → piso → ambiente → disponibilidad → prioridad → equipo.
     public static async Task SeedReferenceDataAsync(AppDbContext db, Guid rolAdminId, CancellationToken ct = default)
     {
-        var franja = await EnsureFranjaLaboralAsync(db, ct);
-        var sede = await EnsureSedeAsync(db, ct);
-        var edificio = await EnsureEdificioAsync(db, sede.Id, ct);
-        var dependencia = await EnsureDependenciaAsync(db, sede.Id, ct);
-        var piso = await EnsurePisoAsync(db, edificio.Id, ct);
-        var ambiente = await EnsureAmbienteAsync(db, piso.Id, dependencia.Id, ct);
-        await EnsureDisponibilidadAsync(db, ambiente.Id, franja.Id, ct);
+        await EnsureFranjaLaboralAsync(db, ct);
         await EnsurePrioridadAdminAsync(db, rolAdminId, ct);
-        await EnsureEquipoDemoAsync(db, ambiente.Id, dependencia.Id, ct);
     }
 
     private static async Task<FranjaHoraria> EnsureFranjaLaboralAsync(AppDbContext db, CancellationToken ct)
@@ -56,24 +48,6 @@ public static class CatalogSeeder
         db.FranjasHorarias.Add(f);
         await db.SaveChangesAsync(ct);
         return f;
-    }
-
-    private static async Task<Sede> EnsureSedeAsync(AppDbContext db, CancellationToken ct)
-    {
-        var s = await db.Sedes.FirstOrDefaultAsync(x => x.Codigo == SedeCodigo, ct);
-        if (s is not null) return s;
-
-        s = new Sede
-        {
-            Id = Guid.NewGuid(),
-            Codigo = SedeCodigo,
-            Nombre = "Sede central",
-            Direccion = "Dirección de demostración",
-            Activo = true
-        };
-        db.Sedes.Add(s);
-        await db.SaveChangesAsync(ct);
-        return s;
     }
 
     private static async Task<Edificio> EnsureEdificioAsync(AppDbContext db, Guid sedeId, CancellationToken ct)

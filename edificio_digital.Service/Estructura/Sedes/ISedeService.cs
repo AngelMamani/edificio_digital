@@ -29,4 +29,9 @@ public interface ISedeService
         Guid id,
         bool activo,
         CancellationToken cancellationToken = default);
+
+    // Borrado físico en BD; falla si hay edificios/dependencias o sede protegida del seed.
+    Task<SedeOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

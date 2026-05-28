@@ -7,4 +7,7 @@ public class SedeListItemDto
     public string Nombre { get; set; } = string.Empty;
     public string? Direccion { get; set; }
     public bool Activo { get; set; }
+
+    /// <summary>True si existe al menos un edificio (activo o inactivo) en esta sede.</summary>
+    public bool TieneEdificios { get; set; }
 }

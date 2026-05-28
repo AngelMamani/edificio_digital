@@ -7,4 +7,7 @@ public interface ISedeCommandRepository
     Task UpdateAsync(Sede sede, CancellationToken cancellationToken = default);
 
     Task SetActivoAsync(Guid sedeId, bool activo, CancellationToken cancellationToken = default);
+
+    // Borrado físico de la fila (solo si no hay referencias).
+    Task DeleteAsync(Guid sedeId, CancellationToken cancellationToken = default);
 }

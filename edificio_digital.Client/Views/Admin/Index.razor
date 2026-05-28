@@ -1,7 +1,9 @@
 ﻿@page "/admin"
-@using edificio_digital.Models.Common
+@using AppConstants = edificio_digital.Client.Common.ClientAppConstants
 @using edificio_digital.Models.Usuarios
 @inject HttpClient Http
+@inject NavigationManager Nav
+@implements IDisposable
 
 <PageTitle>Panel principal · Admin</PageTitle>
 
@@ -16,6 +18,21 @@
         Indicadores de demostración. <!-- FIXME: API dashboard — reemplazar conteos y listas por datos reales -->
         Los números de usuarios se actualizan si la API responde.
     </p>
+
+    <div class="ed-admin-dashboard__toolbar" role="group" aria-label="Acciones rápidas del panel">
+        <div class="ed-admin-quick-actions">
+            <button type="button" class="btn btn-sm btn-ed-accent text-white" @onclick="IrANuevoUsuario">+ Nuevo usuario</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="IrAReservas">Ver reservas</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="IrAAuditoria">Ir a auditoría</button>
+        </div>
+        <div class="ed-admin-dashboard__live">
+            <span class="ed-admin-live-dot" aria-hidden="true"></span>
+            <span>Actualizado @lastUpdated.ToLocalTime().ToString("HH:mm:ss")</span>
+            <button type="button" class="btn btn-link btn-sm p-0 ed-admin-dashboard__refresh-link" @onclick="RefreshDashboardAsync">
+                Actualizar ahora
+            </button>
+        </div>
+    </div>
 
     <div class="ed-admin-stat-grid" aria-label="Resumen del campus">
         @foreach (var stat in Stats)
@@ -32,13 +49,24 @@
     </div>
 
     <h2 class="ed-admin-section-title">Módulos del sistema</h2>
+    <div class="ed-admin-module-filters" role="tablist" aria-label="Filtrar módulos">
+        @foreach (var filtro in FiltrosModulo)
+        {
+            <button type="button"
+                    class="ed-admin-filter-chip @(selectedFilter == filtro ? "ed-admin-filter-chip--active" : null)"
+                    @onclick="() => selectedFilter = filtro">
+                @filtro
+            </button>
+        }
+    </div>
     <div class="ed-admin-module-grid">
-        @foreach (var mod in Modulos)
+        @foreach (var mod in ModulosFiltrados)
         {
             <a class="ed-admin-module-card" href="@mod.Route">
                 <span class="ed-admin-module-card__icon" aria-hidden="true">@((MarkupString)mod.IconSvg)</span>
                 <span class="ed-admin-module-card__title">@mod.Title</span>
                 <span class="ed-admin-module-card__desc">@mod.Description</span>
+                <span class="ed-admin-module-card__meta">@mod.Categoria</span>
                 <span class="ed-admin-module-card__cta">Abrir módulo →</span>
             </a>
         }
@@ -90,24 +118,32 @@
 
     private string welcomeSubtitle = "Gestiona la infraestructura, usuarios y reservas del campus.";
     private List<StatItem> Stats = [];
+    private readonly string[] FiltrosModulo = ["Todos", "Gestión", "Operación"];
+    private string selectedFilter = "Todos";
+    private DateTime lastUpdated = DateTime.UtcNow;
+    private System.Timers.Timer? dashboardClock;
+    private IEnumerable<ModuloItem> ModulosFiltrados =>
+        selectedFilter == "Todos"
+            ? Modulos
+            : Modulos.Where(m => m.Categoria.Equals(selectedFilter, StringComparison.OrdinalIgnoreCase));
 
     private static readonly ModuloItem[] Modulos =
     [
-        new("Usuarios", "Credenciales, roles y acceso institucional.", AppConstants.BlazorRoutes.AdminUsuarios,
+        new("Usuarios", "Credenciales, roles y acceso institucional.", AppConstants.BlazorRoutes.AdminUsuarios, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>"""),
-        new("Sedes", "Campus y sedes físicas de la institución.", AppConstants.BlazorRoutes.AdminSedes,
+        new("Sedes", "Campus y sedes físicas de la institución.", AppConstants.BlazorRoutes.AdminSedes, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>"""),
-        new("Edificios", "Estructura y edificios por sede.", AppConstants.BlazorRoutes.AdminEdificios,
+        new("Edificios", "Estructura y edificios por sede.", AppConstants.BlazorRoutes.AdminEdificios, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/></svg>"""),
-        new("Pisos", "Niveles y distribución vertical.", AppConstants.BlazorRoutes.AdminPisos,
+        new("Pisos", "Niveles y distribución vertical.", AppConstants.BlazorRoutes.AdminPisos, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M4 14h16M4 8h16"/></svg>"""),
-        new("Dependencias", "Unidad o área responsable de cada ambiente.", AppConstants.BlazorRoutes.AdminDependencias,
+        new("Dependencias", "Unidad o área responsable de cada ambiente.", AppConstants.BlazorRoutes.AdminDependencias, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>"""),
-        new("Ambientes", "Salas, laboratorios y espacios reservables.", AppConstants.BlazorRoutes.AdminAmbientes,
+        new("Ambientes", "Salas, laboratorios y espacios reservables.", AppConstants.BlazorRoutes.AdminAmbientes, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>"""),
-        new("Reservas", "Agenda, solicitudes y ocupación.", AppConstants.BlazorRoutes.AdminReservas,
+        new("Reservas", "Agenda, solicitudes y ocupación.", AppConstants.BlazorRoutes.AdminReservas, "Operación",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>"""),
-        new("Auditoría", "Historial de acciones y trazabilidad.", AppConstants.BlazorRoutes.AdminAuditoria,
+        new("Auditoría", "Historial de acciones y trazabilidad.", AppConstants.BlazorRoutes.AdminAuditoria, "Operación",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>""")
     ];
 
@@ -130,8 +166,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var usuariosCount = await TryLoadUsuariosCountAsync();
-        Stats = BuildStats(usuariosCount);
+        await RefreshDashboardAsync();
 
         if (AuthStateTask is null) return;
 
@@ -140,6 +175,17 @@
 
         if (!string.IsNullOrWhiteSpace(nombre))
             welcomeSubtitle = $"Bienvenido, {nombre}. Revisa el estado del campus y accede a cada módulo.";
+
+        dashboardClock = new System.Timers.Timer(30000);
+        dashboardClock.Elapsed += async (_, _) =>
+        {
+            await InvokeAsync(() =>
+            {
+                lastUpdated = DateTime.UtcNow;
+                StateHasChanged();
+            });
+        };
+        dashboardClock.Start();
     }
 
     private static List<StatItem> BuildStats(int? usuariosReales) =>
@@ -157,7 +203,7 @@
         try
         {
             var lista = await Http.GetFromJsonAsync<List<UsuarioListItemDto>>(
-                AppConstants.ApiRoutes.Usuarios.List);
+                Core.ApiRoutes.Usuarios.List);
             return lista?.Count;
         }
         catch
@@ -169,8 +215,26 @@
     private static string FormatCount(int? real, int demo) =>
         real.HasValue ? real.Value.ToString() : demo.ToString();
 
+    private async Task RefreshDashboardAsync()
+    {
+        var usuariosCount = await TryLoadUsuariosCountAsync();
+        Stats = BuildStats(usuariosCount);
+        lastUpdated = DateTime.UtcNow;
+    }
+
+    private void IrANuevoUsuario() => Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosNuevo);
+    private void IrAReservas() => Nav.NavigateTo(AppConstants.BlazorRoutes.AdminReservas);
+    private void IrAAuditoria() => Nav.NavigateTo(AppConstants.BlazorRoutes.AdminAuditoria);
+
     private sealed record StatItem(string Label, string Value, string? Hint, bool IsPlaceholder);
-    private sealed record ModuloItem(string Title, string Description, string Route, string IconSvg);
+    private sealed record ModuloItem(string Title, string Description, string Route, string Categoria, string IconSvg);
     private sealed record ReservaRecienteItem(string Ambiente, string Solicitante, string Fecha, string Estado, string EstadoCss);
     private sealed record ActividadItem(string Titulo, string Detalle, string Hace);
+
+    public void Dispose()
+    {
+        if (dashboardClock is null) return;
+        dashboardClock.Stop();
+        dashboardClock.Dispose();
+    }
 }

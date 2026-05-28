@@ -1,5 +1,6 @@
 using System.Security.Claims;
-using edificio_digital.Models.Common;
+using AppConstants = edificio_digital.Client.Common.ClientAppConstants;
+using Core = edificio_digital.Models.Common.AppConstants;
 
 namespace edificio_digital.Client.Auth;
 
@@ -16,8 +17,8 @@ public static class RoleNavigation
             .ToHashSet(StringComparer.OrdinalIgnoreCase)
             ?? [];
 
-        if (set.Contains(AppConstants.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
-        if (set.Contains(AppConstants.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
+        if (set.Contains(Core.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
+        if (set.Contains(Core.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
         return AppConstants.BlazorRoutes.Home;
     }
 
@@ -26,8 +27,8 @@ public static class RoleNavigation
         if (user.Identity?.IsAuthenticated != true)
             return AppConstants.BlazorRoutes.Login;
 
-        if (user.IsInRole(AppConstants.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
-        if (user.IsInRole(AppConstants.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
+        if (user.IsInRole(Core.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
+        if (user.IsInRole(Core.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
         return AppConstants.BlazorRoutes.Home;
     }
 

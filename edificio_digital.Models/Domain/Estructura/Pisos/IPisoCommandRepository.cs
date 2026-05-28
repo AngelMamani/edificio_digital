@@ -7,4 +7,6 @@ public interface IPisoCommandRepository
     Task UpdateAsync(Piso piso, CancellationToken cancellationToken = default);
 
     Task SetActivoAsync(Guid pisoId, bool activo, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid pisoId, CancellationToken cancellationToken = default);
 }

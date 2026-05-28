@@ -53,7 +53,7 @@
         busy = true;
         try
         {
-            var response = await Http.PostAsJsonAsync(AppConstants.ApiRoutes.Usuarios.Group, model);
+            var response = await Http.PostAsJsonAsync(Core.ApiRoutes.Usuarios.Group, model);
             if (response.IsSuccessStatusCode)
             {
                 Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
@@ -75,8 +75,8 @@
     private bool SincronizarRoles()
     {
         model.Roles = [];
-        if (rolAdmin) model.Roles.Add(AppConstants.Roles.Admin);
-        if (rolSolicitante) model.Roles.Add(AppConstants.Roles.Solicitante);
+        if (rolAdmin) model.Roles.Add(Core.Roles.Admin);
+        if (rolSolicitante) model.Roles.Add(Core.Roles.Solicitante);
 
         if (model.Roles.Count == 0)
         {

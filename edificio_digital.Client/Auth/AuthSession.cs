@@ -1,4 +1,5 @@
-using edificio_digital.Models.Common;
+using AppConstants = edificio_digital.Client.Common.ClientAppConstants;
+using Core = edificio_digital.Models.Common.AppConstants;
 using Microsoft.AspNetCore.Components;
 
 namespace edificio_digital.Client.Auth;
@@ -19,7 +20,7 @@ public class AuthSession(
 
         try
         {
-            await http.PostAsync(AppConstants.ApiRoutes.Auth.Logout, null);
+            await http.PostAsync(Core.ApiRoutes.Auth.Logout, null);
         }
         catch
         {

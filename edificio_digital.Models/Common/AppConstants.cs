@@ -3,6 +3,8 @@ using edificio_digital.Models.Domain.Usuarios;
 
 namespace edificio_digital.Models.Common;
 
+// Contratos compartidos (API REST, roles, policies, claims JWT).
+// No incluir rutas Blazor ni layouts: viven en edificio_digital.Client (Presentation).
 public static class AppConstants
 {
     public static class ApiRoutes
@@ -96,6 +98,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/sedes";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
             public static class Edificios
@@ -103,6 +106,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/edificios";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
             public static class Pisos
@@ -110,6 +114,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/pisos";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
             public static class Dependencias
@@ -219,97 +224,7 @@ public static class AppConstants
         }
     }
 
-    public static class BlazorRoutes
-    {
-        public static class Admin
-        {
-            public const string Home = "/admin";
-            public const string UsuariosList = "/admin/usuarios-list";
-            public const string UsuariosNuevo = "/admin/usuarios/nuevo";
-            public static string UsuariosEditar(Guid id) => $"/admin/usuarios/{id}";
-            public const string BitacoraAuditoria = "/admin/auditoria/bitacora";
-            public const string HistorialLogin = "/admin/auditoria/historial-login";
-            public const string HistorialConfiguracion = "/admin/auditoria/historial-configuracion";
-            public const string HistorialMovimientoGlobal = "/admin/auditoria/historial-movimiento-global";
-            public const string RolesCatalogo = "/admin/seguridad/roles";
-            public const string Permisos = "/admin/seguridad/permisos";
-            public const string RolesPermisos = "/admin/seguridad/roles-permisos";
-            public const string UsuariosRoles = "/admin/seguridad/usuarios-roles";
-            public const string Auditoria = "/admin/auditoria";
-            public const string Sedes = "/admin/sedes";
-            public const string Edificios = "/admin/edificios";
-            public const string Pisos = "/admin/pisos";
-            public const string Dependencias = "/admin/dependencias";
-            public const string Ambientes = "/admin/ambientes";
-            public const string PrioridadesReserva = "/admin/reservas/prioridades";
-            public const string Reservas = "/admin/reservas";
-            public const string ReservasCalendarioDias = "/admin/reservas/calendario-dias";
-            public const string HistorialUsoAmbiente = "/admin/reservas/historial-uso-ambiente";
-            public const string FranjasHorarias = "/admin/disponibilidad/franjas-horarias";
-            public const string DisponibilidadesAmbiente = "/admin/disponibilidad/disponibilidades-ambiente";
-            public const string Equipos = "/admin/recursos/equipos";
-            public const string HistorialTipoAmbiente = "/admin/recursos/historial-tipo-ambiente";
-            public const string BloqueosAmbiente = "/admin/recursos/bloqueos-ambiente";
-            public const string HistorialUsoEquipo = "/admin/recursos/historial-uso-equipo";
-        }
-
-        public static class Publico
-        {
-            public const string AmbientesDisponibles = "/publico/ambientes";
-        }
-
-        public static class Auth
-        {
-            public const string Login = "/login";
-            public const string AccessDenied = "/access-denied";
-        }
-
-        public static class Solicitante
-        {
-            public const string Home = "/solicitante";
-            public const string NuevaReserva = "/solicitante/nueva-reserva";
-            public const string MisReservas = "/solicitante/mis-reservas";
-            public const string Ambientes = "/solicitante/ambientes";
-            public const string Disponibilidad = "/solicitante/disponibilidad";
-        }
-
-        // Alias planos para layouts/dashboard (misma ruta que Admin.*).
-        public const string Home = "/";
-        public const string Login = Auth.Login;
-        public const string AccessDenied = Auth.AccessDenied;
-        public const string AdminHome = Admin.Home;
-        public const string AdminUsuarios = Admin.UsuariosList;
-        public const string AdminSedes = Admin.Sedes;
-        public const string AdminEdificios = Admin.Edificios;
-        public const string AdminPisos = Admin.Pisos;
-        public const string AdminDependencias = Admin.Dependencias;
-        public const string AdminAmbientes = Admin.Ambientes;
-        public const string AdminReservas = Admin.Reservas;
-        public const string AdminAuditoria = Admin.Auditoria;
-        public const string SolicitanteHome = Solicitante.Home;
-        public const string SolicitanteNuevaReserva = Solicitante.NuevaReserva;
-        public const string SolicitanteMisReservas = Solicitante.MisReservas;
-        public const string SolicitanteAmbientes = Solicitante.Ambientes;
-        public const string SolicitanteDisponibilidad = Solicitante.Disponibilidad;
-    }
-
-    [Obsolete("Usar BlazorRoutes en el cliente WASM.")]
-    public static class Pages
-    {
-        public const string Home = "/Index";
-        public const string Login = "/Login";
-        public const string AccessDenied = "/AccessDenied";
-        public const string AdminHome = "/Admin/Index";
-        public const string SolicitanteHome = "/Solicitante/Index";
-    }
-
-    public static class Layouts
-    {
-        public const string Public = "_LayoutPublic";
-        public const string Admin = "_LayoutAdmin";
-        public const string Solicitante = "_LayoutSolicitante";
-        public const string Login = "_LayoutLogin";
-    }
+    // Rutas Blazor y layouts: ver edificio_digital.Client/Common/ClientAppConstants.cs (Presentation).
 
     public static class Auth
     {
