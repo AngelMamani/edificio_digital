@@ -1,6 +1,8 @@
 using edificio_digital.Models.Domain.Estructura.Edificios;
+using edificio_digital.Models.Domain.Estructura.Pisos;
 using edificio_digital.Models.Domain.Estructura.Sedes;
 using edificio_digital.Models.Estructura.Edificios;
+using edificio_digital.Service.Estructura.Pisos;
 
 namespace edificio_digital.Service.Estructura.Edificios;
 
@@ -9,7 +11,9 @@ public class EdificioService(
     IEdificioRepository edificioRepository,
     IEdificioQueryRepository edificioQueryRepository,
     IEdificioCommandRepository edificioCommandRepository,
-    ISedeQueryRepository sedeQueryRepository) : IEdificioService
+    ISedeQueryRepository sedeQueryRepository,
+    IPisoService pisoService,
+    IPisoCommandRepository pisoCommandRepository) : IEdificioService
 {
     // Lista edificios y mapea a DTO de fila.
     public async Task<IReadOnlyList<EdificioListItemDto>> ListAsync(
@@ -19,7 +23,11 @@ public class EdificioService(
     {
         var edificios = await edificioRepository.ListAsync(sedeId, soloActivos, cancellationToken);
         var edificioIdsConPisos = await edificioQueryRepository.GetEdificioIdsConPisosAsync(cancellationToken);
-        return edificios.Select(e => ToListItemDto(e, edificioIdsConPisos.Contains(e.Id))).ToList();
+        var edificioIdsConAmbientes = await edificioQueryRepository.GetEdificioIdsConAmbientesAsync(cancellationToken);
+        return edificios.Select(e => ToListItemDto(
+            e,
+            edificioIdsConPisos.Contains(e.Id),
+            edificioIdsConAmbientes.Contains(e.Id))).ToList();
     }
 
     // Detalle por id.
@@ -44,6 +52,7 @@ public class EdificioService(
             SedeId = request.SedeId,
             Codigo = Edificio.NormalizarCodigo(request.Codigo),
             Nombre = Edificio.NormalizarNombre(request.Nombre),
+            TotalPisos = request.TotalPisos,
             Activo = request.Activo
         };
 
@@ -56,6 +65,10 @@ public class EdificioService(
             return Fail("Ya existe un edificio con ese código en la sede seleccionada.");
 
         await edificioCommandRepository.AddAsync(edificio, cancellationToken);
+
+        var syncPisos = await pisoService.EnsurePisosForEdificioAsync(edificio.Id, edificio.TotalPisos, cancellationToken);
+        if (!syncPisos.IsSuccess)
+            return Fail(syncPisos.Message);
 
         return new EdificioOperationResultDto
         {
@@ -85,6 +98,7 @@ public class EdificioService(
             SedeId = request.SedeId,
             Codigo = Edificio.NormalizarCodigo(request.Codigo),
             Nombre = Edificio.NormalizarNombre(request.Nombre),
+            TotalPisos = request.TotalPisos,
             Activo = request.Activo
         };
 
@@ -97,6 +111,10 @@ public class EdificioService(
             return Fail("Ya existe otro edificio con ese código en la sede seleccionada.");
 
         await edificioCommandRepository.UpdateAsync(edificio, cancellationToken);
+
+        var syncPisos = await pisoService.EnsurePisosForEdificioAsync(edificio.Id, edificio.TotalPisos, cancellationToken);
+        if (!syncPisos.IsSuccess)
+            return Fail(syncPisos.Message);
 
         return new EdificioOperationResultDto
         {
@@ -134,11 +152,14 @@ public class EdificioService(
         if (existing is null)
             return Fail("Edificio no encontrado.");
 
-        if (await edificioQueryRepository.TienePisosEnEdificioAsync(id, cancellationToken))
-            return Fail("No se puede eliminar el edificio: tiene pisos registrados. Elimine los pisos primero.");
+        if (await edificioQueryRepository.TieneAmbientesEnEdificioAsync(id, cancellationToken))
+            return Fail("No se puede eliminar el edificio: tiene ambientes en sus pisos. Elimine los ambientes primero.");
 
         try
         {
+            if (await edificioQueryRepository.TienePisosEnEdificioAsync(id, cancellationToken))
+                await pisoCommandRepository.DeleteAllByEdificioAsync(id, cancellationToken);
+
             await edificioCommandRepository.DeleteAsync(id, cancellationToken);
         }
         catch (EdificioConReferenciasException)
@@ -168,14 +189,16 @@ public class EdificioService(
     }
 
     // DTO listado.
-    private static EdificioListItemDto ToListItemDto(Edificio e, bool tienePisos) => new()
+    private static EdificioListItemDto ToListItemDto(Edificio e, bool tienePisos, bool tieneAmbientes) => new()
     {
         Id = e.Id,
         SedeId = e.SedeId,
         Codigo = e.Codigo,
         Nombre = e.Nombre,
+        TotalPisos = e.TotalPisos,
         Activo = e.Activo,
-        TienePisos = tienePisos
+        TienePisos = tienePisos,
+        TieneAmbientes = tieneAmbientes
     };
 
     // DTO detalle.
@@ -185,6 +208,7 @@ public class EdificioService(
         SedeId = e.SedeId,
         Codigo = e.Codigo,
         Nombre = e.Nombre,
+        TotalPisos = e.TotalPisos,
         Activo = e.Activo
     };
 

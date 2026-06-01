@@ -309,6 +309,12 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("sede_id");
 
+                    b.Property<int>("TotalPisos")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("total_pisos");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SedeId", "Codigo")

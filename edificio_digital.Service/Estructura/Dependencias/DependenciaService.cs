@@ -17,7 +17,8 @@ public class DependenciaService(
         CancellationToken cancellationToken = default)
     {
         var dependencias = await dependenciaRepository.ListAsync(sedeId, soloActivas, cancellationToken);
-        return dependencias.Select(ToListItemDto).ToList();
+        var idsConAmbientes = await dependenciaQueryRepository.GetDependenciaIdsConAmbientesAsync(cancellationToken);
+        return dependencias.Select(d => ToListItemDto(d, idsConAmbientes.Contains(d.Id))).ToList();
     }
 
     public async Task<DependenciaDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
@@ -104,6 +105,33 @@ public class DependenciaService(
         };
     }
 
+    public async Task<DependenciaOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+            return Fail("Dependencia no encontrada.");
+
+        if (await dependenciaQueryRepository.TieneAmbientesEnDependenciaAsync(id, cancellationToken))
+            return Fail("No se puede eliminar: tiene ambientes registrados. Elimínelos primero.");
+
+        try
+        {
+            await dependenciaCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (DependenciaConReferenciasException)
+        {
+            return Fail("No se puede eliminar: tiene referencias asociadas (usuarios, equipos, etc.).");
+        }
+
+        return new DependenciaOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Dependencia eliminada.",
+            DependenciaId = id
+        };
+    }
+
     private static Dependencia CrearEntidadDesdeRequest(Guid id, CrearDependenciaRequestDto request) => new()
     {
         Id = id,
@@ -136,14 +164,15 @@ public class DependenciaService(
         return null;
     }
 
-    private static DependenciaListItemDto ToListItemDto(Dependencia d) => new()
+    private static DependenciaListItemDto ToListItemDto(Dependencia d, bool tieneAmbientes) => new()
     {
         Id = d.Id,
         SedeId = d.SedeId,
         Codigo = d.Codigo,
         Nombre = d.Nombre,
         Tipo = d.Tipo,
-        Activo = d.Activo
+        Activo = d.Activo,
+        TieneAmbientes = tieneAmbientes
     };
 
     private static DependenciaDetailDto ToDetailDto(Dependencia d) => new()

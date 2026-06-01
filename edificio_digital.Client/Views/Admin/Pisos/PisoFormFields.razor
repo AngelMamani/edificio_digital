@@ -1,4 +1,4 @@
-@* Campos del formulario de piso: edificio + número. *@
+@* Configuración de pisos del edificio: total → genera 1..N. *@
 
 <div class="row g-3">
     <div class="col-12">
@@ -15,35 +15,39 @@
         }
         else
         {
-            <InputSelect class="form-select" @bind-Value="CreateModel!.EdificioId">
+            <InputSelect class="form-select" @bind-Value="SincronizarModel!.EdificioId">
                 <option value="@Guid.Empty">— Seleccione edificio —</option>
                 @foreach (var e in EdificiosActivos)
                 {
                     <option value="@e.Id">@e.Codigo · @e.Nombre</option>
                 }
             </InputSelect>
-            <ValidationMessage For="@(() => CreateModel!.EdificioId)" class="small text-danger" />
+            <ValidationMessage For="@(() => SincronizarModel!.EdificioId)" class="small text-danger" />
         }
     </div>
 
-    <div class="col-md-4">
-        <label class="form-label">Número de piso</label>
-        @if (EsEdicion)
-        {
+    @if (EsEdicion)
+    {
+        <div class="col-md-4">
+            <label class="form-label">Número de piso</label>
             <InputNumber class="form-control" @bind-Value="EditModel!.Numero" />
             <ValidationMessage For="@(() => EditModel!.Numero)" class="small text-danger" />
-        }
-        else
-        {
-            <InputNumber class="form-control" @bind-Value="CreateModel!.Numero" />
-            <ValidationMessage For="@(() => CreateModel!.Numero)" class="small text-danger" />
-        }
-    </div>
+        </div>
+    }
+    else
+    {
+        <div class="col-md-4">
+            <label class="form-label">Total de pisos</label>
+            <InputNumber class="form-control" @bind-Value="SincronizarModel!.TotalPisos" min="1" max="100" />
+            <ValidationMessage For="@(() => SincronizarModel!.TotalPisos)" class="small text-danger" />
+            <div class="form-text">Se generarán los pisos 1, 2, 3… hasta el total indicado.</div>
+        </div>
+    }
 </div>
 
 @code {
     [Parameter] public bool EsEdicion { get; set; }
     [Parameter] public IReadOnlyList<EdificioListItemDto> EdificiosActivos { get; set; } = [];
-    [Parameter] public CrearPisoRequestDto? CreateModel { get; set; }
+    [Parameter] public SincronizarPisosRequestDto? SincronizarModel { get; set; }
     [Parameter] public ActualizarPisoRequestDto? EditModel { get; set; }
 }

@@ -1,117 +1,129 @@
-@* Listado de pisos: edificio, número, editar, eliminar. *@
+@* Vista informativa: pisos por edificio (se configuran en Edificios). *@
 @page "/admin/pisos"
-@implements IDisposable
-@inject PisoListAdminService ListAdmin
+@inject IEdificioApiClient EdificioApi
+@inject ISedeApiClient SedeApi
+@inject UiAlertService Alerts
 
 <PageTitle>Pisos · Admin</PageTitle>
 
 <div class="ed-admin-pisos-page">
-    <AdminModuleHero Title="Pisos" Eyebrow="ESTRUCTURA">
-        <Actions>
-            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.PisosNuevo">
-                + Nuevo piso
-            </NavLink>
-        </Actions>
-    </AdminModuleHero>
+    <AdminModuleHero Title="Pisos"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="Solo consulta · configurar total en Edificios" />
 
-    <div class="ed-admin-module-toolbar">
-        <div class="ed-admin-module-stats">
-            <span class="ed-admin-module-stat">
-                Total <strong>@(ListAdmin.Pisos?.Count ?? 0)</strong>
-            </span>
-        </div>
-        <div>
-            <label class="form-label small mb-1" for="filtro-edificio">Edificio</label>
-            <select class="form-select form-select-sm" id="filtro-edificio"
-                    @bind="ListAdmin.EdificioFiltroId" @bind:after="OnFiltrosChanged">
-                <option value="">Todos los edificios</option>
-                @foreach (var e in ListAdmin.Edificios.Where(x => x.Activo))
-                {
-                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
-                }
-            </select>
-        </div>
-    </div>
+    <p class="text-secondary small mb-3 mx-auto text-center" style="max-width: 40rem;">
+        Los pisos se crean al guardar el <strong>total</strong> en
+        <NavLink href="@AppConstants.BlazorRoutes.Admin.Edificios">Edificios</NavLink>.
+        Aquí solo se muestran; para cambiar la cantidad, edite el edificio.
+    </p>
 
-    @if (ListAdmin.Pisos is null)
+    @if (cargando)
     {
-        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando pisos"></div>
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando"></div>
     }
-    else if (ListAdmin.Edificios.Count(x => x.Activo) == 0)
+    else if (errorCarga is not null)
     {
-        <div class="ed-admin-empty-state">
-            <p class="ed-admin-empty-state__title mb-1">Sin edificios activos</p>
-            <p class="small mb-3">Crea un edificio antes de registrar pisos.</p>
-            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevo">
-                Crear edificio
-            </NavLink>
-        </div>
-    }
-    else if (ListAdmin.Pisos.Count == 0)
-    {
-        <div class="ed-admin-empty-state">
-            <p class="ed-admin-empty-state__title mb-1">Sin pisos</p>
-            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.PisosNuevo">
-                Crear piso
-            </NavLink>
-        </div>
+        <Alert Visible="true" Variant="warning">@errorCarga</Alert>
     }
     else
     {
-        <div class="ed-admin-table-wrap">
-            <div class="table-responsive">
-                <table class="table ed-admin-table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Edificio</th>
-                            <th>Piso</th>
-                            <th class="text-end">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in ListAdmin.Pisos)
-                        {
+        <div class="ed-admin-module-toolbar">
+            <div class="ed-admin-module-stats">
+                <span class="ed-admin-module-stat">
+                    Edificios <strong>@EdificiosFiltrados.Count</strong>
+                </span>
+            </div>
+            <div>
+                <label class="form-label small mb-1" for="filtro-sede-pisos">Sede</label>
+                <select class="form-select form-select-sm" id="filtro-sede-pisos"
+                        @bind="SedeFiltroId">
+                    <option value="">Todas las sedes</option>
+                    @foreach (var s in sedesActivas)
+                    {
+                        <option value="@s.Id">@s.Nombre</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        @if (EdificiosFiltrados.Count == 0)
+        {
+            <div class="ed-admin-empty-state">
+                <p class="ed-admin-empty-state__title mb-1">Sin edificios activos</p>
+                <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.Edificios">
+                    Ir a edificios
+                </NavLink>
+            </div>
+        }
+        else
+        {
+            <div class="ed-admin-table-wrap">
+                <div class="table-responsive">
+                    <table class="table ed-admin-table align-middle">
+                        <thead>
                             <tr>
-                                <td>@ListAdmin.ResolverEtiquetaEdificio(p.EdificioId)</td>
-                                <td class="ed-mono fw-medium">@p.Numero</td>
-                                <td class="text-end">
-                                    <div class="ed-admin-table-actions">
-                                        <NavLink class="btn btn-outline-primary btn-sm"
-                                                 href="@AppConstants.BlazorRoutes.Admin.PisosEditar(p.Id)">
-                                            Editar
-                                        </NavLink>
-                                        @if (!p.TieneAmbientes)
+                                <th>Edificio</th>
+                                <th>Pisos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in EdificiosFiltrados)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="ed-mono fw-medium">@e.Codigo</span>
+                                        <span class="text-secondary"> · @e.Nombre</span>
+                                    </td>
+                                    <td>
+                                        @if (e.TotalPisos > 0)
                                         {
-                                            <button type="button"
-                                                    class="btn btn-outline-danger btn-sm"
-                                                    @onclick="() => ListAdmin.TryEliminarAsync(p)">
-                                                Eliminar
-                                            </button>
+                                            <span class="ed-pisos-rango ed-mono">@FormatearRangoPisos(e.TotalPisos)</span>
                                         }
                                         else
                                         {
-                                            <span class="small text-secondary" title="Tiene ambientes. Elimínelos primero.">
-                                                Con ambientes
-                                            </span>
+                                            <span class="text-secondary small">Sin configurar</span>
                                         }
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        }
     }
 </div>
 
 @code {
-    protected override void OnInitialized() =>
-        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+    private Guid? SedeFiltroId { get; set; }
+    private bool cargando = true;
+    private string? errorCarga;
+    private IReadOnlyList<EdificioListItemDto> edificiosActivos = [];
+    private IReadOnlyList<SedeListItemDto> sedesActivas = [];
 
-    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+    private List<EdificioListItemDto> EdificiosFiltrados =>
+        !SedeFiltroId.HasValue || SedeFiltroId == Guid.Empty
+            ? edificiosActivos.OrderBy(e => e.Codigo).ToList()
+            : edificiosActivos.Where(e => e.SedeId == SedeFiltroId).OrderBy(e => e.Codigo).ToList();
 
-    private Task OnFiltrosChanged() => ListAdmin.ReloadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            sedesActivas = (await SedeApi.ListAsync(soloActivas: true)).ToList();
+            edificiosActivos = (await EdificioApi.ListAsync(sedeId: null, soloActivos: true)).ToList();
+        }
+        catch
+        {
+            errorCarga = "No se pudo cargar el listado. Verifique la conexión con el servidor.";
+            await Alerts.ShowErrorAsync("Error", errorCarga);
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
 
-    public void Dispose() => ListAdmin.Dispose();
+    private static string FormatearRangoPisos(int total) =>
+        total == 1 ? "Piso 1" : $"Pisos 1 – {total}";
 }

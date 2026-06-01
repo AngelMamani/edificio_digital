@@ -158,14 +158,17 @@ public sealed class EdificioListAdminService : IDisposable
 
     public async Task<bool> TryEliminarPermanenteAsync(EdificioListItemDto edificio)
     {
-        if (edificio.TienePisos)
+        if (edificio.TieneAmbientes)
         {
             await _alerts.ToastErrorAsync(
-                "No se puede eliminar el edificio: tiene pisos registrados. Elimine los pisos primero.");
+                "No se puede eliminar el edificio: tiene ambientes en sus pisos. Elimine los ambientes primero.");
             return false;
         }
 
-        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync($"El edificio «{edificio.Nombre}»");
+        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync(
+            edificio.TienePisos
+                ? $"El edificio «{edificio.Nombre}» y sus {edificio.TotalPisos} piso(s) automáticos"
+                : $"El edificio «{edificio.Nombre}»");
         if (!confirmar || _edificios is null) return false;
 
         var indice = _edificios.FindIndex(x => x.Id == edificio.Id);

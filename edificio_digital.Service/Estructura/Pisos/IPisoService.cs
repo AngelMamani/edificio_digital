@@ -34,4 +34,15 @@ public interface IPisoService
     Task<PisoOperationResultDto> DeletePermanentlyAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Crea pisos 1..totalPisos que falten en el edificio.</summary>
+    Task<PisoOperationResultDto> EnsurePisosForEdificioAsync(
+        Guid edificioId,
+        int totalPisos,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Actualiza total en edificio y genera pisos 1..N.</summary>
+    Task<PisoOperationResultDto> SincronizarPisosAsync(
+        SincronizarPisosRequestDto request,
+        CancellationToken cancellationToken = default);
 }

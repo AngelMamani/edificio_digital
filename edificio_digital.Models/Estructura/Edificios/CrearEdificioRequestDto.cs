@@ -18,5 +18,9 @@ public class CrearEdificioRequestDto
     [MaxLength(150, ErrorMessage = "Máximo 150 caracteres.")]
     public string Nombre { get; set; } = string.Empty;
 
+    [Display(Name = "Total de pisos")]
+    [Range(1, 100, ErrorMessage = "Indique entre 1 y 100 pisos.")]
+    public int TotalPisos { get; set; } = 1;
+
     public bool Activo { get; set; } = true;
 }

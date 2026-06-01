@@ -31,4 +31,8 @@ public interface IAmbienteService
         Guid id,
         string estado,
         CancellationToken cancellationToken = default);
+
+    Task<AmbienteOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

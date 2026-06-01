@@ -114,6 +114,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/pisos";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public const string Sincronizar = Group + "/sincronizar";
                 public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
@@ -122,6 +123,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/dependencias";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
             public static class Ambientes
@@ -129,6 +131,7 @@ public static class AppConstants
                 public const string Group = ApiBase + "/admin/estructura/ambientes";
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
         }
 

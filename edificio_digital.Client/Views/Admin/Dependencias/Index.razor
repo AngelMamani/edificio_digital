@@ -1,7 +1,120 @@
+@* Listado de dependencias (facultad / área administrativa por sede). *@
 @page "/admin/dependencias"
+@implements IDisposable
+@inject DependenciaListAdminService ListAdmin
 
 <PageTitle>Dependencias · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Dependencias"
-                       Eyebrow="GESTIÓN"
-                       Subtitle="Áreas o unidades responsables de los ambientes (facultad, dirección, departamento)." />
+<div class="ed-admin-dependencias-page">
+    <AdminModuleHero Title="Dependencias" Eyebrow="ESTRUCTURA">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.DependenciasNuevo">
+                + Nueva dependencia
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Dependencias?.Count ?? 0)</strong>
+            </span>
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="filtro-sede">Sede</label>
+            <select class="form-select form-select-sm" id="filtro-sede"
+                    @bind="ListAdmin.SedeFiltroId" @bind:after="OnFiltrosChanged">
+                <option value="">Todas las sedes</option>
+                @foreach (var s in ListAdmin.Sedes.Where(x => x.Activo))
+                {
+                    <option value="@s.Id">@s.Nombre</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (ListAdmin.Dependencias is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando dependencias"></div>
+    }
+    else if (ListAdmin.Sedes.Count(x => x.Activo) == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin sedes activas</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.SedesNuevo">
+                Crear sede
+            </NavLink>
+        </div>
+    }
+    else if (ListAdmin.Dependencias.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin dependencias</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.DependenciasNuevo">
+                Crear dependencia
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Sede</th>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in ListAdmin.Dependencias)
+                        {
+                            <tr>
+                                <td>@ListAdmin.ResolverNombreSede(d.SedeId)</td>
+                                <td class="ed-mono fw-medium">@d.Codigo</td>
+                                <td>@d.Nombre</td>
+                                <td>@DependenciaTipoLabels.Mostrar(d.Tipo)</td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.DependenciasEditar(d.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (!d.TieneAmbientes)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryEliminarAsync(d)">
+                                                Eliminar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-secondary" title="Tiene ambientes. Elimínelos primero.">
+                                                Con ambientes
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    private Task OnFiltrosChanged() => ListAdmin.ReloadAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

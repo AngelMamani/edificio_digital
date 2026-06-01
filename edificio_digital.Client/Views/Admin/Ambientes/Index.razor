@@ -1,7 +1,126 @@
+@* Listado de ambientes (salas, laboratorios, oficinas). *@
 @page "/admin/ambientes"
+@implements IDisposable
+@inject AmbienteListAdminService ListAdmin
 
 <PageTitle>Ambientes · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Ambientes"
-                       Eyebrow="ESPACIOS"
-                       Subtitle="Salas, laboratorios y espacios disponibles para reserva." />
+<div class="ed-admin-ambientes-page">
+    <AdminModuleHero Title="Ambientes" Eyebrow="ESTRUCTURA">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.AmbientesNuevo">
+                + Nuevo ambiente
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Ambientes?.Count ?? 0)</strong>
+            </span>
+        </div>
+        <div>
+            <label class="form-label small mb-1" for="filtro-piso">Piso</label>
+            <select class="form-select form-select-sm" id="filtro-piso"
+                    @bind="ListAdmin.PisoFiltroId" @bind:after="OnFiltrosChanged">
+                <option value="">Todos los pisos</option>
+                @foreach (var p in ListAdmin.Pisos)
+                {
+                    <option value="@p.Id">@ListAdmin.ResolverEtiquetaPiso(p.Id)</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (ListAdmin.Ambientes is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando ambientes"></div>
+    }
+    else if (ListAdmin.Pisos.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin pisos activos</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.Edificios">
+                Configurar en edificios
+            </NavLink>
+        </div>
+    }
+    else if (ListAdmin.Ambientes.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin ambientes</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.AmbientesNuevo">
+                Crear ambiente
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Edificio</th>
+                            <th>Piso</th>
+                            <th>Dependencia</th>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Tipo</th>
+                            <th>Aforo</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in ListAdmin.Ambientes)
+                        {
+                            <tr>
+                                <td class="small">@(string.IsNullOrWhiteSpace(a.EdificioEtiqueta) ? ListAdmin.ResolverEdificioAmbiente(a) : a.EdificioEtiqueta)</td>
+                                <td class="ed-mono fw-medium">@(a.PisoNumero > 0 ? a.PisoNumero : ListAdmin.ResolverNumeroPiso(a.PisoId))</td>
+                                <td class="small">@ListAdmin.ResolverEtiquetaDependencia(a.DependenciaId)</td>
+                                <td class="ed-mono fw-medium">@a.Codigo</td>
+                                <td>@a.Nombre</td>
+                                <td>@AmbienteTipoLabels.Mostrar(a.Tipo)</td>
+                                <td>@a.AforoMaximo</td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.AmbientesEditar(a.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (!a.TieneReservas)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryEliminarAsync(a)">
+                                                Eliminar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-secondary" title="Tiene reservas registradas.">
+                                                Con reservas
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    private Task OnFiltrosChanged() => ListAdmin.ReloadAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

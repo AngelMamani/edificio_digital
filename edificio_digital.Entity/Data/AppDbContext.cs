@@ -71,6 +71,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Codigo).HasColumnName("codigo").IsRequired();
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
+            entity.Property(x => x.TotalPisos).HasColumnName("total_pisos").HasDefaultValue(1).IsRequired();
             entity.HasIndex(x => new { x.SedeId, x.Codigo }).IsUnique();
             entity.HasOne(x => x.Sede).WithMany(x => x.Edificios).HasForeignKey(x => x.SedeId);
         });

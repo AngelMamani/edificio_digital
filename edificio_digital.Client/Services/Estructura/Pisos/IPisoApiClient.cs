@@ -13,6 +13,8 @@ public interface IPisoApiClient
 
     Task<PisoApiResult> CreateAsync(CrearPisoRequestDto request, CancellationToken cancellationToken = default);
 
+    Task<PisoApiResult> SincronizarAsync(SincronizarPisosRequestDto request, CancellationToken cancellationToken = default);
+
     Task<PisoApiResult> UpdateAsync(Guid id, ActualizarPisoRequestDto request, CancellationToken cancellationToken = default);
 
     Task<PisoApiResult> DesactivarAsync(Guid id, CancellationToken cancellationToken = default);

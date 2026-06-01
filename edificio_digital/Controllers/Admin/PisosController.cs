@@ -46,6 +46,21 @@ public class PisosController(IPisoService pisoService) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.PisoId }, result);
     }
 
+    [HttpPost("sincronizar")]
+    public async Task<IActionResult> Sincronizar(
+        [FromBody] SincronizarPisosRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        var result = await pisoService.SincronizarPisosAsync(request, cancellationToken);
+        if (!result.IsSuccess)
+            return BadRequest(result);
+
+        return Ok(result);
+    }
+
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(
         Guid id,

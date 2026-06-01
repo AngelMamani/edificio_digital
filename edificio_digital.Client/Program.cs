@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using edificio_digital.Client.Auth;
+using edificio_digital.Client.Services.Estructura.Ambientes;
+using edificio_digital.Client.Services.Estructura.Dependencias;
 using edificio_digital.Client.Services.Estructura.Edificios;
 using edificio_digital.Client.Services.Estructura.Pisos;
 using edificio_digital.Client.Services.Estructura.Sedes;
@@ -25,6 +27,12 @@ builder.Services.AddScoped<EdificioListAdminService>();
 builder.Services.AddScoped<PisoListRefreshNotifier>();
 builder.Services.AddScoped<IPisoApiClient, PisoApiClient>();
 builder.Services.AddScoped<PisoListAdminService>();
+builder.Services.AddScoped<DependenciaListRefreshNotifier>();
+builder.Services.AddScoped<IDependenciaApiClient, DependenciaApiClient>();
+builder.Services.AddScoped<DependenciaListAdminService>();
+builder.Services.AddScoped<AmbienteListRefreshNotifier>();
+builder.Services.AddScoped<IAmbienteApiClient, AmbienteApiClient>();
+builder.Services.AddScoped<AmbienteListAdminService>();
 
 builder.Services.AddTransient<AuthorizationMessageHandler>();
 

@@ -16,5 +16,9 @@ public interface IEdificioQueryRepository
 
     Task<bool> TienePisosEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default);
 
+    Task<bool> TieneAmbientesEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default);
+
     Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetEdificioIdsConAmbientesAsync(CancellationToken cancellationToken = default);
 }

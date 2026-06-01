@@ -10,7 +10,14 @@ public class Edificio
     public Guid SedeId { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+
+    /// <summary>Cantidad de pisos del edificio (1 = planta baja única). Al guardar se generan pisos 1..N.</summary>
+    public int TotalPisos { get; set; } = 1;
+
     public bool Activo { get; set; } = true;
+
+    public const int TotalPisosMinimo = 1;
+    public const int TotalPisosMaximo = 100;
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();
@@ -34,6 +41,9 @@ public class Edificio
 
         if (Nombre.Length > 150)
             return "El nombre no puede superar 150 caracteres.";
+
+        if (TotalPisos < TotalPisosMinimo || TotalPisos > TotalPisosMaximo)
+            return $"El total de pisos debe estar entre {TotalPisosMinimo} y {TotalPisosMaximo}.";
 
         return null;
     }

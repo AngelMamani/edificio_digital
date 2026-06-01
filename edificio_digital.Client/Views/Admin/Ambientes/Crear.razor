@@ -1,0 +1,139 @@
+@* Alta de ambiente. *@
+@page "/admin/ambientes/nuevo"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject AmbienteListRefreshNotifier RefreshNotifier
+@inject PisoListRefreshNotifier PisoRefreshNotifier
+@inject DependenciaListRefreshNotifier DependenciaRefreshNotifier
+@inject IAmbienteApiClient AmbienteApi
+@inject IPisoApiClient PisoApi
+@inject IEdificioApiClient EdificioApi
+@inject IDependenciaApiClient DependenciaApi
+
+<PageTitle>Nuevo ambiente · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando formulario"></div>
+}
+else if (edificiosCatalogo.Count(x => x.Activo) == 0)
+{
+    <AdminModuleHero Title="Nuevo ambiente" Eyebrow="ESTRUCTURA" />
+    <Alert Visible="true" Variant="warning">No hay edificios activos.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevo">Crear edificio</NavLink>
+}
+else if (dependenciasCatalogo.Count(x => x.Activo) == 0)
+{
+    <AdminModuleHero Title="Nuevo ambiente" Eyebrow="ESTRUCTURA" />
+    <Alert Visible="true" Variant="warning">No hay dependencias activas.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.DependenciasNuevo">Crear dependencia</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Nuevo ambiente" Eyebrow="ESTRUCTURA" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <AmbienteFormFields CreateModel="model"
+                                    EsEdicion="false"
+                                    EdificiosCatalogo="edificiosCatalogo"
+                                    PisosCatalogo="pisosCatalogo"
+                                    DependenciasCatalogo="dependenciasCatalogo" />
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">Crear</button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Ambientes">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private CrearAmbienteRequestDto model = new() { AforoMaximo = 30 };
+    private IReadOnlyList<PisoListItemDto> pisosCatalogo = [];
+    private IReadOnlyList<EdificioListItemDto> edificiosCatalogo = [];
+    private IReadOnlyList<DependenciaListItemDto> dependenciasCatalogo = [];
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            edificiosCatalogo = (await EdificioApi.ListAsync(sedeId: null, soloActivos: false)).ToList();
+            pisosCatalogo = (await PisoApi.ListAsync(edificioId: null, soloActivos: true)).ToList();
+            dependenciasCatalogo = (await DependenciaApi.ListAsync(sedeId: null, soloActivas: true)).ToList();
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar los catálogos.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (model.PisoId == Guid.Empty)
+        {
+            await Alerts.ToastErrorAsync("Seleccione el piso del ambiente (1, 2, 3…).");
+            return;
+        }
+
+        if (model.DependenciaId == Guid.Empty)
+        {
+            await Alerts.ToastErrorAsync("Seleccione la dependencia.");
+            return;
+        }
+
+        var payload = new CrearAmbienteRequestDto
+        {
+            PisoId = model.PisoId,
+            DependenciaId = model.DependenciaId,
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Tipo = model.Tipo,
+            AforoMaximo = model.AforoMaximo,
+            Estado = AmbienteEstados.Activo,
+            Publicable = model.Publicable
+        };
+
+        var codigo = payload.Codigo.Trim().ToUpperInvariant();
+        var optimista = AmbienteListItemMapper.FromCreateRequest(payload);
+        AmbienteUbicacionHelper.AplicarDesdePiso(optimista, pisosCatalogo, edificiosCatalogo);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        PisoRefreshNotifier.MarcarPisoConAmbientes(payload.PisoId);
+        DependenciaRefreshNotifier.MarcarDependenciaConAmbientes(payload.DependenciaId);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Ambientes, replace: true);
+        _ = Alerts.ToastSuccessAsync("Ambiente creado.");
+        _ = PersistirCreacionAsync(payload, codigo);
+    }
+
+    private async Task PersistirCreacionAsync(CrearAmbienteRequestDto payload, string codigo)
+    {
+        try
+        {
+            var result = await AmbienteApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.AmbienteId is Guid id)
+                    RefreshNotifier.CommitCreatedId(payload.PisoId, codigo, id);
+
+                return;
+            }
+
+            RefreshNotifier.RequestRollback(payload.PisoId, codigo);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(payload.PisoId, codigo);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

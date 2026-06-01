@@ -59,6 +59,15 @@ public class PostgreSqlAmbienteRepository(AppDbContext dbContext)
         return await query.AnyAsync(cancellationToken);
     }
 
+    public Task<bool> TieneReservasEnAmbienteAsync(Guid ambienteId, CancellationToken cancellationToken = default) =>
+        dbContext.Reservas.AsNoTracking().AnyAsync(x => x.AmbienteId == ambienteId, cancellationToken);
+
+    public async Task<HashSet<Guid>> GetAmbienteIdsConReservasAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Reservas.AsNoTracking()
+            .Select(x => x.AmbienteId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
     // Alta en estructura.ambientes.
     public async Task AddAsync(DomainAmbiente ambiente, CancellationToken cancellationToken = default)
     {
@@ -93,6 +102,30 @@ public class PostgreSqlAmbienteRepository(AppDbContext dbContext)
 
         entity.Estado = estado;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid ambienteId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Ambientes.FirstOrDefaultAsync(x => x.Id == ambienteId, cancellationToken)
+            ?? throw new InvalidOperationException("Ambiente no encontrado.");
+
+        dbContext.Ambientes.Remove(entity);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new AmbienteConReferenciasException(innerException: ex);
+        }
+    }
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DomainAmbiente MapToDomain(EntityAmbiente x) => new()

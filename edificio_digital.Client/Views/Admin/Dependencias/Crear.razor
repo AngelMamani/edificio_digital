@@ -1,0 +1,111 @@
+@* Alta de dependencia. *@
+@page "/admin/dependencias/nuevo"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject DependenciaListRefreshNotifier RefreshNotifier
+@inject IDependenciaApiClient DependenciaApi
+@inject ISedeApiClient SedeApi
+
+<PageTitle>Nueva dependencia · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando formulario"></div>
+}
+else if (sedesActivas.Count == 0)
+{
+    <AdminModuleHero Title="Nueva dependencia" Eyebrow="ESTRUCTURA" />
+    <Alert Visible="true" Variant="warning">No hay sedes activas.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Sedes">Ir a sedes</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Nueva dependencia" Eyebrow="ESTRUCTURA" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <DependenciaFormFields CreateModel="model" EsEdicion="false" SedesActivas="sedesActivas" />
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">Crear</button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Dependencias">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private CrearDependenciaRequestDto model = new();
+    private IReadOnlyList<SedeListItemDto> sedesActivas = [];
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            sedesActivas = (await SedeApi.ListAsync(soloActivas: true)).ToList();
+            if (sedesActivas.Count > 0)
+                model.SedeId = sedesActivas[0].Id;
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar las sedes.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (model.SedeId == Guid.Empty)
+        {
+            await Alerts.ToastErrorAsync("Seleccione una sede.");
+            return;
+        }
+
+        var payload = new CrearDependenciaRequestDto
+        {
+            SedeId = model.SedeId,
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Tipo = model.Tipo,
+            Activo = true
+        };
+
+        var codigo = payload.Codigo.Trim().ToUpperInvariant();
+        var optimista = DependenciaListItemMapper.FromCreateRequest(payload);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Dependencias, replace: true);
+        _ = Alerts.ToastSuccessAsync("Dependencia creada.");
+        _ = PersistirCreacionAsync(payload, codigo);
+    }
+
+    private async Task PersistirCreacionAsync(CrearDependenciaRequestDto payload, string codigo)
+    {
+        try
+        {
+            var result = await DependenciaApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.DependenciaId is Guid id)
+                    RefreshNotifier.CommitCreatedId(payload.SedeId, codigo, id);
+
+                return;
+            }
+
+            RefreshNotifier.RequestRollback(payload.SedeId, codigo);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(payload.SedeId, codigo);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

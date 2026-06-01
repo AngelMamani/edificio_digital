@@ -6,5 +6,6 @@ public class EdificioDetailDto
     public Guid SedeId { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+    public int TotalPisos { get; set; }
     public bool Activo { get; set; }
 }

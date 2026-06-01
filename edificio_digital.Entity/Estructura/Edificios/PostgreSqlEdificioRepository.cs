@@ -67,6 +67,18 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
     public Task<bool> TienePisosEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default) =>
         dbContext.Pisos.AsNoTracking().AnyAsync(x => x.EdificioId == edificioId, cancellationToken);
 
+    public Task<bool> TieneAmbientesEnEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default) =>
+        (from a in dbContext.Ambientes.AsNoTracking()
+         join p in dbContext.Pisos.AsNoTracking() on a.PisoId equals p.Id
+         where p.EdificioId == edificioId
+         select a).AnyAsync(cancellationToken);
+
+    public async Task<HashSet<Guid>> GetEdificioIdsConAmbientesAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Ambientes.AsNoTracking()
+            .Join(dbContext.Pisos.AsNoTracking(), a => a.PisoId, p => p.Id, (_, p) => p.EdificioId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
     public async Task<HashSet<Guid>> GetEdificioIdsConPisosAsync(CancellationToken cancellationToken = default) =>
         await dbContext.Pisos.AsNoTracking()
             .Select(x => x.EdificioId)
@@ -89,6 +101,7 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         entity.SedeId = edificio.SedeId;
         entity.Codigo = edificio.Codigo;
         entity.Nombre = edificio.Nombre;
+        entity.TotalPisos = edificio.TotalPisos;
         entity.Activo = edificio.Activo;
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -128,12 +141,22 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
             || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
+    public async Task SetTotalPisosAsync(Guid edificioId, int totalPisos, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Edificios.FirstOrDefaultAsync(x => x.Id == edificioId, cancellationToken)
+            ?? throw new InvalidOperationException("Edificio no encontrado.");
+
+        entity.TotalPisos = totalPisos;
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private static DomainEdificio MapToDomain(EntityEdificio x) => new()
     {
         Id = x.Id,
         SedeId = x.SedeId,
         Codigo = x.Codigo,
         Nombre = x.Nombre,
+        TotalPisos = x.TotalPisos,
         Activo = x.Activo
     };
 
@@ -143,6 +166,7 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         SedeId = x.SedeId,
         Codigo = x.Codigo,
         Nombre = x.Nombre,
+        TotalPisos = x.TotalPisos,
         Activo = x.Activo
     };
 }

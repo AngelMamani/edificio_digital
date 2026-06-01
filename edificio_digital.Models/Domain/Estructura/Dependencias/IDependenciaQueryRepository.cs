@@ -9,4 +9,8 @@ public interface IDependenciaQueryRepository
         string codigo,
         Guid? excludeDependenciaId = null,
         CancellationToken cancellationToken = default);
+
+    Task<bool> TieneAmbientesEnDependenciaAsync(Guid dependenciaId, CancellationToken cancellationToken = default);
+
+    Task<HashSet<Guid>> GetDependenciaIdsConAmbientesAsync(CancellationToken cancellationToken = default);
 }

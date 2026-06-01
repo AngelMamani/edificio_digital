@@ -1,5 +1,6 @@
 using edificio_digital.Models.Domain.Estructura.Ambientes;
 using edificio_digital.Models.Domain.Estructura.Dependencias;
+using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Pisos;
 using edificio_digital.Models.Estructura.Ambientes;
 
@@ -11,6 +12,7 @@ public class AmbienteService(
     IAmbienteQueryRepository ambienteQueryRepository,
     IAmbienteCommandRepository ambienteCommandRepository,
     IPisoQueryRepository pisoQueryRepository,
+    IEdificioQueryRepository edificioQueryRepository,
     IDependenciaQueryRepository dependenciaQueryRepository) : IAmbienteService
 {
     public async Task<IReadOnlyList<AmbienteListItemDto>> ListAsync(
@@ -20,13 +22,26 @@ public class AmbienteService(
         CancellationToken cancellationToken = default)
     {
         var ambientes = await ambienteRepository.ListAsync(pisoId, dependenciaId, soloPublicables, cancellationToken);
-        return ambientes.Select(ToListItemDto).ToList();
+        var idsConReservas = await ambienteQueryRepository.GetAmbienteIdsConReservasAsync(cancellationToken);
+        var ubicaciones = await CargarUbicacionesPorPisoAsync(ambientes, cancellationToken);
+
+        return ambientes
+            .Select(a =>
+            {
+                ubicaciones.TryGetValue(a.PisoId, out var ubicacion);
+                return ToListItemDto(a, idsConReservas.Contains(a.Id), ubicacion.Numero, ubicacion.EdificioEtiqueta);
+            })
+            .ToList();
     }
 
     public async Task<AmbienteDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var ambiente = await ambienteQueryRepository.GetByIdAsync(id, cancellationToken);
-        return ambiente is null ? null : ToDetailDto(ambiente);
+        if (ambiente is null)
+            return null;
+
+        var (numero, edificioEtiqueta) = await ResolverUbicacionPisoAsync(ambiente.PisoId, cancellationToken);
+        return ToDetailDto(ambiente, numero, edificioEtiqueta);
     }
 
     public async Task<AmbienteOperationResultDto> CreateAsync(
@@ -120,6 +135,33 @@ public class AmbienteService(
         };
     }
 
+    public async Task<AmbienteOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        if (await ambienteQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+            return Fail("Ambiente no encontrado.");
+
+        if (await ambienteQueryRepository.TieneReservasEnAmbienteAsync(id, cancellationToken))
+            return Fail("No se puede eliminar: tiene reservas registradas.");
+
+        try
+        {
+            await ambienteCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (AmbienteConReferenciasException)
+        {
+            return Fail("No se puede eliminar: tiene referencias asociadas (bloqueos, equipos, etc.).");
+        }
+
+        return new AmbienteOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Ambiente eliminado.",
+            AmbienteId = id
+        };
+    }
+
     private static Ambiente CrearEntidadDesdeRequest(Guid id, CrearAmbienteRequestDto request) => new()
     {
         Id = id,
@@ -172,23 +214,62 @@ public class AmbienteService(
         return null;
     }
 
-    private static AmbienteListItemDto ToListItemDto(Ambiente a) => new()
+    private async Task<Dictionary<Guid, (int Numero, string EdificioEtiqueta)>> CargarUbicacionesPorPisoAsync(
+        IReadOnlyList<Ambiente> ambientes,
+        CancellationToken cancellationToken)
+    {
+        var resultado = new Dictionary<Guid, (int Numero, string EdificioEtiqueta)>();
+        foreach (var pisoId in ambientes.Select(a => a.PisoId).Distinct())
+        {
+            var ubicacion = await ResolverUbicacionPisoAsync(pisoId, cancellationToken);
+            resultado[pisoId] = ubicacion;
+        }
+
+        return resultado;
+    }
+
+    private async Task<(int Numero, string EdificioEtiqueta)> ResolverUbicacionPisoAsync(
+        Guid pisoId,
+        CancellationToken cancellationToken)
+    {
+        var piso = await pisoQueryRepository.GetByIdAsync(pisoId, cancellationToken);
+        if (piso is null)
+            return (0, "—");
+
+        var edificio = await edificioQueryRepository.GetByIdAsync(piso.EdificioId, cancellationToken);
+        var edificioEtiqueta = edificio is null ? "—" : $"{edificio.Codigo} · {edificio.Nombre}";
+        return (piso.Numero, edificioEtiqueta);
+    }
+
+    private static AmbienteListItemDto ToListItemDto(
+        Ambiente a,
+        bool tieneReservas,
+        int pisoNumero,
+        string edificioEtiqueta) => new()
     {
         Id = a.Id,
         PisoId = a.PisoId,
+        PisoNumero = pisoNumero,
+        EdificioEtiqueta = edificioEtiqueta,
         DependenciaId = a.DependenciaId,
         Codigo = a.Codigo,
         Nombre = a.Nombre,
         Tipo = a.Tipo,
         AforoMaximo = a.AforoMaximo,
         Estado = a.Estado,
-        Publicable = a.Publicable
+        Publicable = a.Publicable,
+        TieneReservas = tieneReservas
     };
 
-    private static AmbienteDetailDto ToDetailDto(Ambiente a) => new()
+    private static AmbienteDetailDto ToDetailDto(
+        Ambiente a,
+        int pisoNumero,
+        string edificioEtiqueta) => new()
     {
         Id = a.Id,
         PisoId = a.PisoId,
+        PisoNumero = pisoNumero,
+        EdificioEtiqueta = edificioEtiqueta,
         DependenciaId = a.DependenciaId,
         Codigo = a.Codigo,
         Nombre = a.Nombre,

@@ -1,0 +1,170 @@
+@* Edición de ambiente. *@
+@page "/admin/ambientes/{Id:guid}"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject AmbienteListRefreshNotifier RefreshNotifier
+@inject IAmbienteApiClient AmbienteApi
+@inject IPisoApiClient PisoApi
+@inject IEdificioApiClient EdificioApi
+@inject IDependenciaApiClient DependenciaApi
+
+<PageTitle>Editar ambiente · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando ambiente"></div>
+}
+else if (noEncontrado)
+{
+    <Alert Visible="true" Variant="warning">Ambiente no encontrado.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Ambientes">Volver</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Editar ambiente"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="@($"{ubicacionBadge} · {model.Codigo} · {model.Nombre}")" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <AmbienteFormFields EditModel="model"
+                                    EsEdicion="true"
+                                    EdificioInicialId="edificioInicialId"
+                                    EdificiosCatalogo="edificiosCatalogo"
+                                    PisosCatalogo="pisosCatalogo"
+                                    DependenciasCatalogo="dependenciasCatalogo" />
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">Guardar</button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Ambientes">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarAmbienteRequestDto model = new();
+    private AmbienteListItemDto? snapshotLista;
+    private IReadOnlyList<PisoListItemDto> pisosCatalogo = [];
+    private IReadOnlyList<EdificioListItemDto> edificiosCatalogo = [];
+    private IReadOnlyList<DependenciaListItemDto> dependenciasCatalogo = [];
+    private Guid edificioInicialId;
+    private bool cargando = true;
+    private bool noEncontrado;
+    private string ubicacionBadge = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var detalle = await AmbienteApi.GetByIdAsync(Id);
+            if (detalle is null)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            pisosCatalogo = (await PisoApi.ListAsync(edificioId: null, soloActivos: false)).ToList();
+            edificiosCatalogo = (await EdificioApi.ListAsync(sedeId: null, soloActivos: false)).ToList();
+
+            var pisoActual = pisosCatalogo.FirstOrDefault(p => p.Id == detalle.PisoId);
+            if (pisoActual is null)
+            {
+                var pisosActivos = await PisoApi.ListAsync(edificioId: null, soloActivos: true);
+                pisoActual = pisosActivos.FirstOrDefault(p => p.Id == detalle.PisoId);
+                if (pisoActual is not null)
+                    pisosCatalogo = pisosCatalogo.Concat([pisoActual]).ToList();
+            }
+
+            edificioInicialId = pisoActual?.EdificioId ?? Guid.Empty;
+
+            var dependenciasActivas = (await DependenciaApi.ListAsync(sedeId: null, soloActivas: true)).ToList();
+            dependenciasCatalogo = dependenciasActivas;
+            if (dependenciasActivas.All(d => d.Id != detalle.DependenciaId))
+            {
+                var todas = await DependenciaApi.ListAsync(sedeId: null, soloActivas: false);
+                var depActual = todas.FirstOrDefault(d => d.Id == detalle.DependenciaId);
+                if (depActual is not null)
+                    dependenciasCatalogo = dependenciasActivas.Concat([depActual]).ToList();
+            }
+
+            model = new ActualizarAmbienteRequestDto
+            {
+                PisoId = detalle.PisoId,
+                DependenciaId = detalle.DependenciaId,
+                Codigo = detalle.Codigo,
+                Nombre = detalle.Nombre,
+                Tipo = detalle.Tipo,
+                AforoMaximo = detalle.AforoMaximo,
+                Estado = AmbienteEstados.Activo,
+                Publicable = detalle.Publicable,
+                Observacion = detalle.Observacion
+            };
+
+            snapshotLista = AmbienteListItemMapper.FromDetail(Id, detalle);
+            ubicacionBadge = AmbienteUbicacionHelper.FormatearUbicacion(detalle.PisoNumero, detalle.EdificioEtiqueta);
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar el ambiente.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private Task GuardarAsync()
+    {
+        var payload = new ActualizarAmbienteRequestDto
+        {
+            PisoId = model.PisoId,
+            DependenciaId = model.DependenciaId,
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Tipo = model.Tipo,
+            AforoMaximo = model.AforoMaximo,
+            Estado = AmbienteEstados.Activo,
+            Publicable = model.Publicable,
+            Observacion = model.Observacion
+        };
+
+        var optimista = AmbienteListItemMapper.FromUpdate(Id, payload);
+        AmbienteUbicacionHelper.AplicarDesdePiso(optimista, pisosCatalogo, edificiosCatalogo);
+        if (snapshotLista is not null)
+            optimista.TieneReservas = snapshotLista.TieneReservas;
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Ambientes, replace: true);
+        _ = Alerts.ToastSuccessAsync("Ambiente actualizado.");
+        _ = PersistirEdicionAsync(payload);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarAmbienteRequestDto payload)
+    {
+        try
+        {
+            var result = await AmbienteApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
+                return;
+
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

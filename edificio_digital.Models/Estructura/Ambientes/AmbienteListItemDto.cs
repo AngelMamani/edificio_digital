@@ -4,6 +4,8 @@ public class AmbienteListItemDto
 {
     public Guid Id { get; set; }
     public Guid PisoId { get; set; }
+    public int PisoNumero { get; set; }
+    public string EdificioEtiqueta { get; set; } = string.Empty;
     public Guid DependenciaId { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
@@ -11,4 +13,6 @@ public class AmbienteListItemDto
     public int AforoMaximo { get; set; }
     public string Estado { get; set; } = string.Empty;
     public bool Publicable { get; set; }
+
+    public bool TieneReservas { get; set; }
 }

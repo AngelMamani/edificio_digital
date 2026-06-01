@@ -9,4 +9,6 @@ public interface IPisoCommandRepository
     Task SetActivoAsync(Guid pisoId, bool activo, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid pisoId, CancellationToken cancellationToken = default);
+
+    Task DeleteAllByEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default);
 }

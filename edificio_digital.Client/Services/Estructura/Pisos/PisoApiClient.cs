@@ -42,6 +42,14 @@ public sealed class PisoApiClient(HttpClient http) : IPisoApiClient
         return await MapMutationResultAsync(response, "No se pudo crear el piso.", cancellationToken);
     }
 
+    public async Task<PisoApiResult> SincronizarAsync(
+        SincronizarPisosRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await http.PostAsJsonAsync(Core.ApiRoutes.Estructura.Pisos.Sincronizar, request, cancellationToken);
+        return await MapMutationResultAsync(response, "No se pudieron generar los pisos.", cancellationToken);
+    }
+
     public async Task<PisoApiResult> UpdateAsync(
         Guid id,
         ActualizarPisoRequestDto request,

@@ -55,6 +55,15 @@ public class PostgreSqlDependenciaRepository(AppDbContext dbContext)
         return await query.AnyAsync(cancellationToken);
     }
 
+    public Task<bool> TieneAmbientesEnDependenciaAsync(Guid dependenciaId, CancellationToken cancellationToken = default) =>
+        dbContext.Ambientes.AsNoTracking().AnyAsync(x => x.DependenciaId == dependenciaId, cancellationToken);
+
+    public async Task<HashSet<Guid>> GetDependenciaIdsConAmbientesAsync(CancellationToken cancellationToken = default) =>
+        await dbContext.Ambientes.AsNoTracking()
+            .Select(x => x.DependenciaId)
+            .Distinct()
+            .ToHashSetAsync(cancellationToken);
+
     // Alta en estructura.dependencias.
     public async Task AddAsync(DomainDependencia dependencia, CancellationToken cancellationToken = default)
     {
@@ -85,6 +94,30 @@ public class PostgreSqlDependenciaRepository(AppDbContext dbContext)
 
         entity.Activo = activo;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid dependenciaId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Dependencias.FirstOrDefaultAsync(x => x.Id == dependenciaId, cancellationToken)
+            ?? throw new InvalidOperationException("Dependencia no encontrada.");
+
+        dbContext.Dependencias.Remove(entity);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new DependenciaConReferenciasException(innerException: ex);
+        }
+    }
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DomainDependencia MapToDomain(EntityDependencia x) => new()

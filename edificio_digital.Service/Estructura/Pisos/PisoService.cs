@@ -1,4 +1,5 @@
 using edificio_digital.Models.Domain.Estructura.Edificios;
+using DomainEdificio = edificio_digital.Models.Domain.Estructura.Edificios.Edificio;
 using edificio_digital.Models.Domain.Estructura.Pisos;
 using edificio_digital.Models.Estructura.Pisos;
 
@@ -9,7 +10,8 @@ public class PisoService(
     IPisoRepository pisoRepository,
     IPisoQueryRepository pisoQueryRepository,
     IPisoCommandRepository pisoCommandRepository,
-    IEdificioQueryRepository edificioQueryRepository) : IPisoService
+    IEdificioQueryRepository edificioQueryRepository,
+    IEdificioCommandRepository edificioCommandRepository) : IPisoService
 {
     // Lista pisos y mapea a DTO de fila.
     public async Task<IReadOnlyList<PisoListItemDto>> ListAsync(
@@ -124,6 +126,67 @@ public class PisoService(
             Message = activo ? "Piso activado correctamente." : "Piso desactivado correctamente.",
             PisoId = id
         };
+    }
+
+    public async Task<PisoOperationResultDto> EnsurePisosForEdificioAsync(
+        Guid edificioId,
+        int totalPisos,
+        CancellationToken cancellationToken = default)
+    {
+        var edificioError = await ValidarEdificioActivoAsync(edificioId, cancellationToken);
+        if (edificioError is not null)
+            return Fail(edificioError);
+
+        if (totalPisos < DomainEdificio.TotalPisosMinimo || totalPisos > DomainEdificio.TotalPisosMaximo)
+            return Fail($"El total de pisos debe estar entre {DomainEdificio.TotalPisosMinimo} y {DomainEdificio.TotalPisosMaximo}.");
+
+        var existentes = await pisoRepository.ListAsync(edificioId, soloActivos: false, cancellationToken);
+        var porNumero = existentes.ToDictionary(p => p.Numero);
+        var creados = 0;
+
+        for (var numero = 1; numero <= totalPisos; numero++)
+        {
+            if (porNumero.TryGetValue(numero, out var existente))
+            {
+                if (!existente.Activo)
+                {
+                    existente.Activo = true;
+                    await pisoCommandRepository.UpdateAsync(existente, cancellationToken);
+                }
+
+                continue;
+            }
+
+            var piso = new Piso
+            {
+                Id = Guid.NewGuid(),
+                EdificioId = edificioId,
+                Numero = numero,
+                Activo = true
+            };
+
+            await pisoCommandRepository.AddAsync(piso, cancellationToken);
+            creados++;
+        }
+
+        return new PisoOperationResultDto
+        {
+            IsSuccess = true,
+            Message = creados > 0
+                ? $"Pisos listos (1–{totalPisos}). Se crearon {creados} nuevo(s)."
+                : $"Pisos listos (1–{totalPisos})."
+        };
+    }
+
+    public async Task<PisoOperationResultDto> SincronizarPisosAsync(
+        SincronizarPisosRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.EdificioId == Guid.Empty)
+            return Fail("El edificio es obligatorio.");
+
+        await edificioCommandRepository.SetTotalPisosAsync(request.EdificioId, request.TotalPisos, cancellationToken);
+        return await EnsurePisosForEdificioAsync(request.EdificioId, request.TotalPisos, cancellationToken);
     }
 
     public async Task<PisoOperationResultDto> DeletePermanentlyAsync(

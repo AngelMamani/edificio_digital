@@ -4,6 +4,8 @@ public class AmbienteDetailDto
 {
     public Guid Id { get; set; }
     public Guid PisoId { get; set; }
+    public int PisoNumero { get; set; }
+    public string EdificioEtiqueta { get; set; } = string.Empty;
     public Guid DependenciaId { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;

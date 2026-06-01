@@ -13,8 +13,10 @@ public static class EdificioListItemMapper
         SedeId = e.SedeId,
         Codigo = e.Codigo,
         Nombre = e.Nombre,
+        TotalPisos = e.TotalPisos,
         Activo = e.Activo,
-        TienePisos = e.TienePisos
+        TienePisos = e.TienePisos,
+        TieneAmbientes = e.TieneAmbientes
     };
 
     public static EdificioListItemDto FromCreateRequest(CrearEdificioRequestDto payload) => new()
@@ -23,7 +25,9 @@ public static class EdificioListItemMapper
         SedeId = payload.SedeId,
         Codigo = payload.Codigo.Trim().ToUpperInvariant(),
         Nombre = payload.Nombre.Trim(),
-        Activo = payload.Activo
+        TotalPisos = payload.TotalPisos,
+        Activo = payload.Activo,
+        TienePisos = payload.TotalPisos > 0
     };
 
     public static EdificioListItemDto FromUpdate(Guid id, ActualizarEdificioRequestDto payload) => new()
@@ -32,6 +36,7 @@ public static class EdificioListItemMapper
         SedeId = payload.SedeId,
         Codigo = payload.Codigo.Trim().ToUpperInvariant(),
         Nombre = payload.Nombre.Trim(),
+        TotalPisos = payload.TotalPisos,
         Activo = payload.Activo
     };
 
@@ -41,6 +46,7 @@ public static class EdificioListItemMapper
         SedeId = detalle.SedeId,
         Codigo = detalle.Codigo,
         Nombre = detalle.Nombre,
+        TotalPisos = detalle.TotalPisos,
         Activo = detalle.Activo
     };
 }

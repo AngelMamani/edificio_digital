@@ -1,0 +1,340 @@
+@* Ubicación: edificio → piso (1..N); luego dependencia y datos del ambiente. *@
+@inject IPisoApiClient PisoApi
+@inject IEdificioApiClient EdificioApi
+@inject UiAlertService Alerts
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label class="form-label">Edificio</label>
+        <InputSelect class="form-select"
+                     TValue="Guid"
+                     Value="EdificioSeleccionadoId"
+                     ValueChanged="OnEdificioSeleccionadoAsync"
+                     ValueExpression="() => EdificioSeleccionadoId">
+            <option value="@Guid.Empty">— Seleccione edificio —</option>
+            @foreach (var e in EdificiosOpciones)
+            {
+                <option value="@e.Id">@e.Etiqueta</option>
+            }
+        </InputSelect>
+    </div>
+
+    <div class="col-md-6">
+        <label class="form-label">Piso</label>
+        @if (cargandoPisos)
+        {
+            <div class="form-select ed-admin-skeleton" style="height: 38px;" aria-busy="true"></div>
+        }
+        else
+        {
+            <select class="form-select"
+                    disabled="@(EdificioSeleccionadoId == Guid.Empty || TotalPisosEdificio < 1)"
+                    value="@PisoNumeroSeleccionado"
+                    @onchange="OnPisoNumeroCambiadoDesdeDom">
+                <option value="0">@(MensajePlaceholderPiso())</option>
+                @for (var n = 1; n <= TotalPisosEdificio; n++)
+                {
+                    <option value="@n">Piso @n</option>
+                }
+            </select>
+            @if (EsEdicion)
+            {
+                <ValidationMessage For="@(() => EditModel!.PisoId)" class="small text-danger" />
+            }
+            else
+            {
+                <ValidationMessage For="@(() => CreateModel!.PisoId)" class="small text-danger" />
+            }
+        }
+        @if (!cargandoPisos && EdificioSeleccionadoId != Guid.Empty && TotalPisosEdificio > 0)
+        {
+            <div class="form-text">
+                Pisos del edificio: del <strong>1</strong> al <strong>@TotalPisosEdificio</strong>.
+                Elija en cuál quedará el ambiente.
+            </div>
+        }
+        @if (errorPisos is not null)
+        {
+            <div class="form-text text-danger">@errorPisos</div>
+        }
+    </div>
+
+    <div class="col-12">
+        <div class="col-md-6">
+            <label class="form-label">Dependencia</label>
+            @if (EsEdicion)
+            {
+                <InputSelect class="form-select" @bind-Value="EditModel!.DependenciaId">
+                    <option value="@Guid.Empty">— Seleccione dependencia —</option>
+                    @foreach (var d in DependenciasFiltradas)
+                    {
+                        <option value="@d.Id">@d.Etiqueta</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => EditModel!.DependenciaId)" class="small text-danger" />
+            }
+            else
+            {
+                <InputSelect class="form-select" @bind-Value="CreateModel!.DependenciaId">
+                    <option value="@Guid.Empty">— Seleccione dependencia —</option>
+                    @foreach (var d in DependenciasFiltradas)
+                    {
+                        <option value="@d.Id">@d.Etiqueta</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => CreateModel!.DependenciaId)" class="small text-danger" />
+            }
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Código</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Codigo" />
+            <ValidationMessage For="@(() => EditModel!.Codigo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Codigo" />
+            <ValidationMessage For="@(() => CreateModel!.Codigo)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-8">
+        <label class="form-label">Nombre</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Nombre" />
+            <ValidationMessage For="@(() => EditModel!.Nombre)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Nombre" />
+            <ValidationMessage For="@(() => CreateModel!.Nombre)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Tipo</label>
+        @if (EsEdicion)
+        {
+            <InputSelect class="form-select" @bind-Value="EditModel!.Tipo">
+                <option value="@AmbienteTipos.Aula">Aula</option>
+                <option value="@AmbienteTipos.Laboratorio">Laboratorio</option>
+                <option value="@AmbienteTipos.Oficina">Oficina</option>
+                <option value="@AmbienteTipos.Salon">Salón</option>
+            </InputSelect>
+            <ValidationMessage For="@(() => EditModel!.Tipo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputSelect class="form-select" @bind-Value="CreateModel!.Tipo">
+                <option value="@AmbienteTipos.Aula">Aula</option>
+                <option value="@AmbienteTipos.Laboratorio">Laboratorio</option>
+                <option value="@AmbienteTipos.Oficina">Oficina</option>
+                <option value="@AmbienteTipos.Salon">Salón</option>
+            </InputSelect>
+            <ValidationMessage For="@(() => CreateModel!.Tipo)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Aforo máximo</label>
+        @if (EsEdicion)
+        {
+            <InputNumber class="form-control" @bind-Value="EditModel!.AforoMaximo" />
+            <ValidationMessage For="@(() => EditModel!.AforoMaximo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputNumber class="form-control" @bind-Value="CreateModel!.AforoMaximo" />
+            <ValidationMessage For="@(() => CreateModel!.AforoMaximo)" class="small text-danger" />
+        }
+    </div>
+
+    <div class="col-md-4 d-flex align-items-end">
+        <div class="form-check mb-2">
+            @if (EsEdicion)
+            {
+                <InputCheckbox class="form-check-input" @bind-Value="EditModel!.Publicable" id="publicable-editar" />
+                <label class="form-check-label" for="publicable-editar">Visible al público</label>
+            }
+            else
+            {
+                <InputCheckbox class="form-check-input" @bind-Value="CreateModel!.Publicable" id="publicable-nuevo" />
+                <label class="form-check-label" for="publicable-nuevo">Visible al público</label>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    public sealed record OpcionSelect(Guid Id, string Etiqueta);
+
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public IReadOnlyList<EdificioListItemDto> EdificiosCatalogo { get; set; } = [];
+    [Parameter] public IReadOnlyList<PisoListItemDto> PisosCatalogo { get; set; } = [];
+    [Parameter] public IReadOnlyList<DependenciaListItemDto> DependenciasCatalogo { get; set; } = [];
+    [Parameter] public Guid EdificioInicialId { get; set; }
+    [Parameter] public CrearAmbienteRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarAmbienteRequestDto? EditModel { get; set; }
+
+    private Guid EdificioSeleccionadoId { get; set; }
+    private Guid _edificioPisosCargadosId = Guid.Empty;
+    private IReadOnlyList<OpcionSelect> EdificiosOpciones { get; set; } = [];
+    private IReadOnlyList<OpcionSelect> DependenciasFiltradas { get; set; } = [];
+    private Dictionary<int, Guid> _pisoIdPorNumero = new();
+    private int TotalPisosEdificio { get; set; }
+    private int PisoNumeroSeleccionado { get; set; }
+    private bool cargandoPisos;
+    private string? errorPisos;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        EdificiosOpciones = AmbienteSelectOptionsBuilder.EdificiosActivos(EdificiosCatalogo);
+
+        if (EdificioInicialId != Guid.Empty)
+            EdificioSeleccionadoId = EdificioInicialId;
+        else if (EdificioSeleccionadoId == Guid.Empty && EdificiosOpciones.Count > 0)
+            EdificioSeleccionadoId = EdificiosOpciones[0].Id;
+
+        ActualizarDependenciasFiltradas();
+
+        if (EdificioSeleccionadoId != _edificioPisosCargadosId)
+            await CargarPisosDelEdificioAsync(preservarPisoSeleccionado: EsEdicion);
+    }
+
+    private async Task OnEdificioSeleccionadoAsync(Guid edificioId)
+    {
+        EdificioSeleccionadoId = edificioId;
+        _edificioPisosCargadosId = Guid.Empty;
+        PisoNumeroSeleccionado = 0;
+        LimpiarPisoIdEnModelo();
+        ActualizarDependenciasFiltradas();
+        await CargarPisosDelEdificioAsync(preservarPisoSeleccionado: false);
+    }
+
+    private void OnPisoNumeroCambiadoDesdeDom(ChangeEventArgs e)
+    {
+        _ = int.TryParse(e.Value?.ToString(), out var numero);
+        PisoNumeroSeleccionado = numero;
+        AplicarPisoIdDesdeNumero();
+    }
+
+    private async Task CargarPisosDelEdificioAsync(bool preservarPisoSeleccionado)
+    {
+        errorPisos = null;
+
+        if (EdificioSeleccionadoId == Guid.Empty)
+        {
+            TotalPisosEdificio = 0;
+            _pisoIdPorNumero = new();
+            return;
+        }
+
+        cargandoPisos = true;
+        StateHasChanged();
+
+        try
+        {
+            var totalEsperado = await ResolverTotalPisosEdificioAsync(EdificioSeleccionadoId);
+            TotalPisosEdificio = totalEsperado;
+
+            var sync = await PisoApi.SincronizarAsync(new SincronizarPisosRequestDto
+            {
+                EdificioId = EdificioSeleccionadoId,
+                TotalPisos = totalEsperado
+            });
+
+            if (!sync.IsSuccess)
+            {
+                errorPisos = sync.Message;
+                await Alerts.ToastErrorAsync(sync.Message);
+            }
+
+            var pisos = (await PisoApi.ListAsync(EdificioSeleccionadoId, soloActivos: true)).ToList();
+            _pisoIdPorNumero = pisos
+                .Where(p => p.Numero >= 1 && p.Numero <= totalEsperado)
+                .GroupBy(p => p.Numero)
+                .ToDictionary(g => g.Key, g => g.First().Id);
+
+            var faltantes = Enumerable.Range(1, totalEsperado).Count(n => !_pisoIdPorNumero.ContainsKey(n));
+            if (faltantes > 0)
+                errorPisos = $"Faltan {faltantes} piso(s) en base de datos. Guarde el total ({totalEsperado}) en Admin → Edificios.";
+
+            _edificioPisosCargadosId = EdificioSeleccionadoId;
+
+            if (preservarPisoSeleccionado)
+            {
+                var pisoIdActual = EsEdicion ? EditModel!.PisoId : CreateModel!.PisoId;
+                var par = _pisoIdPorNumero.FirstOrDefault(kv => kv.Value == pisoIdActual);
+                if (par.Value != Guid.Empty)
+                {
+                    PisoNumeroSeleccionado = par.Key;
+                    return;
+                }
+            }
+
+            PisoNumeroSeleccionado = 0;
+            LimpiarPisoIdEnModelo();
+        }
+        finally
+        {
+            cargandoPisos = false;
+        }
+    }
+
+    private async Task<int> ResolverTotalPisosEdificioAsync(Guid edificioId)
+    {
+        var detalle = await EdificioApi.GetByIdAsync(edificioId);
+        if (detalle is not null && detalle.TotalPisos >= 1)
+            return detalle.TotalPisos;
+
+        var enLista = EdificiosCatalogo.FirstOrDefault(e => e.Id == edificioId);
+        return Math.Max(1, enLista?.TotalPisos ?? 1);
+    }
+
+    private void AplicarPisoIdDesdeNumero()
+    {
+        if (PisoNumeroSeleccionado <= 0 || !_pisoIdPorNumero.TryGetValue(PisoNumeroSeleccionado, out var pisoId))
+        {
+            LimpiarPisoIdEnModelo();
+            return;
+        }
+
+        if (EsEdicion)
+            EditModel!.PisoId = pisoId;
+        else
+            CreateModel!.PisoId = pisoId;
+    }
+
+    private void LimpiarPisoIdEnModelo()
+    {
+        if (EsEdicion)
+            EditModel!.PisoId = Guid.Empty;
+        else
+            CreateModel!.PisoId = Guid.Empty;
+    }
+
+    private void ActualizarDependenciasFiltradas()
+    {
+        if (EdificioSeleccionadoId == Guid.Empty)
+        {
+            DependenciasFiltradas = AmbienteSelectOptionsBuilder.Dependencias(DependenciasCatalogo);
+            return;
+        }
+
+        var edificio = EdificiosCatalogo.FirstOrDefault(e => e.Id == EdificioSeleccionadoId);
+        DependenciasFiltradas = edificio is null
+            ? AmbienteSelectOptionsBuilder.Dependencias(DependenciasCatalogo)
+            : AmbienteSelectOptionsBuilder.DependenciasDeSede(edificio.SedeId, DependenciasCatalogo);
+    }
+
+    private string MensajePlaceholderPiso() =>
+        EdificioSeleccionadoId == Guid.Empty
+            ? "— Primero seleccione edificio —"
+            : TotalPisosEdificio < 1
+                ? "— Sin pisos configurados —"
+                : "— Seleccione piso —";
+}

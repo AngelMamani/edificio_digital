@@ -1,0 +1,135 @@
+@* Edición de dependencia. *@
+@page "/admin/dependencias/{Id:guid}"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject DependenciaListRefreshNotifier RefreshNotifier
+@inject IDependenciaApiClient DependenciaApi
+@inject ISedeApiClient SedeApi
+
+<PageTitle>Editar dependencia · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando dependencia"></div>
+}
+else if (noEncontrado)
+{
+    <Alert Visible="true" Variant="warning">Dependencia no encontrada.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Dependencias">Volver</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Editar dependencia"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="@($"{model.Codigo} · {model.Nombre}")" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <DependenciaFormFields EditModel="model" EsEdicion="true" SedesActivas="sedesActivas" />
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">Guardar</button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Dependencias">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarDependenciaRequestDto model = new();
+    private DependenciaListItemDto? snapshotLista;
+    private IReadOnlyList<SedeListItemDto> sedesActivas = [];
+    private bool cargando = true;
+    private bool noEncontrado;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            sedesActivas = (await SedeApi.ListAsync(soloActivas: true)).ToList();
+
+            var detalle = await DependenciaApi.GetByIdAsync(Id);
+            if (detalle is null)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            model = new ActualizarDependenciaRequestDto
+            {
+                SedeId = detalle.SedeId,
+                Codigo = detalle.Codigo,
+                Nombre = detalle.Nombre,
+                Tipo = detalle.Tipo,
+                Activo = true
+            };
+
+            snapshotLista = DependenciaListItemMapper.FromDetail(Id, detalle);
+
+            if (sedesActivas.All(s => s.Id != model.SedeId))
+            {
+                var todas = await SedeApi.ListAsync(soloActivas: false);
+                var sedeActual = todas.FirstOrDefault(s => s.Id == model.SedeId);
+                if (sedeActual is not null)
+                    sedesActivas = sedesActivas.Concat([sedeActual]).ToList();
+            }
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar la dependencia.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private Task GuardarAsync()
+    {
+        var payload = new ActualizarDependenciaRequestDto
+        {
+            SedeId = model.SedeId,
+            Codigo = model.Codigo,
+            Nombre = model.Nombre,
+            Tipo = model.Tipo,
+            Activo = true
+        };
+
+        var optimista = DependenciaListItemMapper.FromUpdate(Id, payload);
+        if (snapshotLista is not null)
+            optimista.TieneAmbientes = snapshotLista.TieneAmbientes;
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Dependencias, replace: true);
+        _ = Alerts.ToastSuccessAsync("Dependencia actualizada.");
+        _ = PersistirEdicionAsync(payload);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarDependenciaRequestDto payload)
+    {
+        try
+        {
+            var result = await DependenciaApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
+                return;
+
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

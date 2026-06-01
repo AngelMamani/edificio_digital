@@ -114,7 +114,7 @@
                                                     @onclick="() => ListAdmin.ActivarOptimista(e)">
                                                 Activar
                                             </button>
-                                            @if (!e.TienePisos)
+                                            @if (!e.TieneAmbientes)
                                             {
                                                 <button type="button"
                                                         class="btn btn-outline-danger btn-sm"
@@ -125,8 +125,8 @@
                                             else
                                             {
                                                 <span class="small text-secondary"
-                                                      title="Tiene pisos registrados; elimínelos antes de borrar el edificio.">
-                                                    Con pisos
+                                                      title="Tiene ambientes en sus pisos; elimínelos antes de borrar el edificio.">
+                                                    Con ambientes
                                                 </span>
                                             }
                                         }

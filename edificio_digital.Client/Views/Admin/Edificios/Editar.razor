@@ -72,6 +72,7 @@ else
                 SedeId = detalle.SedeId,
                 Codigo = detalle.Codigo,
                 Nombre = detalle.Nombre,
+                TotalPisos = detalle.TotalPisos > 0 ? detalle.TotalPisos : 1,
                 Activo = detalle.Activo
             };
 
@@ -102,6 +103,7 @@ else
             SedeId = model.SedeId,
             Codigo = model.Codigo,
             Nombre = model.Nombre,
+            TotalPisos = model.TotalPisos,
             Activo = model.Activo
         };
 

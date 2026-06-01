@@ -12,6 +12,7 @@ public class PisoListRefreshNotifier
     public event Action<string>? RollbackByClave;
     public event Action<string, Guid>? ItemIdCommitted;
     public event Action<PisoListItemDto>? RollbackUpdate;
+    public event Action<Guid>? PisoReferenciasRevisar;
 
     public void SetCachedList(IReadOnlyList<PisoListItemDto> items) =>
         _cachedList = items.Select(PisoListItemMapper.Copiar).ToList();
@@ -45,4 +46,19 @@ public class PisoListRefreshNotifier
 
     public void RequestRollbackUpdate(PisoListItemDto anterior) =>
         RollbackUpdate?.Invoke(PisoListItemMapper.Copiar(anterior));
+
+    public void MarcarPisoConAmbientes(Guid pisoId)
+    {
+        if (_cachedList is not null)
+        {
+            var item = _cachedList.FirstOrDefault(x => x.Id == pisoId);
+            if (item is not null)
+                item.TieneAmbientes = true;
+        }
+
+        PisoReferenciasRevisar?.Invoke(pisoId);
+    }
+
+    public void SolicitarRevisarReferenciasPiso(Guid pisoId) =>
+        PisoReferenciasRevisar?.Invoke(pisoId);
 }

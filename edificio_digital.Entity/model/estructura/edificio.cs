@@ -23,6 +23,9 @@ public class Edificio
     [Column("activo")]
     public bool Activo { get; set; } = true;
 
+    [Column("total_pisos")]
+    public int TotalPisos { get; set; } = 1;
+
     public virtual Sede Sede { get; set; } = null!;
     public virtual ICollection<Piso> Pisos { get; set; } = [];
 }

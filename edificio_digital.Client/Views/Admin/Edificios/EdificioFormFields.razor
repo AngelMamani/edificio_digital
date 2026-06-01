@@ -53,6 +53,21 @@
             <ValidationMessage For="@(() => CreateModel!.Nombre)" class="small text-danger" />
         }
     </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Total de pisos</label>
+        @if (EsEdicion)
+        {
+            <InputNumber class="form-control" @bind-Value="EditModel!.TotalPisos" min="1" max="100" />
+            <ValidationMessage For="@(() => EditModel!.TotalPisos)" class="small text-danger" />
+        }
+        else
+        {
+            <InputNumber class="form-control" @bind-Value="CreateModel!.TotalPisos" min="1" max="100" />
+            <ValidationMessage For="@(() => CreateModel!.TotalPisos)" class="small text-danger" />
+        }
+        <div class="form-text">Se crearán automáticamente los pisos 1, 2, 3… hasta este total.</div>
+    </div>
 </div>
 
 @code {

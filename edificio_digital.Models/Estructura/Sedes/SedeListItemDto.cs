@@ -10,4 +10,5 @@ public class SedeListItemDto
 
     /// <summary>True si existe al menos un edificio (activo o inactivo) en esta sede.</summary>
     public bool TieneEdificios { get; set; }
+    
 }

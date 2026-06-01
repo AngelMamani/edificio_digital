@@ -40,12 +40,54 @@ public sealed class PisoListAdminService : IDisposable
         return e is null ? "—" : $"{e.Codigo} · {e.Nombre}";
     }
 
+    public int ContarPisosRegistrados(Guid edificioId) =>
+        _pisos?.Count(p => p.EdificioId == edificioId) ?? 0;
+
+    public async Task<bool> TryActualizarTotalPisosAsync(Guid edificioId, int totalPisos, CancellationToken cancellationToken = default)
+    {
+        if (totalPisos < 1 || totalPisos > 100)
+        {
+            await _alerts.ToastErrorAsync("El total de pisos debe estar entre 1 y 100.");
+            return false;
+        }
+
+        try
+        {
+            var result = await _api.SincronizarAsync(
+                new SincronizarPisosRequestDto { EdificioId = edificioId, TotalPisos = totalPisos },
+                cancellationToken);
+
+            if (!result.IsSuccess)
+            {
+                await _alerts.ToastErrorAsync(result.Message);
+                return false;
+            }
+
+            var edificio = _edificios.FirstOrDefault(e => e.Id == edificioId);
+            if (edificio is not null)
+            {
+                edificio.TotalPisos = totalPisos;
+                edificio.TienePisos = true;
+            }
+
+            await ReloadAsync();
+            await _alerts.ToastSuccessAsync($"Pisos del 1 al {totalPisos} listos (uso interno en ambientes).");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _alerts.ToastErrorAsync(ex.Message);
+            return false;
+        }
+    }
+
     public void Subscribe(Action onStateChanged)
     {
         _onStateChanged = onStateChanged;
         _notifier.RollbackByClave += OnRollbackOptimista;
         _notifier.ItemIdCommitted += OnItemIdCommitted;
         _notifier.RollbackUpdate += OnRollbackEdicion;
+        _notifier.PisoReferenciasRevisar += OnPisoReferenciasRevisar;
     }
 
     public async Task InitializeAsync()
@@ -312,10 +354,36 @@ public sealed class PisoListAdminService : IDisposable
         }
     }
 
+    private void OnPisoReferenciasRevisar(Guid pisoId) => _ = RevisarTieneAmbientesPisoAsync(pisoId);
+
+    private async Task RevisarTieneAmbientesPisoAsync(Guid pisoId)
+    {
+        if (_pisos is null) return;
+
+        var item = _pisos.FirstOrDefault(x => x.Id == pisoId);
+        if (item is null) return;
+
+        try
+        {
+            var fromApi = (await _api.ListAsync(EdificioFiltroId, soloActivos: false))
+                .FirstOrDefault(x => x.Id == pisoId);
+            if (fromApi is null) return;
+
+            item.TieneAmbientes = fromApi.TieneAmbientes;
+            SincronizarCache();
+            NotifyStateChanged();
+        }
+        catch
+        {
+            // Sin bloquear UI de ambientes.
+        }
+    }
+
     public void Dispose()
     {
         _notifier.RollbackByClave -= OnRollbackOptimista;
         _notifier.ItemIdCommitted -= OnItemIdCommitted;
         _notifier.RollbackUpdate -= OnRollbackEdicion;
+        _notifier.PisoReferenciasRevisar -= OnPisoReferenciasRevisar;
     }
 }

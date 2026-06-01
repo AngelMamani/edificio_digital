@@ -23,7 +23,11 @@ public static class ClientAppConstants
             public const string PisosNuevo = "/admin/pisos/nuevo";
             public static string PisosEditar(Guid id) => $"/admin/pisos/{id}";
             public const string Dependencias = "/admin/dependencias";
+            public const string DependenciasNuevo = "/admin/dependencias/nuevo";
+            public static string DependenciasEditar(Guid id) => $"/admin/dependencias/{id}";
             public const string Ambientes = "/admin/ambientes";
+            public const string AmbientesNuevo = "/admin/ambientes/nuevo";
+            public static string AmbientesEditar(Guid id) => $"/admin/ambientes/{id}";
             public const string Reservas = "/admin/reservas";
         }
 

@@ -61,6 +61,7 @@ public static class CatalogSeeder
             SedeId = sedeId,
             Codigo = EdificioCodigo,
             Nombre = "Edificio A",
+            TotalPisos = 3,
             Activo = true
         };
         db.Edificios.Add(e);

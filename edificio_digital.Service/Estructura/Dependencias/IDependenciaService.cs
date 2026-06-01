@@ -30,4 +30,8 @@ public interface IDependenciaService
         Guid id,
         bool activo,
         CancellationToken cancellationToken = default);
+
+    Task<DependenciaOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default);
 }

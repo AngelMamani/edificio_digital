@@ -1,5 +1,62 @@
 # Registro de cambios
 
+## 2026-06-01 — Eliminar edificio con pisos automáticos
+
+- Al eliminar edificio: borra pisos 1..N en cascada si **no** hay ambientes.
+- UI Edificios: botón Eliminar si no `TieneAmbientes` (ya no bloquea por tener pisos).
+- Confirmación menciona pisos automáticos que se eliminarán.
+
+## 2026-06-01 — Pisos: solo consulta (configuración en Edificios)
+
+- `Views/Admin/Pisos/Index`: lectura sola — edificio + rango «Pisos 1 – N»; sin botones ni formularios.
+- Total y sincronización solo en **Edificios** (`TotalPisos` + `EnsurePisos` al guardar).
+- `Crear` / `Editar` piso redirigen al listado.
+
+## 2026-06-01 — Ambientes: selector de piso por edificio (fix)
+
+- `AmbienteFormFields`: al elegir edificio, carga pisos por API; si faltan, `Sincronizar` según `Edificio.TotalPisos`.
+- Ya no fuerza el primer piso; el usuario elige **Piso 1, 2, 3…** explícitamente.
+- Quitado bloqueo en Crear cuando no hay pisos globales.
+
+## 2026-05-27 18:30 -05:00 — Pisos automáticos por total del edificio
+
+- `Edificio.TotalPisos` (1–100): migración `AddEdificioTotalPisos`.
+- Al crear/editar edificio o **Generar pisos** (`POST …/pisos/sincronizar`): se crean pisos **1, 2, 3… N** en BD.
+- Formulario edificio y pantalla **Pisos → Generar pisos** con campo «Total de pisos».
+- En **Ambientes**, al elegir edificio, el desplegable Piso muestra esos números (Piso 1 … Piso N).
+
+## 2026-05-27 18:00 -05:00 — Ambientes: formulario edificio → piso
+
+- `AmbienteFormFields`: selector **Edificio** y luego **Piso** (solo pisos del edificio elegido; etiqueta «Piso N»).
+- Dependencias filtradas por sede del edificio.
+- `AmbienteSelectOptionsBuilder`: `EdificiosActivos`, `PisosDeEdificio`, `DependenciasDeSede`.
+- `Crear.razor` / `Editar.razor` alineados con catálogos y `EdificioInicialId` en edición.
+
+## 2026-05-27 17:15 -05:00 — Ambientes: ubicación (edificio + piso) visible
+
+- `AmbienteListItemDto` / detalle: `PisoNumero`, `EdificioEtiqueta` desde API.
+- Tabla: columnas **Edificio** y **Piso** (número).
+- Formulario: texto «Ubicación» al elegir piso; badge en edición.
+
+## 2026-05-27 17:00 -05:00 — Módulo Ambientes (vertical slice completo)
+
+- API: `AmbientesController` (GET list/detail, POST, PUT, DELETE `/permanente`).
+- Domain/Service/Entity: `TieneReservas`, `AmbienteConReferenciasException`, `DeletePermanentlyAsync`.
+- Client: `IAmbienteApiClient`, `AmbienteListAdminService`, `AmbienteListRefreshNotifier`, mapper, `AmbienteTipoLabels`.
+- UI: `Views/Admin/Ambientes` — filtro por piso, formulario piso+dependencia+código+nombre+tipo+aforo+publicable.
+- **Eliminar directo**; bloqueo si `TieneReservas`.
+- Al crear: `MarcarPisoConAmbientes` + `MarcarDependenciaConAmbientes`.
+- `PisoListRefreshNotifier` / `DependenciaListRefreshNotifier`: revisión de flags al eliminar ambiente.
+
+## 2026-05-27 16:30 -05:00 — Módulo Dependencias (vertical slice completo)
+
+- API: `DependenciasController` (GET list/detail, POST, PUT, DELETE `/permanente`).
+- Domain/Service/Entity: `TieneAmbientes`, `DependenciaConReferenciasException`, `DeletePermanentlyAsync`.
+- Client: `IDependenciaApiClient`, `DependenciaListAdminService`, `DependenciaListRefreshNotifier`, mapper, `DependenciaTipoLabels`.
+- UI: `Views/Admin/Dependencias` (`Index`, `Crear`, `Editar`, `DependenciaFormFields`) — filtro por sede, **Eliminar directo** (patrón Pisos).
+- Rutas: `DependenciasNuevo`, `DependenciasEditar(id)`; DI en `Program.cs`.
+- Regla: no eliminar dependencia con ambientes registrados.
+
 ## 2026-05-27 16:00 -05:00 — Pisos: UI directa (sin nombre ni desactivar)
 
 - Formulario y tabla solo **edificio + número** (sin campo nombre).

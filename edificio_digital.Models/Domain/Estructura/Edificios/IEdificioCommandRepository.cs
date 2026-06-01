@@ -8,5 +8,7 @@ public interface IEdificioCommandRepository
 
     Task SetActivoAsync(Guid edificioId, bool activo, CancellationToken cancellationToken = default);
 
+    Task SetTotalPisosAsync(Guid edificioId, int totalPisos, CancellationToken cancellationToken = default);
+
     Task DeleteAsync(Guid edificioId, CancellationToken cancellationToken = default);
 }

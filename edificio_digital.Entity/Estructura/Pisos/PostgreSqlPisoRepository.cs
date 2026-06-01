@@ -100,6 +100,16 @@ public class PostgreSqlPisoRepository(AppDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAllByEdificioAsync(Guid edificioId, CancellationToken cancellationToken = default)
+    {
+        var pisos = await dbContext.Pisos.Where(x => x.EdificioId == edificioId).ToListAsync(cancellationToken);
+        if (pisos.Count == 0)
+            return;
+
+        dbContext.Pisos.RemoveRange(pisos);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteAsync(Guid pisoId, CancellationToken cancellationToken = default)
     {
         var entity = await dbContext.Pisos.FirstOrDefaultAsync(x => x.Id == pisoId, cancellationToken)

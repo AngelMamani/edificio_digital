@@ -924,3 +924,9 @@
     display: block;
   }
 }
+
+.ed-pisos-rango {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ed-admin-ink);
+}
