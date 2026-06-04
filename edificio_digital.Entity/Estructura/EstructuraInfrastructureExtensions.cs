@@ -3,11 +3,16 @@ using edificio_digital.Entity.Estructura.Dependencias;
 using edificio_digital.Entity.Estructura.Edificios;
 using edificio_digital.Entity.Estructura.Pisos;
 using edificio_digital.Entity.Estructura.Sedes;
+using edificio_digital.Entity.Estructura.TiposEquipo;
+using edificio_digital.Entity.Estructura.TiposAmbiente;
 using edificio_digital.Models.Domain.Estructura.Ambientes;
 using edificio_digital.Models.Domain.Estructura.Dependencias;
 using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Pisos;
+using edificio_digital.Models.Domain.Estructura.AmbienteEquipamiento;
 using edificio_digital.Models.Domain.Estructura.Sedes;
+using edificio_digital.Models.Domain.Estructura.TiposEquipo;
+using edificio_digital.Models.Domain.Estructura.TiposAmbiente;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace edificio_digital.Entity.Estructura;
@@ -43,6 +48,19 @@ public static class EstructuraInfrastructureExtensions
         services.AddScoped<IAmbienteRepository>(sp => sp.GetRequiredService<PostgreSqlAmbienteRepository>());
         services.AddScoped<IAmbienteQueryRepository>(sp => sp.GetRequiredService<PostgreSqlAmbienteRepository>());
         services.AddScoped<IAmbienteCommandRepository>(sp => sp.GetRequiredService<PostgreSqlAmbienteRepository>());
+
+        services.AddScoped<PostgreSqlTipoAmbienteRepository>();
+        services.AddScoped<ITipoAmbienteRepository>(sp => sp.GetRequiredService<PostgreSqlTipoAmbienteRepository>());
+        services.AddScoped<ITipoAmbienteQueryRepository>(sp => sp.GetRequiredService<PostgreSqlTipoAmbienteRepository>());
+        services.AddScoped<ITipoAmbienteCommandRepository>(sp => sp.GetRequiredService<PostgreSqlTipoAmbienteRepository>());
+
+        services.AddScoped<PostgreSqlTipoEquipoRepository>();
+        services.AddScoped<ITipoEquipoRepository>(sp => sp.GetRequiredService<PostgreSqlTipoEquipoRepository>());
+        services.AddScoped<ITipoEquipoQueryRepository>(sp => sp.GetRequiredService<PostgreSqlTipoEquipoRepository>());
+        services.AddScoped<ITipoEquipoCommandRepository>(sp => sp.GetRequiredService<PostgreSqlTipoEquipoRepository>());
+
+        services.AddScoped<PostgreSqlAmbienteEquipamientoRepository>();
+        services.AddScoped<IAmbienteEquipamientoRepository>(sp => sp.GetRequiredService<PostgreSqlAmbienteEquipamientoRepository>());
 
         return services;
     }

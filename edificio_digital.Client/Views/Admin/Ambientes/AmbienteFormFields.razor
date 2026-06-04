@@ -1,4 +1,5 @@
 @* Ubicación: edificio → piso (1..N); luego dependencia y datos del ambiente. *@
+@using edificio_digital.Models.Estructura.TiposAmbiente
 @inject IPisoApiClient PisoApi
 @inject IEdificioApiClient EdificioApi
 @inject UiAlertService Alerts
@@ -117,23 +118,30 @@
 
     <div class="col-md-4">
         <label class="form-label">Tipo</label>
-        @if (EsEdicion)
+        @if (TiposActivos.Count == 0)
+        {
+            <div class="form-text text-warning mb-1">No hay tipos activos en el catálogo.</div>
+            <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.TiposAmbienteNuevo">
+                Crear tipo
+            </NavLink>
+        }
+        else if (EsEdicion)
         {
             <InputSelect class="form-select" @bind-Value="EditModel!.Tipo">
-                <option value="@AmbienteTipos.Aula">Aula</option>
-                <option value="@AmbienteTipos.Laboratorio">Laboratorio</option>
-                <option value="@AmbienteTipos.Oficina">Oficina</option>
-                <option value="@AmbienteTipos.Salon">Salón</option>
+                @foreach (var t in TiposActivos.OrderBy(x => x.Nombre))
+                {
+                    <option value="@t.Codigo">@t.Nombre</option>
+                }
             </InputSelect>
             <ValidationMessage For="@(() => EditModel!.Tipo)" class="small text-danger" />
         }
         else
         {
             <InputSelect class="form-select" @bind-Value="CreateModel!.Tipo">
-                <option value="@AmbienteTipos.Aula">Aula</option>
-                <option value="@AmbienteTipos.Laboratorio">Laboratorio</option>
-                <option value="@AmbienteTipos.Oficina">Oficina</option>
-                <option value="@AmbienteTipos.Salon">Salón</option>
+                @foreach (var t in TiposActivos.OrderBy(x => x.Nombre))
+                {
+                    <option value="@t.Codigo">@t.Nombre</option>
+                }
             </InputSelect>
             <ValidationMessage For="@(() => CreateModel!.Tipo)" class="small text-danger" />
         }
@@ -176,6 +184,7 @@
     [Parameter] public IReadOnlyList<EdificioListItemDto> EdificiosCatalogo { get; set; } = [];
     [Parameter] public IReadOnlyList<PisoListItemDto> PisosCatalogo { get; set; } = [];
     [Parameter] public IReadOnlyList<DependenciaListItemDto> DependenciasCatalogo { get; set; } = [];
+    [Parameter] public IReadOnlyList<TipoAmbienteListItemDto> TiposActivos { get; set; } = [];
     [Parameter] public Guid EdificioInicialId { get; set; }
     [Parameter] public CrearAmbienteRequestDto? CreateModel { get; set; }
     [Parameter] public ActualizarAmbienteRequestDto? EditModel { get; set; }

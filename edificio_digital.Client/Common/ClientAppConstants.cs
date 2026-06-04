@@ -25,6 +25,12 @@ public static class ClientAppConstants
             public const string Dependencias = "/admin/dependencias";
             public const string DependenciasNuevo = "/admin/dependencias/nuevo";
             public static string DependenciasEditar(Guid id) => $"/admin/dependencias/{id}";
+            public const string TiposAmbiente = "/admin/tipos-ambiente";
+            public const string TiposAmbienteNuevo = "/admin/tipos-ambiente/nuevo";
+            public static string TiposAmbienteEditar(Guid id) => $"/admin/tipos-ambiente/{id}";
+            public const string TiposEquipo = "/admin/tipos-equipo";
+            public const string TiposEquipoNuevo = "/admin/tipos-equipo/nuevo";
+            public static string TiposEquipoEditar(Guid id) => $"/admin/tipos-equipo/{id}";
             public const string Ambientes = "/admin/ambientes";
             public const string AmbientesNuevo = "/admin/ambientes/nuevo";
             public static string AmbientesEditar(Guid id) => $"/admin/ambientes/{id}";
@@ -55,6 +61,8 @@ public static class ClientAppConstants
         public const string AdminEdificios = Admin.Edificios;
         public const string AdminPisos = Admin.Pisos;
         public const string AdminDependencias = Admin.Dependencias;
+        public const string AdminTiposAmbiente = Admin.TiposAmbiente;
+        public const string AdminTiposEquipo = Admin.TiposEquipo;
         public const string AdminAmbientes = Admin.Ambientes;
         public const string AdminReservas = Admin.Reservas;
         public const string AdminAuditoria = Admin.Auditoria;

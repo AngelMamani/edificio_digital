@@ -64,9 +64,6 @@ public class Ambiente
         if (Tipo.Length > 50)
             return "El tipo no puede superar 50 caracteres.";
 
-        if (!AmbienteTipos.EsValido(Tipo))
-            return $"El tipo '{Tipo}' no es válido.";
-
         if (AforoMaximo <= 0)
             return "El aforo máximo debe ser mayor que cero.";
 

@@ -8,7 +8,7 @@
             <InputSelect class="form-select" @bind-Value="EditModel!.SedeId">
                 @foreach (var s in SedesActivas)
                 {
-                    <option value="@s.Id">@s.Nombre (@s.Codigo)</option>
+                    <option value="@s.Id">@EstructuraDisplayLabels.Sede(s.Codigo, s.Nombre)</option>
                 }
             </InputSelect>
             <ValidationMessage For="@(() => EditModel!.SedeId)" class="small text-danger" />
@@ -19,7 +19,7 @@
                 <option value="@Guid.Empty">— Seleccione sede —</option>
                 @foreach (var s in SedesActivas)
                 {
-                    <option value="@s.Id">@s.Nombre (@s.Codigo)</option>
+                    <option value="@s.Id">@EstructuraDisplayLabels.Sede(s.Codigo, s.Nombre)</option>
                 }
             </InputSelect>
             <ValidationMessage For="@(() => CreateModel!.SedeId)" class="small text-danger" />

@@ -14,4 +14,5 @@ public class AmbienteDetailDto
     public string Estado { get; set; } = string.Empty;
     public bool Publicable { get; set; }
     public string? Observacion { get; set; }
+    public List<AmbienteEquipamientoItemDto> Equipamiento { get; set; } = [];
 }

@@ -1,0 +1,126 @@
+@* Edición de tipo de equipo. *@
+@page "/admin/tipos-equipo/{Id:guid}"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject TipoEquipoListRefreshNotifier RefreshNotifier
+@inject ITipoEquipoApiClient TipoEquipoApi
+
+<PageTitle>Editar tipo de equipo · Admin</PageTitle>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando tipo"></div>
+}
+else if (noEncontrado)
+{
+    <Alert Visible="true" Variant="warning">Tipo de equipo no encontrado.</Alert>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.TiposEquipo">Volver</NavLink>
+}
+else
+{
+    <AdminModuleHero Title="Editar tipo de equipo"
+                     Eyebrow="ESTRUCTURA"
+                     Badge="@EstructuraDisplayLabels.TipoCatalogo(model.Codigo, model.Nombre)" />
+
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+                <DataAnnotationsValidator />
+                <TipoEquipoFormFields EditModel="model"
+                                      EsEdicion="true"
+                                      BloquearCodigo="bloquearCodigo" />
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">Guardar</button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.TiposEquipo">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private ActualizarTipoEquipoRequestDto model = new();
+    private TipoEquipoListItemDto? snapshotLista;
+    private bool cargando = true;
+    private bool noEncontrado;
+    private bool bloquearCodigo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var lista = await TipoEquipoApi.ListAsync();
+            snapshotLista = lista.FirstOrDefault(x => x.Id == Id);
+
+            var detalle = await TipoEquipoApi.GetByIdAsync(Id);
+            if (detalle is null)
+            {
+                noEncontrado = true;
+                return;
+            }
+
+            bloquearCodigo = snapshotLista?.TieneAmbientes ?? false;
+
+            model = new ActualizarTipoEquipoRequestDto
+            {
+                Codigo = detalle.Codigo,
+                Nombre = detalle.Nombre
+            };
+
+            snapshotLista ??= TipoEquipoListItemMapper.FromDetail(Id, detalle, bloquearCodigo);
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar el tipo de equipo.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private Task GuardarAsync()
+    {
+        var payload = new ActualizarTipoEquipoRequestDto
+        {
+            Codigo = model.Codigo,
+            Nombre = model.Nombre
+        };
+
+        var optimista = TipoEquipoListItemMapper.FromUpdate(
+            Id,
+            payload,
+            snapshotLista?.TieneAmbientes ?? bloquearCodigo);
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.TiposEquipo, replace: true);
+        _ = Alerts.ToastSuccessAsync("Tipo de equipo actualizado.");
+        _ = PersistirEdicionAsync(payload);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarTipoEquipoRequestDto payload)
+    {
+        try
+        {
+            var result = await TipoEquipoApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
+                return;
+
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

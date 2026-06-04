@@ -63,8 +63,7 @@
                     <thead>
                         <tr>
                             <th>Sede</th>
-                            <th>Código</th>
-                            <th>Nombre</th>
+                            <th>Dependencia</th>
                             <th>Tipo</th>
                             <th class="text-end">Acciones</th>
                         </tr>
@@ -74,8 +73,7 @@
                         {
                             <tr>
                                 <td>@ListAdmin.ResolverNombreSede(d.SedeId)</td>
-                                <td class="ed-mono fw-medium">@d.Codigo</td>
-                                <td>@d.Nombre</td>
+                                <td class="fw-medium">@EstructuraDisplayLabels.Dependencia(d.Codigo, d.Nombre)</td>
                                 <td>@DependenciaTipoLabels.Mostrar(d.Tipo)</td>
                                 <td class="text-end">
                                     <div class="ed-admin-table-actions">

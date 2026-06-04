@@ -1,0 +1,92 @@
+@* Catálogo de tipos de equipo (proyector, silla, etc.). *@
+@page "/admin/tipos-equipo"
+@implements IDisposable
+@inject TipoEquipoListAdminService ListAdmin
+
+<PageTitle>Tipos de equipo · Admin</PageTitle>
+
+<div class="ed-admin-tipos-equipo-page">
+    <AdminModuleHero Title="Tipos de equipo" Eyebrow="ESTRUCTURA">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.TiposEquipoNuevo">
+                + Nuevo tipo
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Tipos?.Count ?? 0)</strong>
+            </span>
+        </div>
+    </div>
+
+    @if (ListAdmin.Tipos is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando tipos"></div>
+    }
+    else if (ListAdmin.Tipos.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin tipos registrados</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.TiposEquipoNuevo">
+                Crear tipo
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Tipo</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in ListAdmin.Tipos.OrderBy(x => x.Nombre))
+                        {
+                            <tr>
+                                <td class="fw-medium">@EstructuraDisplayLabels.TipoCatalogo(t.Codigo, t.Nombre)</td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.TiposEquipoEditar(t.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (!t.TieneAmbientes)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryEliminarAsync(t)">
+                                                Eliminar
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-secondary" title="Hay ambientes con este tipo.">
+                                                En uso
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

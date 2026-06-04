@@ -12,6 +12,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Edificio> Edificios => Set<Edificio>();
     public DbSet<Piso> Pisos => Set<Piso>();
     public DbSet<Dependencia> Dependencias => Set<Dependencia>();
+    public DbSet<TipoAmbiente> TiposAmbiente => Set<TipoAmbiente>();
+    public DbSet<TipoEquipo> TiposEquipo => Set<TipoEquipo>();
+    public DbSet<AmbienteEquipamiento> AmbienteEquipamiento => Set<AmbienteEquipamiento>();
     public DbSet<Ambiente> Ambientes => Set<Ambiente>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
     public DbSet<HistorialTipoAmbiente> HistorialTiposAmbiente => Set<HistorialTipoAmbiente>();
@@ -101,6 +104,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
             entity.HasIndex(x => new { x.SedeId, x.Codigo }).IsUnique();
             entity.HasOne(x => x.Sede).WithMany(x => x.Dependencias).HasForeignKey(x => x.SedeId);
+        });
+
+        modelBuilder.Entity<TipoAmbiente>(entity =>
+        {
+            entity.ToTable("tipos_ambiente", "estructura");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.Codigo).HasColumnName("codigo").IsRequired();
+            entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
+            entity.HasIndex(x => x.Codigo).IsUnique();
+            entity.HasIndex(x => x.Nombre).IsUnique();
+        });
+
+        modelBuilder.Entity<TipoEquipo>(entity =>
+        {
+            entity.ToTable("tipos_equipo", "estructura");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.Codigo).HasColumnName("codigo").IsRequired();
+            entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
+            entity.HasIndex(x => x.Codigo).IsUnique();
+            entity.HasIndex(x => x.Nombre).IsUnique();
+        });
+
+        modelBuilder.Entity<AmbienteEquipamiento>(entity =>
+        {
+            entity.ToTable("ambiente_equipamiento", "estructura");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.AmbienteId).HasColumnName("ambiente_id");
+            entity.Property(x => x.TipoEquipoId).HasColumnName("tipo_equipo_id");
+            entity.Property(x => x.Cantidad).HasColumnName("cantidad").IsRequired();
+            entity.HasIndex(x => new { x.AmbienteId, x.TipoEquipoId }).IsUnique();
+            entity.HasOne(x => x.Ambiente).WithMany(x => x.InventarioEquipamiento).HasForeignKey(x => x.AmbienteId);
+            entity.HasOne(x => x.TipoEquipo).WithMany().HasForeignKey(x => x.TipoEquipoId);
         });
 
         modelBuilder.Entity<Ambiente>(entity =>

@@ -1,15 +1,15 @@
-using edificio_digital.Models.Domain.Estructura.Ambientes;
-
 namespace edificio_digital.Client.Services.Estructura.Ambientes;
 
 public static class AmbienteTipoLabels
 {
-    public static string Mostrar(string tipo) => tipo switch
+    public static string Mostrar(string tipo, IReadOnlyDictionary<string, string>? nombresPorCodigo = null)
     {
-        AmbienteTipos.Aula => "Aula",
-        AmbienteTipos.Laboratorio => "Laboratorio",
-        AmbienteTipos.Oficina => "Oficina",
-        AmbienteTipos.Salon => "Salón",
-        _ => tipo
-    };
+        var codigo = tipo.Trim().ToUpperInvariant();
+        if (nombresPorCodigo is not null &&
+            nombresPorCodigo.TryGetValue(codigo, out var nombre) &&
+            !string.IsNullOrWhiteSpace(nombre))
+            return nombre;
+
+        return codigo;
+    }
 }

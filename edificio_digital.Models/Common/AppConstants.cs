@@ -126,6 +126,22 @@ public static class AppConstants
                 public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
             }
 
+            public static class TiposAmbiente
+            {
+                public const string Group = ApiBase + "/admin/estructura/tipos-ambiente";
+                public const string List = Group;
+                public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
+            }
+
+            public static class TiposEquipo
+            {
+                public const string Group = ApiBase + "/admin/estructura/tipos-equipo";
+                public const string List = Group;
+                public const string ById = Group + "/{id:guid}";
+                public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
+            }
+
             public static class Ambientes
             {
                 public const string Group = ApiBase + "/admin/estructura/ambientes";

@@ -70,10 +70,7 @@
                             @foreach (var e in EdificiosFiltrados)
                             {
                                 <tr>
-                                    <td>
-                                        <span class="ed-mono fw-medium">@e.Codigo</span>
-                                        <span class="text-secondary"> · @e.Nombre</span>
-                                    </td>
+                                    <td class="fw-medium">@e.Nombre</td>
                                     <td>
                                         @if (e.TotalPisos > 0)
                                         {
@@ -103,8 +100,8 @@
 
     private List<EdificioListItemDto> EdificiosFiltrados =>
         !SedeFiltroId.HasValue || SedeFiltroId == Guid.Empty
-            ? edificiosActivos.OrderBy(e => e.Codigo).ToList()
-            : edificiosActivos.Where(e => e.SedeId == SedeFiltroId).OrderBy(e => e.Codigo).ToList();
+            ? edificiosActivos.OrderBy(e => e.Nombre).ToList()
+            : edificiosActivos.Where(e => e.SedeId == SedeFiltroId).OrderBy(e => e.Nombre).ToList();
 
     protected override async Task OnInitializedAsync()
     {

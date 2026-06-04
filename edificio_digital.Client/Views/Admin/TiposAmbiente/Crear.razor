@@ -1,0 +1,68 @@
+@* Alta de tipo de ambiente en el catálogo. *@
+@page "/admin/tipos-ambiente/nuevo"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject TipoAmbienteListRefreshNotifier RefreshNotifier
+@inject ITipoAmbienteApiClient TipoAmbienteApi
+
+<PageTitle>Nuevo tipo de ambiente · Admin</PageTitle>
+
+<AdminModuleHero Title="Nuevo tipo de ambiente" Eyebrow="ESTRUCTURA" />
+
+<div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+    <div class="card-body p-4 p-md-5">
+        <EditForm Model="model" OnValidSubmit="GuardarAsync">
+            <DataAnnotationsValidator />
+            <TipoAmbienteFormFields CreateModel="model" EsEdicion="false" />
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                <button type="submit" class="btn btn-ed-accent text-white px-4">Crear</button>
+                <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.TiposAmbiente">Cancelar</NavLink>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+@code {
+    private CrearTipoAmbienteRequestDto model = new();
+
+    private async Task GuardarAsync()
+    {
+        var payload = new CrearTipoAmbienteRequestDto
+        {
+            Codigo = model.Codigo,
+            Nombre = model.Nombre
+        };
+
+        var codigo = payload.Codigo.Trim().ToUpperInvariant();
+        var optimista = TipoAmbienteListItemMapper.FromCreateRequest(payload);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.TiposAmbiente, replace: true);
+        _ = Alerts.ToastSuccessAsync("Tipo de ambiente creado.");
+        _ = PersistirCreacionAsync(payload, codigo);
+    }
+
+    private async Task PersistirCreacionAsync(CrearTipoAmbienteRequestDto payload, string codigo)
+    {
+        try
+        {
+            var result = await TipoAmbienteApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.TipoAmbienteId is Guid id)
+                    RefreshNotifier.CommitCreatedId(codigo, id);
+
+                return;
+            }
+
+            RefreshNotifier.RequestRollback(codigo);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(codigo);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

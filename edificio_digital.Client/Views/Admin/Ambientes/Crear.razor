@@ -9,6 +9,8 @@
 @inject IPisoApiClient PisoApi
 @inject IEdificioApiClient EdificioApi
 @inject IDependenciaApiClient DependenciaApi
+@inject ITipoAmbienteApiClient TipoAmbienteApi
+@inject ITipoEquipoApiClient TipoEquipoApi
 
 <PageTitle>Nuevo ambiente · Admin</PageTitle>
 
@@ -40,7 +42,10 @@ else
                                     EsEdicion="false"
                                     EdificiosCatalogo="edificiosCatalogo"
                                     PisosCatalogo="pisosCatalogo"
-                                    DependenciasCatalogo="dependenciasCatalogo" />
+                                    DependenciasCatalogo="dependenciasCatalogo"
+                                    TiposActivos="tiposActivos" />
+                <AmbienteEquipamientoFields Equipamiento="model.Equipamiento"
+                                           TiposCatalogo="tiposEquipo" />
 
                 <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
                     <button type="submit" class="btn btn-ed-accent text-white px-4">Crear</button>
@@ -56,6 +61,8 @@ else
     private IReadOnlyList<PisoListItemDto> pisosCatalogo = [];
     private IReadOnlyList<EdificioListItemDto> edificiosCatalogo = [];
     private IReadOnlyList<DependenciaListItemDto> dependenciasCatalogo = [];
+    private IReadOnlyList<TipoAmbienteListItemDto> tiposActivos = [];
+    private IReadOnlyList<TipoEquipoListItemDto> tiposEquipo = [];
     private bool cargando = true;
 
     protected override async Task OnInitializedAsync()
@@ -65,6 +72,10 @@ else
             edificiosCatalogo = (await EdificioApi.ListAsync(sedeId: null, soloActivos: false)).ToList();
             pisosCatalogo = (await PisoApi.ListAsync(edificioId: null, soloActivos: true)).ToList();
             dependenciasCatalogo = (await DependenciaApi.ListAsync(sedeId: null, soloActivas: true)).ToList();
+            tiposActivos = (await TipoAmbienteApi.ListAsync()).ToList();
+            tiposEquipo = (await TipoEquipoApi.ListAsync()).ToList();
+            if (tiposActivos.Count > 0)
+                model.Tipo = tiposActivos[0].Codigo;
         }
         catch
         {
@@ -99,7 +110,15 @@ else
             Tipo = model.Tipo,
             AforoMaximo = model.AforoMaximo,
             Estado = AmbienteEstados.Activo,
-            Publicable = model.Publicable
+            Publicable = model.Publicable,
+            Equipamiento = model.Equipamiento
+                .Where(x => x.Cantidad >= 1)
+                .Select(x => new AmbienteEquipamientoLineaRequestDto
+                {
+                    TipoEquipoId = x.TipoEquipoId,
+                    Cantidad = x.Cantidad
+                })
+                .ToList()
         };
 
         var codigo = payload.Codigo.Trim().ToUpperInvariant();

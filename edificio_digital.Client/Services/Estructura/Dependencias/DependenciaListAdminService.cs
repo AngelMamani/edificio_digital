@@ -1,3 +1,4 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Client.Services.Estructura.Sedes;
 using edificio_digital.Client.Ui;
 using edificio_digital.Models.Estructura.Dependencias;
@@ -31,8 +32,11 @@ public sealed class DependenciaListAdminService : IDisposable
     public IReadOnlyList<SedeListItemDto> Sedes => _sedes;
     public Guid? SedeFiltroId { get; set; }
 
-    public string ResolverNombreSede(Guid sedeId) =>
-        _sedes.FirstOrDefault(s => s.Id == sedeId)?.Nombre ?? "—";
+    public string ResolverNombreSede(Guid sedeId)
+    {
+        var s = _sedes.FirstOrDefault(x => x.Id == sedeId);
+        return s is null ? "—" : EstructuraDisplayLabels.Sede(s.Codigo, s.Nombre);
+    }
 
     public void Subscribe(Action onStateChanged)
     {
@@ -119,7 +123,8 @@ public sealed class DependenciaListAdminService : IDisposable
             return false;
         }
 
-        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync($"«{dependencia.Codigo} · {dependencia.Nombre}»");
+        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync(
+            $"«{EstructuraDisplayLabels.Dependencia(dependencia.Codigo, dependencia.Nombre)}»");
         if (!confirmar || _dependencias is null) return false;
 
         var indice = _dependencias.FindIndex(x => x.Id == dependencia.Id);

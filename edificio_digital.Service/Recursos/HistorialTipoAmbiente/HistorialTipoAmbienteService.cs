@@ -1,4 +1,5 @@
 using edificio_digital.Models.Domain.Estructura.Ambientes;
+using edificio_digital.Models.Domain.Estructura.TiposAmbiente;
 using edificio_digital.Models.Domain.Recursos.HistorialTipoAmbiente;
 using HistorialTipoAmbienteRegistro = edificio_digital.Models.Domain.Recursos.HistorialTipoAmbiente.HistorialTipoAmbiente;
 using edificio_digital.Models.Recursos.HistorialTipoAmbiente;
@@ -11,7 +12,8 @@ public class HistorialTipoAmbienteService(
     IHistorialTipoAmbienteQueryRepository historialQueryRepository,
     IHistorialTipoAmbienteCommandRepository historialCommandRepository,
     IAmbienteQueryRepository ambienteQueryRepository,
-    IAmbienteCommandRepository ambienteCommandRepository) : IHistorialTipoAmbienteService
+    IAmbienteCommandRepository ambienteCommandRepository,
+    ITipoAmbienteQueryRepository tipoAmbienteQueryRepository) : IHistorialTipoAmbienteService
 {
     public async Task<IReadOnlyList<HistorialTipoAmbienteListItemDto>> ListAsync(
         Guid? ambienteId = null,
@@ -56,6 +58,9 @@ public class HistorialTipoAmbienteService(
         var validationError = registro.ValidarRegistro();
         if (validationError is not null)
             return Fail(validationError);
+
+        if (!await tipoAmbienteQueryRepository.ExistsByCodigoAsync(tipoNuevo, cancellationToken: cancellationToken))
+            return Fail($"El tipo '{tipoNuevo}' no existe en el catálogo.");
 
         await historialCommandRepository.AddAsync(registro, cancellationToken);
 

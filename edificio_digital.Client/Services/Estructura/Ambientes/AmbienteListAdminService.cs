@@ -1,17 +1,23 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Client.Services.Estructura.Dependencias;
 using edificio_digital.Client.Services.Estructura.Edificios;
 using edificio_digital.Client.Services.Estructura.Pisos;
+using edificio_digital.Client.Services.Estructura.Sedes;
+using edificio_digital.Models.Estructura.Sedes;
 using edificio_digital.Client.Ui;
 using edificio_digital.Models.Estructura.Ambientes;
 using edificio_digital.Models.Estructura.Dependencias;
 using edificio_digital.Models.Estructura.Edificios;
 using edificio_digital.Models.Estructura.Pisos;
+using edificio_digital.Models.Estructura.TiposAmbiente;
+using edificio_digital.Client.Services.Estructura.TiposAmbiente;
 
 namespace edificio_digital.Client.Services.Estructura.Ambientes;
 
 public sealed class AmbienteListAdminService : IDisposable
 {
     private readonly IAmbienteApiClient _api;
+    private readonly ISedeApiClient _sedeApi;
     private readonly IPisoApiClient _pisoApi;
     private readonly IEdificioApiClient _edificioApi;
     private readonly IDependenciaApiClient _dependenciaApi;
@@ -19,26 +25,33 @@ public sealed class AmbienteListAdminService : IDisposable
     private readonly UiAlertService _alerts;
     private readonly PisoListRefreshNotifier _pisoNotifier;
     private readonly DependenciaListRefreshNotifier _dependenciaNotifier;
+    private readonly ITipoAmbienteApiClient _tipoAmbienteApi;
     private List<AmbienteListItemDto>? _ambientes;
+    private IReadOnlyList<SedeListItemDto> _sedes = [];
     private IReadOnlyList<PisoListItemDto> _pisos = [];
     private IReadOnlyList<EdificioListItemDto> _edificios = [];
     private IReadOnlyList<DependenciaListItemDto> _dependencias = [];
+    private Dictionary<string, string> _nombresTipoPorCodigo = new(StringComparer.OrdinalIgnoreCase);
     private Action? _onStateChanged;
 
     public AmbienteListAdminService(
         IAmbienteApiClient api,
+        ISedeApiClient sedeApi,
         IPisoApiClient pisoApi,
         IEdificioApiClient edificioApi,
         IDependenciaApiClient dependenciaApi,
+        ITipoAmbienteApiClient tipoAmbienteApi,
         AmbienteListRefreshNotifier notifier,
         UiAlertService alerts,
         PisoListRefreshNotifier pisoNotifier,
         DependenciaListRefreshNotifier dependenciaNotifier)
     {
         _api = api;
+        _sedeApi = sedeApi;
         _pisoApi = pisoApi;
         _edificioApi = edificioApi;
         _dependenciaApi = dependenciaApi;
+        _tipoAmbienteApi = tipoAmbienteApi;
         _notifier = notifier;
         _alerts = alerts;
         _pisoNotifier = pisoNotifier;
@@ -46,11 +59,74 @@ public sealed class AmbienteListAdminService : IDisposable
     }
 
     public IReadOnlyList<AmbienteListItemDto>? Ambientes => _ambientes;
-    public IReadOnlyList<PisoListItemDto> Pisos => _pisos;
+
+    public Guid? SedeFiltroId { get; set; }
+    public Guid? EdificioFiltroId { get; set; }
     public Guid? PisoFiltroId { get; set; }
 
+    public bool PisoFiltroHabilitado =>
+        EdificioFiltroId.HasValue && EdificioFiltroId.Value != Guid.Empty;
+
+    public bool HayPisosConfigurados => _pisos.Count > 0;
+
+    public IReadOnlyList<SedeListItemDto> SedesActivas =>
+        _sedes.Where(s => s.Activo).OrderBy(s => s.Nombre).ToList();
+
+    public IReadOnlyList<EdificioListItemDto> EdificiosParaFiltro
+    {
+        get
+        {
+            var query = _edificios.Where(e => e.Activo);
+            if (SedeFiltroId.HasValue && SedeFiltroId.Value != Guid.Empty)
+                query = query.Where(e => e.SedeId == SedeFiltroId.Value);
+
+            return query.OrderBy(e => e.Nombre).ToList();
+        }
+    }
+
+    public IReadOnlyList<PisoListItemDto> PisosParaFiltro
+    {
+        get
+        {
+            if (!PisoFiltroHabilitado)
+                return [];
+
+            return _pisos
+                .Where(p => p.EdificioId == EdificioFiltroId!.Value && p.Activo)
+                .OrderBy(p => p.Numero)
+                .ToList();
+        }
+    }
+
+    public async Task OnSedeFiltroChangedAsync()
+    {
+        EdificioFiltroId = null;
+        PisoFiltroId = null;
+        await ReloadAsync();
+    }
+
+    public async Task OnEdificioFiltroChangedAsync()
+    {
+        PisoFiltroId = null;
+        await ReloadAsync();
+    }
+
+    public string ResolverNombreSedePorPiso(Guid pisoId)
+    {
+        var piso = _pisos.FirstOrDefault(x => x.Id == pisoId);
+        if (piso is null) return "—";
+
+        var edificio = _edificios.FirstOrDefault(x => x.Id == piso.EdificioId);
+        if (edificio is null) return "—";
+
+        var sede = _sedes.FirstOrDefault(x => x.Id == edificio.SedeId);
+        return sede is null
+            ? "—"
+            : EstructuraDisplayLabels.Sede(sede.Codigo, sede.Nombre);
+    }
+
     public string ResolverEtiquetaPiso(Guid pisoId) =>
-        AmbienteUbicacionHelper.FormatearUbicacion(ResolverNumeroPiso(pisoId), ResolverEdificioAmbientePorPisoId(pisoId));
+        $"Piso {ResolverNumeroPiso(pisoId)}";
 
     public int ResolverNumeroPiso(Guid pisoId) =>
         _pisos.FirstOrDefault(x => x.Id == pisoId)?.Numero ?? 0;
@@ -64,14 +140,21 @@ public sealed class AmbienteListAdminService : IDisposable
         if (piso is null) return "—";
 
         var edificio = _edificios.FirstOrDefault(x => x.Id == piso.EdificioId);
-        return edificio is null ? "—" : $"{edificio.Codigo} · {edificio.Nombre}";
+        return edificio is null
+            ? "—"
+            : EstructuraDisplayLabels.Edificio(edificio.Codigo, edificio.Nombre);
     }
 
     public string ResolverEtiquetaDependencia(Guid dependenciaId)
     {
         var d = _dependencias.FirstOrDefault(x => x.Id == dependenciaId);
-        return d is null ? "—" : $"{d.Codigo} · {d.Nombre}";
+        return d is null
+            ? "—"
+            : EstructuraDisplayLabels.Dependencia(d.Codigo, d.Nombre);
     }
+
+    public string MostrarTipo(string codigoTipo) =>
+        AmbienteTipoLabels.Mostrar(codigoTipo, _nombresTipoPorCodigo);
 
     public void Subscribe(Action onStateChanged)
     {
@@ -136,7 +219,9 @@ public sealed class AmbienteListAdminService : IDisposable
 
         try
         {
-            _ambientes = (await _api.ListAsync(PisoFiltroId, dependenciaId: null, soloPublicables: false)).ToList();
+            var pisoApi = TieneFiltroPisoEspecifico() ? PisoFiltroId : null;
+            var desdeApi = await _api.ListAsync(pisoApi, dependenciaId: null, soloPublicables: false);
+            _ambientes = desdeApi.Where(PasaFiltroUbicacion).ToList();
             SincronizarCache();
         }
         catch
@@ -157,7 +242,8 @@ public sealed class AmbienteListAdminService : IDisposable
             return false;
         }
 
-        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync($"«{ambiente.Codigo} · {ambiente.Nombre}»");
+        var confirmar = await _alerts.ConfirmEliminarPermanenteAsync(
+            $"«{EstructuraDisplayLabels.Ambiente(ambiente.Codigo, ambiente.Nombre)}»");
         if (!confirmar || _ambientes is null) return false;
 
         var indice = _ambientes.FindIndex(x => x.Id == ambiente.Id);
@@ -176,16 +262,56 @@ public sealed class AmbienteListAdminService : IDisposable
     {
         try
         {
+            _sedes = await _sedeApi.ListAsync(soloActivas: false);
             _pisos = await _pisoApi.ListAsync(edificioId: null, soloActivos: false);
             _edificios = await _edificioApi.ListAsync(sedeId: null, soloActivos: false);
             _dependencias = await _dependenciaApi.ListAsync(sedeId: null, soloActivas: false);
+            var tipos = await _tipoAmbienteApi.ListAsync();
+            _nombresTipoPorCodigo = tipos.ToDictionary(
+                t => t.Codigo.Trim().ToUpperInvariant(),
+                t => t.Nombre,
+                StringComparer.OrdinalIgnoreCase);
         }
         catch
         {
+            _sedes = [];
             _pisos = [];
             _edificios = [];
             _dependencias = [];
+            _nombresTipoPorCodigo = new(StringComparer.OrdinalIgnoreCase);
         }
+    }
+
+    private bool TieneFiltroPisoEspecifico() =>
+        PisoFiltroId.HasValue && PisoFiltroId.Value != Guid.Empty;
+
+    private bool TieneFiltroUbicacion() =>
+        (SedeFiltroId.HasValue && SedeFiltroId.Value != Guid.Empty)
+        || (EdificioFiltroId.HasValue && EdificioFiltroId.Value != Guid.Empty)
+        || TieneFiltroPisoEspecifico();
+
+    private bool PasaFiltroUbicacion(AmbienteListItemDto ambiente)
+    {
+        if (!TieneFiltroUbicacion())
+            return true;
+
+        if (TieneFiltroPisoEspecifico())
+            return ambiente.PisoId == PisoFiltroId!.Value;
+
+        var piso = _pisos.FirstOrDefault(p => p.Id == ambiente.PisoId);
+        if (piso is null)
+            return false;
+
+        if (EdificioFiltroId.HasValue && EdificioFiltroId.Value != Guid.Empty)
+            return piso.EdificioId == EdificioFiltroId.Value;
+
+        if (SedeFiltroId.HasValue && SedeFiltroId.Value != Guid.Empty)
+        {
+            var edificio = _edificios.FirstOrDefault(e => e.Id == piso.EdificioId);
+            return edificio is not null && edificio.SedeId == SedeFiltroId.Value;
+        }
+
+        return true;
     }
 
     private void OnItemIdCommitted(string clave, Guid id)
@@ -219,7 +345,10 @@ public sealed class AmbienteListAdminService : IDisposable
     {
         try
         {
-            var desdeApi = (await _api.ListAsync(PisoFiltroId, null, soloPublicables: false)).ToList();
+            var pisoApi = TieneFiltroPisoEspecifico() ? PisoFiltroId : null;
+            var desdeApi = (await _api.ListAsync(pisoApi, null, soloPublicables: false))
+                .Where(PasaFiltroUbicacion)
+                .ToList();
             FusionarListado(desdeApi, referencia);
             _ambientes = desdeApi;
             SincronizarCache();
@@ -251,10 +380,7 @@ public sealed class AmbienteListAdminService : IDisposable
         }
     }
 
-    private static bool DebeMostrar(AmbienteListItemDto item, Guid? pisoFiltroId) =>
-        !pisoFiltroId.HasValue || item.PisoId == pisoFiltroId.Value;
-
-    private bool DebeMostrar(AmbienteListItemDto item) => DebeMostrar(item, PisoFiltroId);
+    private bool DebeMostrar(AmbienteListItemDto item) => PasaFiltroUbicacion(item);
 
     private void AplicarAltaLocal(AmbienteListItemDto item)
     {
@@ -334,7 +460,10 @@ public sealed class AmbienteListAdminService : IDisposable
 
         try
         {
-            var fromApi = (await _api.ListAsync(PisoFiltroId, null, soloPublicables: false)).ToDictionary(x => x.Id);
+            var pisoApi = TieneFiltroPisoEspecifico() ? PisoFiltroId : null;
+            var fromApi = (await _api.ListAsync(pisoApi, null, soloPublicables: false))
+                .Where(PasaFiltroUbicacion)
+                .ToDictionary(x => x.Id);
             foreach (var a in _ambientes)
             {
                 if (fromApi.TryGetValue(a.Id, out var api))

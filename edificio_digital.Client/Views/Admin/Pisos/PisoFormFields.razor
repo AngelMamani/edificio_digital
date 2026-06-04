@@ -1,4 +1,5 @@
 @* Configuración de pisos del edificio: total → genera 1..N. *@
+@using edificio_digital.Models.Common
 
 <div class="row g-3">
     <div class="col-12">
@@ -8,7 +9,7 @@
             <InputSelect class="form-select" @bind-Value="EditModel!.EdificioId">
                 @foreach (var e in EdificiosActivos)
                 {
-                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
+                    <option value="@e.Id">@EstructuraDisplayLabels.Edificio(e.Codigo, e.Nombre)</option>
                 }
             </InputSelect>
             <ValidationMessage For="@(() => EditModel!.EdificioId)" class="small text-danger" />
@@ -19,7 +20,7 @@
                 <option value="@Guid.Empty">— Seleccione edificio —</option>
                 @foreach (var e in EdificiosActivos)
                 {
-                    <option value="@e.Id">@e.Codigo · @e.Nombre</option>
+                    <option value="@e.Id">@EstructuraDisplayLabels.Edificio(e.Codigo, e.Nombre)</option>
                 }
             </InputSelect>
             <ValidationMessage For="@(() => SincronizarModel!.EdificioId)" class="small text-danger" />

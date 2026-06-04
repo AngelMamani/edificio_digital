@@ -1,0 +1,139 @@
+@* Inventario por ambiente: primero indica si tendrá equipamiento; luego marca tipos y cantidades. *@
+@using edificio_digital.Models.Estructura.Ambientes
+@using edificio_digital.Models.Estructura.TiposEquipo
+
+<div class="row g-3">
+<div class="col-12 mt-2 pt-2 border-top">
+    <h6 class="text-secondary text-uppercase small mb-3">Equipamiento del ambiente</h6>
+
+    <div class="form-check mb-3">
+        <input class="form-check-input"
+               type="checkbox"
+               id="ambiente-tiene-equipamiento"
+               checked="@tieneEquipamiento"
+               @onchange="OnTieneEquipamientoChanged" />
+        <label class="form-check-label" for="ambiente-tiene-equipamiento">
+            Este ambiente tendrá equipamiento
+        </label>
+    </div>
+
+    @if (!tieneEquipamiento)
+    {
+        <p class="form-text mb-0">
+            Si no marca esta opción, el ambiente se guardará sin inventario de equipos.
+        </p>
+    }
+    else if (TiposCatalogo.Count == 0)
+    {
+        <div class="form-text text-warning mb-2">No hay tipos de equipo en el catálogo.</div>
+        <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.TiposEquipoNuevo">
+            Crear tipo de equipo
+        </NavLink>
+    }
+    else
+    {
+        <p class="form-text mb-3">
+            Seleccione los equipos del catálogo e indique la cantidad de cada uno.
+        </p>
+        <div class="row g-2">
+            @foreach (var tipo in TiposCatalogo.OrderBy(t => t.Nombre))
+            {
+                var seleccionado = EstaSeleccionado(tipo.Id);
+                var cantidad = ObtenerCantidad(tipo.Id);
+                <div class="col-md-6 col-lg-4">
+                    <div class="border rounded p-3 h-100 bg-light bg-opacity-25">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="@($"eq-{tipo.Id}")"
+                                   checked="@seleccionado"
+                                   @onchange="e => OnToggleTipoAsync(tipo.Id, e)" />
+                            <label class="form-check-label fw-medium" for="@($"eq-{tipo.Id}")">
+                                @tipo.Nombre
+                            </label>
+                        </div>
+                        @if (seleccionado)
+                        {
+                            <label class="form-label small mb-1" for="@($"qty-{tipo.Id}")">Cantidad</label>
+                            <input type="number"
+                                   class="form-control form-control-sm"
+                                   id="@($"qty-{tipo.Id}")"
+                                   min="1"
+                                   max="10000"
+                                   value="@cantidad"
+                                   @onchange="e => OnCantidadChanged(tipo.Id, e)" />
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+</div>
+
+@code {
+    [Parameter] public List<AmbienteEquipamientoLineaRequestDto> Equipamiento { get; set; } = [];
+    [Parameter] public IReadOnlyList<TipoEquipoListItemDto> TiposCatalogo { get; set; } = [];
+
+    private bool tieneEquipamiento;
+
+    protected override void OnParametersSet()
+    {
+        if (Equipamiento.Count > 0)
+            tieneEquipamiento = true;
+    }
+
+    private void OnTieneEquipamientoChanged(ChangeEventArgs e)
+    {
+        tieneEquipamiento = e.Value is bool b && b;
+        if (!tieneEquipamiento)
+            Equipamiento.Clear();
+    }
+
+    private bool EstaSeleccionado(Guid tipoId) =>
+        Equipamiento.Any(x => x.TipoEquipoId == tipoId);
+
+    private int ObtenerCantidad(Guid tipoId) =>
+        Equipamiento.FirstOrDefault(x => x.TipoEquipoId == tipoId)?.Cantidad ?? 1;
+
+    private Task OnToggleTipoAsync(Guid tipoId, ChangeEventArgs e)
+    {
+        var marcado = e.Value is bool b && b;
+        if (marcado)
+        {
+            if (!EstaSeleccionado(tipoId))
+            {
+                Equipamiento.Add(new AmbienteEquipamientoLineaRequestDto
+                {
+                    TipoEquipoId = tipoId,
+                    Cantidad = 1
+                });
+            }
+        }
+        else
+        {
+            Equipamiento.RemoveAll(x => x.TipoEquipoId == tipoId);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void OnCantidadChanged(Guid tipoId, ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var cantidad) || cantidad < 1)
+            cantidad = 1;
+
+        var linea = Equipamiento.FirstOrDefault(x => x.TipoEquipoId == tipoId);
+        if (linea is null)
+        {
+            Equipamiento.Add(new AmbienteEquipamientoLineaRequestDto
+            {
+                TipoEquipoId = tipoId,
+                Cantidad = cantidad
+            });
+            return;
+        }
+
+        linea.Cantidad = Math.Min(10000, cantidad);
+    }
+}

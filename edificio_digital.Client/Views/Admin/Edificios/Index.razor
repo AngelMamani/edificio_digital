@@ -75,8 +75,7 @@
                     <thead>
                         <tr>
                             <th>Sede</th>
-                            <th>Código</th>
-                            <th>Nombre</th>
+                            <th>Edificio</th>
                             <th>Estado</th>
                             <th class="text-end">Acciones</th>
                         </tr>
@@ -86,8 +85,7 @@
                         {
                             <tr>
                                 <td>@ListAdmin.ResolverNombreSede(e.SedeId)</td>
-                                <td class="ed-mono fw-medium">@e.Codigo</td>
-                                <td>@e.Nombre</td>
+                                <td class="fw-medium">@EstructuraDisplayLabels.Edificio(e.Codigo, e.Nombre)</td>
                                 <td>
                                     <span class="badge @(e.Activo ? "text-bg-success" : "text-bg-secondary")">
                                         @(e.Activo ? "Activo" : "Inactivo")

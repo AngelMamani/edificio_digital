@@ -1,5 +1,62 @@
 # Registro de cambios
 
+## 2026-05-27 — Ambientes: filtros por sede → edificio → piso
+
+- Búsqueda en cascada en listado admin; tabla ordenada por sede, edificio, piso y nombre; columna Sede añadida.
+
+## 2026-05-27 — Admin estructura: solo nombres legibles (todas las páginas)
+
+- `EstructuraDisplayLabels`: Sede, Edificio, Dependencia, Ambiente, TipoCatalogo.
+- Selects de sede/edificio/dependencia sin `(CODIGO)`; listados y badges unificados; confirmaciones de borrado con nombre.
+
+## 2026-05-27 — Ambientes en UI: solo nombres legibles
+
+- Listado: columna única **Ambiente** (nombre); dependencia y edificio sin código.
+- Selects de dependencia, badge de edición, confirmación de borrado y equipamiento sin `CODIGO · nombre`.
+
+## 2026-05-27 — Pisos / edificio en UI: solo nombre legible
+
+- `EstructuraDisplayLabels.Edificio`: en pantalla muestra el **nombre** (ej. Pabellón A), no `CODIGO · nombre`.
+- Aplicado en listado Pisos, selects de edificio, filtro de ambientes y API de ubicación.
+
+## 2026-05-27 — Formulario ambiente: equipamiento en dos pasos
+
+- Checkbox **«Este ambiente tendrá equipamiento»**; el catálogo de tipos y cantidades solo se muestra si está marcado.
+- Al desmarcar, se limpia `Equipamiento` antes de guardar. En edición, si ya hay ítems, la opción aparece marcada.
+
+## 2026-05-27 — Tipos de equipo + inventario por ambiente (arquitectura limpia)
+
+- **Domain:** `TipoEquipo`, `AmbienteEquipamientoLinea`, puertos `ITipoEquipo*` / `IAmbienteEquipamientoRepository`, seed `TipoEquipoCatalogoSeed` (PROYECTOR, COMPUTADORA, SILLA, MESA, AIRE_ACONDICIONADO, PIZARRA).
+- **Entity:** tablas `estructura.tipos_equipo` y `estructura.ambiente_equipamiento` (único ambiente+tipo, cantidad 1–10000); repos PostgreSQL; seed en `CatalogSeeder`.
+- **Service:** `TipoEquipoService`; `AmbienteService` valida catálogo, persiste inventario en crear/editar y devuelve detalle con equipamiento.
+- **API:** `TiposEquipoController` (`/api/admin/estructura/tipos-equipo`).
+- **Client:** CRUD `/admin/tipos-equipo`; formulario ambiente con checkbox + cantidad por tipo (`AmbienteEquipamientoFields`).
+- **Migración:** `20260604152242_AddTiposEquipoYAmbienteEquipamiento` (EF Designer; aplicada con `dotnet ef database update`). La migración manual anterior no era detectada por EF → 500 en GET tipos-equipo.
+
+## 2026-05-27 — Tipos de ambiente: código y nombre únicos
+
+- No se puede crear/editar con **código** ni **nombre** duplicado (validación en servicio + índice único en BD).
+
+## 2026-05-27 — Tipos de ambiente: solo código y nombre
+
+- Eliminados campos **Orden** y **Activo** del catálogo (dominio, API, UI, BD).
+- Formulario y listado: únicamente **Código** y **Nombre**.
+
+## 2026-05-27 — Tipos de ambiente: Aula, Laboratorio, Auditorio
+
+- Seed y catálogo base: **AULA**, **LABORATORIO**, **AUDITORIO** (sin Salón/Oficina en seed).
+- Admin: `/admin/tipos-ambiente` para agregar más tipos sin tocar código.
+- `HistorialTipoAmbienteService` valida tipo nuevo contra catálogo activo.
+
+## 2026-05-27 — Catálogo Tipos de ambiente (arquitectura limpia)
+
+- **Domain:** `TipoAmbiente`, puertos `ITipoAmbiente*`, `TipoAmbienteCatalogoSeed` (AULA, LABORATORIO, AUDITORIO).
+- **Entity:** tabla `estructura.tipos_ambiente`, `PostgreSqlTipoAmbienteRepository`, seed en `CatalogSeeder`.
+- **Service:** `TipoAmbienteService`; `AmbienteService` valida que el código exista en catálogo (`ExistsByCodigoAsync`).
+- **API:** `TiposAmbienteController` (`/api/admin/estructura/tipos-ambiente`).
+- **Client:** CRUD admin `/admin/tipos-ambiente`; formularios de ambiente cargan tipos desde catálogo.
+- **Migración:** `AddTiposAmbienteCatalogo` (aplicar con arranque o `dotnet ef database update`).
+
 ## 2026-06-01 — Eliminar edificio con pisos automáticos
 
 - Al eliminar edificio: borra pisos 1..N en cascada si **no** hay ambientes.

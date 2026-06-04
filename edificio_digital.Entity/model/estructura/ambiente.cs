@@ -43,6 +43,7 @@ public class Ambiente
 
     public virtual Piso Piso { get; set; } = null!;
     public virtual Dependencia Dependencia { get; set; } = null!;
+    public virtual ICollection<AmbienteEquipamiento> InventarioEquipamiento { get; set; } = [];
     public virtual ICollection<Equipo> Equipos { get; set; } = [];
     public virtual ICollection<HistorialTipoAmbiente> HistorialTipos { get; set; } = [];
     public virtual ICollection<BloqueoAmbiente> Bloqueos { get; set; } = [];

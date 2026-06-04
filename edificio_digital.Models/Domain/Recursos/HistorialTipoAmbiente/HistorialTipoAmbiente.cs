@@ -1,5 +1,3 @@
-using edificio_digital.Models.Domain.Estructura.Ambientes;
-
 namespace edificio_digital.Models.Domain.Recursos.HistorialTipoAmbiente;
 
 // Registro inmutable de cambio de tipo de un ambiente (RF09). Tabla DER: recursos.historial_tipo_ambiente.
@@ -30,17 +28,11 @@ public class HistorialTipoAmbiente
         if (TipoAnterior.Length > 50)
             return "El tipo anterior no puede superar 50 caracteres.";
 
-        if (!AmbienteTipos.EsValido(TipoAnterior))
-            return $"El tipo anterior '{TipoAnterior}' no es válido.";
-
         if (string.IsNullOrWhiteSpace(TipoNuevo))
             return "El tipo nuevo es obligatorio.";
 
         if (TipoNuevo.Length > 50)
             return "El tipo nuevo no puede superar 50 caracteres.";
-
-        if (!AmbienteTipos.EsValido(TipoNuevo))
-            return $"El tipo nuevo '{TipoNuevo}' no es válido.";
 
         if (string.Equals(TipoAnterior, TipoNuevo, StringComparison.OrdinalIgnoreCase))
             return "El tipo nuevo debe ser distinto del tipo anterior.";

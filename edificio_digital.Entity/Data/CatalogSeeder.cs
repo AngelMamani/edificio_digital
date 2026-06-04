@@ -23,8 +23,65 @@ public static class CatalogSeeder
     // Orden: franjas → sede → edificio → dependencia → piso → ambiente → disponibilidad → prioridad → equipo.
     public static async Task SeedReferenceDataAsync(AppDbContext db, Guid rolAdminId, CancellationToken ct = default)
     {
+        await EnsureTiposAmbienteAsync(db, ct);
+        await EnsureTiposEquipoAsync(db, ct);
         await EnsureFranjaLaboralAsync(db, ct);
         await EnsurePrioridadAdminAsync(db, rolAdminId, ct);
+    }
+
+    private static async Task EnsureTiposAmbienteAsync(AppDbContext db, CancellationToken ct)
+    {
+        foreach (var (codigo, nombre) in Models.Domain.Estructura.TiposAmbiente.TipoAmbienteCatalogoSeed.Items)
+        {
+            var normalized = codigo.Trim().ToUpperInvariant();
+            var existing = await db.TiposAmbiente.FirstOrDefaultAsync(
+                x => x.Codigo.ToUpper() == normalized, ct);
+
+            if (existing is null)
+            {
+                db.TiposAmbiente.Add(new TipoAmbiente
+                {
+                    Id = Guid.NewGuid(),
+                    Codigo = normalized,
+                    Nombre = nombre
+                });
+                continue;
+            }
+
+            if (!string.Equals(existing.Nombre, nombre, StringComparison.Ordinal))
+            {
+                existing.Nombre = nombre;
+                await db.SaveChangesAsync(ct);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task EnsureTiposEquipoAsync(AppDbContext db, CancellationToken ct)
+    {
+        foreach (var (codigo, nombre) in Models.Domain.Estructura.TiposEquipo.TipoEquipoCatalogoSeed.Items)
+        {
+            var normalized = codigo.Trim().ToUpperInvariant();
+            var existing = await db.TiposEquipo.FirstOrDefaultAsync(
+                x => x.Codigo.ToUpper() == normalized, ct);
+
+            if (existing is null)
+            {
+                db.TiposEquipo.Add(new TipoEquipo
+                {
+                    Id = Guid.NewGuid(),
+                    Codigo = normalized,
+                    Nombre = nombre
+                });
+                continue;
+            }
+
+            if (!string.Equals(existing.Nombre, nombre, StringComparison.Ordinal))
+                existing.Nombre = nombre;
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     private static async Task<FranjaHoraria> EnsureFranjaLaboralAsync(AppDbContext db, CancellationToken ct)

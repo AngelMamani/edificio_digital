@@ -1,3 +1,4 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Ambientes;
 using edificio_digital.Models.Estructura.Edificios;
 using edificio_digital.Models.Estructura.Pisos;
@@ -17,7 +18,9 @@ public static class AmbienteUbicacionHelper
 
         ambiente.PisoNumero = piso.Numero;
         var edificio = edificios.FirstOrDefault(x => x.Id == piso.EdificioId);
-        ambiente.EdificioEtiqueta = edificio is null ? "—" : $"{edificio.Codigo} · {edificio.Nombre}";
+        ambiente.EdificioEtiqueta = edificio is null
+            ? "—"
+            : EstructuraDisplayLabels.Edificio(edificio.Codigo, edificio.Nombre);
     }
 
     public static string FormatearUbicacion(AmbienteListItemDto a) =>

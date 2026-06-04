@@ -1,7 +1,11 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Models.Domain.Estructura.Ambientes;
 using edificio_digital.Models.Domain.Estructura.Dependencias;
 using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Pisos;
+using edificio_digital.Models.Domain.Estructura.AmbienteEquipamiento;
+using edificio_digital.Models.Domain.Estructura.TiposAmbiente;
+using edificio_digital.Models.Domain.Estructura.TiposEquipo;
 using edificio_digital.Models.Estructura.Ambientes;
 
 namespace edificio_digital.Service.Estructura.Ambientes;
@@ -13,7 +17,11 @@ public class AmbienteService(
     IAmbienteCommandRepository ambienteCommandRepository,
     IPisoQueryRepository pisoQueryRepository,
     IEdificioQueryRepository edificioQueryRepository,
-    IDependenciaQueryRepository dependenciaQueryRepository) : IAmbienteService
+    IDependenciaQueryRepository dependenciaQueryRepository,
+    ITipoAmbienteQueryRepository tipoAmbienteQueryRepository,
+    ITipoEquipoRepository tipoEquipoRepository,
+    ITipoEquipoQueryRepository tipoEquipoQueryRepository,
+    IAmbienteEquipamientoRepository ambienteEquipamientoRepository) : IAmbienteService
 {
     public async Task<IReadOnlyList<AmbienteListItemDto>> ListAsync(
         Guid? pisoId = null,
@@ -41,7 +49,8 @@ public class AmbienteService(
             return null;
 
         var (numero, edificioEtiqueta) = await ResolverUbicacionPisoAsync(ambiente.PisoId, cancellationToken);
-        return ToDetailDto(ambiente, numero, edificioEtiqueta);
+        var equipamiento = await CargarEquipamientoDetalleAsync(ambiente.Id, cancellationToken);
+        return ToDetailDto(ambiente, numero, edificioEtiqueta, equipamiento);
     }
 
     public async Task<AmbienteOperationResultDto> CreateAsync(
@@ -62,11 +71,22 @@ public class AmbienteService(
         if (validationError is not null)
             return Fail(validationError);
 
+        var tipoError = await ValidarTipoActivoAsync(ambiente.Tipo, cancellationToken);
+        if (tipoError is not null)
+            return Fail(tipoError);
+
         if (await ambienteQueryRepository.ExistsByCodigoEnPisoAsync(
                 ambiente.PisoId, ambiente.Codigo, cancellationToken: cancellationToken))
             return Fail("Ya existe un ambiente con ese código en el piso seleccionado.");
 
+        var equipamientoError = await ValidarYSerializarEquipamientoAsync(
+            ambiente.Id, request.Equipamiento, cancellationToken);
+        if (equipamientoError.Error is not null)
+            return Fail(equipamientoError.Error);
+
         await ambienteCommandRepository.AddAsync(ambiente, cancellationToken);
+        await ambienteEquipamientoRepository.ReplaceForAmbienteAsync(
+            ambiente.Id, equipamientoError.Lineas!, cancellationToken);
 
         return new AmbienteOperationResultDto
         {
@@ -98,11 +118,22 @@ public class AmbienteService(
         if (validationError is not null)
             return Fail(validationError);
 
+        var tipoError = await ValidarTipoActivoAsync(ambiente.Tipo, cancellationToken);
+        if (tipoError is not null)
+            return Fail(tipoError);
+
         if (await ambienteQueryRepository.ExistsByCodigoEnPisoAsync(
                 ambiente.PisoId, ambiente.Codigo, id, cancellationToken))
             return Fail("Ya existe otro ambiente con ese código en el piso seleccionado.");
 
+        var equipamientoError = await ValidarYSerializarEquipamientoAsync(
+            id, request.Equipamiento, cancellationToken);
+        if (equipamientoError.Error is not null)
+            return Fail(equipamientoError.Error);
+
         await ambienteCommandRepository.UpdateAsync(ambiente, cancellationToken);
+        await ambienteEquipamientoRepository.ReplaceForAmbienteAsync(
+            id, equipamientoError.Lineas!, cancellationToken);
 
         return new AmbienteOperationResultDto
         {
@@ -214,6 +245,76 @@ public class AmbienteService(
         return null;
     }
 
+    private async Task<string?> ValidarTipoActivoAsync(string tipo, CancellationToken cancellationToken)
+    {
+        var codigo = Ambiente.NormalizarTipo(tipo);
+        if (!await tipoAmbienteQueryRepository.ExistsByCodigoAsync(codigo, cancellationToken: cancellationToken))
+            return $"El tipo '{codigo}' no existe en el catálogo.";
+
+        return null;
+    }
+
+    private async Task<(string? Error, IReadOnlyList<AmbienteEquipamientoLinea>? Lineas)> ValidarYSerializarEquipamientoAsync(
+        Guid ambienteId,
+        IReadOnlyList<AmbienteEquipamientoLineaRequestDto>? items,
+        CancellationToken cancellationToken)
+    {
+        if (items is null || items.Count == 0)
+            return (null, []);
+
+        var ids = items.Select(x => x.TipoEquipoId).ToList();
+        if (ids.Distinct().Count() != ids.Count)
+            return ("No se puede repetir el mismo tipo de equipamiento.", null);
+
+        var lineas = new List<AmbienteEquipamientoLinea>();
+        foreach (var item in items)
+        {
+            if (await tipoEquipoQueryRepository.GetByIdAsync(item.TipoEquipoId, cancellationToken) is null)
+                return ("Uno de los tipos de equipamiento no existe en el catálogo.", null);
+
+            var linea = new AmbienteEquipamientoLinea
+            {
+                AmbienteId = ambienteId,
+                TipoEquipoId = item.TipoEquipoId,
+                Cantidad = item.Cantidad
+            };
+
+            var lineaError = linea.Validar();
+            if (lineaError is not null)
+                return (lineaError, null);
+
+            lineas.Add(linea);
+        }
+
+        return (null, lineas);
+    }
+
+    private async Task<List<AmbienteEquipamientoItemDto>> CargarEquipamientoDetalleAsync(
+        Guid ambienteId,
+        CancellationToken cancellationToken)
+    {
+        var lineas = await ambienteEquipamientoRepository.ListByAmbienteAsync(ambienteId, cancellationToken);
+        if (lineas.Count == 0)
+            return [];
+
+        var tipos = (await tipoEquipoRepository.ListAsync(cancellationToken))
+            .ToDictionary(t => t.Id);
+
+        return lineas
+            .Select(l =>
+            {
+                tipos.TryGetValue(l.TipoEquipoId, out var tipo);
+                return new AmbienteEquipamientoItemDto
+                {
+                    TipoEquipoId = l.TipoEquipoId,
+                    TipoEquipoCodigo = tipo?.Codigo ?? string.Empty,
+                    TipoEquipoNombre = tipo?.Nombre ?? string.Empty,
+                    Cantidad = l.Cantidad
+                };
+            })
+            .ToList();
+    }
+
     private async Task<Dictionary<Guid, (int Numero, string EdificioEtiqueta)>> CargarUbicacionesPorPisoAsync(
         IReadOnlyList<Ambiente> ambientes,
         CancellationToken cancellationToken)
@@ -237,7 +338,9 @@ public class AmbienteService(
             return (0, "—");
 
         var edificio = await edificioQueryRepository.GetByIdAsync(piso.EdificioId, cancellationToken);
-        var edificioEtiqueta = edificio is null ? "—" : $"{edificio.Codigo} · {edificio.Nombre}";
+        var edificioEtiqueta = edificio is null
+            ? "—"
+            : EstructuraDisplayLabels.Edificio(edificio.Codigo, edificio.Nombre);
         return (piso.Numero, edificioEtiqueta);
     }
 
@@ -264,7 +367,8 @@ public class AmbienteService(
     private static AmbienteDetailDto ToDetailDto(
         Ambiente a,
         int pisoNumero,
-        string edificioEtiqueta) => new()
+        string edificioEtiqueta,
+        List<AmbienteEquipamientoItemDto> equipamiento) => new()
     {
         Id = a.Id,
         PisoId = a.PisoId,
@@ -277,7 +381,8 @@ public class AmbienteService(
         AforoMaximo = a.AforoMaximo,
         Estado = a.Estado,
         Publicable = a.Publicable,
-        Observacion = a.Observacion
+        Observacion = a.Observacion,
+        Equipamiento = equipamiento
     };
 
     private static AmbienteOperationResultDto Fail(string message) => new()

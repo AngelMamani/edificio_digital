@@ -43,4 +43,6 @@ public class CrearAmbienteRequestDto
     [Display(Name = "Observación")]
     [MaxLength(500, ErrorMessage = "Máximo 500 caracteres.")]
     public string? Observacion { get; set; }
+
+    public List<AmbienteEquipamientoLineaRequestDto> Equipamiento { get; set; } = [];
 }

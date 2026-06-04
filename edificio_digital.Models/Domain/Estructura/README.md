@@ -50,7 +50,8 @@ sedes → edificios → pisos → ambientes
 ### Entidad y constantes
 
 - `Ambiente.cs` — `PisoId`, `DependenciaId`, aforo, estado, `Publicable`, observación.
-- `AmbienteTipos` — AULA, LABORATORIO, OFICINA, SALON.
+- `TipoAmbiente` / `TipoAmbienteCatalogoSeed` — catálogo en BD (AULA, LABORATORIO, AUDITORIO + los que agregue el admin).
+- `AmbienteTipos` — alias de constantes del seed (defaults en DTOs).
 - `AmbienteEstados` — ACTIVO, BLOQUEADO, INACTIVO.
 
 ### Puertos

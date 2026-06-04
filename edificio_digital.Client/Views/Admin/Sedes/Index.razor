@@ -50,8 +50,7 @@
                 <table class="table ed-admin-table align-middle">
                     <thead>
                         <tr>
-                            <th>Código</th>
-                            <th>Nombre</th>
+                            <th>Sede</th>
                             <th>Dirección</th>
                             <th>Estado</th>
                             <th class="text-end">Acciones</th>
@@ -61,8 +60,7 @@
                         @foreach (var s in ListAdmin.Sedes)
                         {
                             <tr>
-                                <td class="ed-mono fw-medium">@s.Codigo</td>
-                                <td>@s.Nombre</td>
+                                <td class="fw-medium">@EstructuraDisplayLabels.Sede(s.Codigo, s.Nombre)</td>
                                 <td>@(string.IsNullOrWhiteSpace(s.Direccion) ? "—" : s.Direccion)</td>
                                 <td>
                                     <span class="badge @(s.Activo ? "text-bg-success" : "text-bg-secondary")">

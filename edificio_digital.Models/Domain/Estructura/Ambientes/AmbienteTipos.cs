@@ -1,13 +1,11 @@
+using edificio_digital.Models.Domain.Estructura.TiposAmbiente;
+
 namespace edificio_digital.Models.Domain.Estructura.Ambientes;
 
+/// <summary>Constantes de conveniencia; el catálogo autoritativo está en <see cref="TipoAmbienteCatalogoSeed"/> y BD.</summary>
 public static class AmbienteTipos
 {
-    public const string Aula = "AULA";
-    public const string Laboratorio = "LABORATORIO";
-    public const string Oficina = "OFICINA";
-    public const string Salon = "SALON";
-
-    // Valida si el valor coincide con un tipo conocido del catálogo.
-    public static bool EsValido(string tipo) =>
-        tipo is Aula or Laboratorio or Oficina or Salon;
+    public const string Aula = TipoAmbienteCatalogoSeed.Aula;
+    public const string Laboratorio = TipoAmbienteCatalogoSeed.Laboratorio;
+    public const string Auditorio = TipoAmbienteCatalogoSeed.Auditorio;
 }

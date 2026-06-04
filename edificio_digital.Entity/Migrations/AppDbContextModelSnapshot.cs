@@ -86,6 +86,35 @@ namespace edificio_digital.Entity.Migrations
                     b.ToTable("ambientes", "estructura");
                 });
 
+            modelBuilder.Entity("edificio_digital.Entity.Model.AmbienteEquipamiento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AmbienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ambiente_id");
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer")
+                        .HasColumnName("cantidad");
+
+                    b.Property<Guid>("TipoEquipoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_equipo_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TipoEquipoId");
+
+                    b.HasIndex("AmbienteId", "TipoEquipoId")
+                        .IsUnique();
+
+                    b.ToTable("ambiente_equipamiento", "estructura");
+                });
+
             modelBuilder.Entity("edificio_digital.Entity.Model.BitacoraAuditoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1021,6 +1050,66 @@ namespace edificio_digital.Entity.Migrations
                     b.ToTable("refresh_tokens", "seguridad");
                 });
 
+            modelBuilder.Entity("edificio_digital.Entity.Model.TipoAmbiente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("tipos_ambiente", "estructura");
+                });
+
+            modelBuilder.Entity("edificio_digital.Entity.Model.TipoEquipo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.HasIndex("Nombre")
+                        .IsUnique();
+
+                    b.ToTable("tipos_equipo", "estructura");
+                });
+
             modelBuilder.Entity("edificio_digital.Entity.Model.Usuario.Rol", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1156,6 +1245,25 @@ namespace edificio_digital.Entity.Migrations
                     b.Navigation("Dependencia");
 
                     b.Navigation("Piso");
+                });
+
+            modelBuilder.Entity("edificio_digital.Entity.Model.AmbienteEquipamiento", b =>
+                {
+                    b.HasOne("edificio_digital.Entity.Model.Ambiente", "Ambiente")
+                        .WithMany("InventarioEquipamiento")
+                        .HasForeignKey("AmbienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("edificio_digital.Entity.Model.TipoEquipo", "TipoEquipo")
+                        .WithMany()
+                        .HasForeignKey("TipoEquipoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ambiente");
+
+                    b.Navigation("TipoEquipo");
                 });
 
             modelBuilder.Entity("edificio_digital.Entity.Model.BitacoraAuditoria", b =>
@@ -1433,6 +1541,8 @@ namespace edificio_digital.Entity.Migrations
                     b.Navigation("HistorialUsoAmbientes");
 
                     b.Navigation("HistorialUsoEquipos");
+
+                    b.Navigation("InventarioEquipamiento");
 
                     b.Navigation("Reservas");
                 });

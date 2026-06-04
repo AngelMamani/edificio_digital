@@ -7,6 +7,8 @@
 @inject IPisoApiClient PisoApi
 @inject IEdificioApiClient EdificioApi
 @inject IDependenciaApiClient DependenciaApi
+@inject ITipoAmbienteApiClient TipoAmbienteApi
+@inject ITipoEquipoApiClient TipoEquipoApi
 
 <PageTitle>Editar ambiente · Admin</PageTitle>
 
@@ -23,7 +25,7 @@ else
 {
     <AdminModuleHero Title="Editar ambiente"
                      Eyebrow="ESTRUCTURA"
-                     Badge="@($"{ubicacionBadge} · {model.Codigo} · {model.Nombre}")" />
+                     Badge="@($"{ubicacionBadge} · {EstructuraDisplayLabels.Ambiente(model.Codigo, model.Nombre)}")" />
 
     <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
         <div class="card-body p-4 p-md-5">
@@ -34,7 +36,10 @@ else
                                     EdificioInicialId="edificioInicialId"
                                     EdificiosCatalogo="edificiosCatalogo"
                                     PisosCatalogo="pisosCatalogo"
-                                    DependenciasCatalogo="dependenciasCatalogo" />
+                                    DependenciasCatalogo="dependenciasCatalogo"
+                                    TiposActivos="tiposActivos" />
+                <AmbienteEquipamientoFields Equipamiento="model.Equipamiento"
+                                           TiposCatalogo="tiposEquipo" />
 
                 <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
                     <button type="submit" class="btn btn-ed-accent text-white px-4">Guardar</button>
@@ -53,6 +58,8 @@ else
     private IReadOnlyList<PisoListItemDto> pisosCatalogo = [];
     private IReadOnlyList<EdificioListItemDto> edificiosCatalogo = [];
     private IReadOnlyList<DependenciaListItemDto> dependenciasCatalogo = [];
+    private IReadOnlyList<TipoAmbienteListItemDto> tiposActivos = [];
+    private IReadOnlyList<TipoEquipoListItemDto> tiposEquipo = [];
     private Guid edificioInicialId;
     private bool cargando = true;
     private bool noEncontrado;
@@ -93,6 +100,9 @@ else
                     dependenciasCatalogo = dependenciasActivas.Concat([depActual]).ToList();
             }
 
+            tiposActivos = (await TipoAmbienteApi.ListAsync()).ToList();
+            tiposEquipo = (await TipoEquipoApi.ListAsync()).ToList();
+
             model = new ActualizarAmbienteRequestDto
             {
                 PisoId = detalle.PisoId,
@@ -103,7 +113,14 @@ else
                 AforoMaximo = detalle.AforoMaximo,
                 Estado = AmbienteEstados.Activo,
                 Publicable = detalle.Publicable,
-                Observacion = detalle.Observacion
+                Observacion = detalle.Observacion,
+                Equipamiento = detalle.Equipamiento
+                    .Select(x => new AmbienteEquipamientoLineaRequestDto
+                    {
+                        TipoEquipoId = x.TipoEquipoId,
+                        Cantidad = x.Cantidad
+                    })
+                    .ToList()
             };
 
             snapshotLista = AmbienteListItemMapper.FromDetail(Id, detalle);
@@ -131,7 +148,15 @@ else
             AforoMaximo = model.AforoMaximo,
             Estado = AmbienteEstados.Activo,
             Publicable = model.Publicable,
-            Observacion = model.Observacion
+            Observacion = model.Observacion,
+            Equipamiento = model.Equipamiento
+                .Where(x => x.Cantidad >= 1)
+                .Select(x => new AmbienteEquipamientoLineaRequestDto
+                {
+                    TipoEquipoId = x.TipoEquipoId,
+                    Cantidad = x.Cantidad
+                })
+                .ToList()
         };
 
         var optimista = AmbienteListItemMapper.FromUpdate(Id, payload);

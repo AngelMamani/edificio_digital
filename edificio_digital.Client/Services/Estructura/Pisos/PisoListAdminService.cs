@@ -1,3 +1,4 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Client.Services.Estructura.Edificios;
 using edificio_digital.Client.Ui;
 using edificio_digital.Models.Estructura.Edificios;
@@ -37,7 +38,7 @@ public sealed class PisoListAdminService : IDisposable
     public string ResolverEtiquetaEdificio(Guid edificioId)
     {
         var e = _edificios.FirstOrDefault(x => x.Id == edificioId);
-        return e is null ? "—" : $"{e.Codigo} · {e.Nombre}";
+        return e is null ? "—" : EstructuraDisplayLabels.Edificio(e.Codigo, e.Nombre);
     }
 
     public int ContarPisosRegistrados(Guid edificioId) =>

@@ -47,6 +47,14 @@
                         <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
                         Dependencias
                     </NavLink>
+                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposAmbiente" @onclick="CloseSidebar">
+                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h7"/><path d="M14 6h6M14 12h6M14 18h6"/></svg>
+                        Tipos de ambiente
+                    </NavLink>
+                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposEquipo" @onclick="CloseSidebar">
+                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                        Tipos de equipo
+                    </NavLink>
                     <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminAmbientes" @onclick="CloseSidebar">
                         <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                         Ambientes
@@ -143,6 +151,9 @@
             "/admin/dependencias" => "Dependencias",
             "/admin/dependencias/nuevo" => "Nueva dependencia",
             _ when path.StartsWith("/admin/dependencias/", StringComparison.Ordinal) && path != "/admin/dependencias/nuevo" => "Editar dependencia",
+            "/admin/tipos-ambiente" => "Tipos de ambiente",
+            "/admin/tipos-ambiente/nuevo" => "Nuevo tipo de ambiente",
+            _ when path.StartsWith("/admin/tipos-ambiente/", StringComparison.Ordinal) && path != "/admin/tipos-ambiente/nuevo" => "Editar tipo de ambiente",
             "/admin/ambientes" => "Ambientes",
             "/admin/ambientes/nuevo" => "Nuevo ambiente",
             _ when path.StartsWith("/admin/ambientes/", StringComparison.Ordinal) && path != "/admin/ambientes/nuevo" => "Editar ambiente",

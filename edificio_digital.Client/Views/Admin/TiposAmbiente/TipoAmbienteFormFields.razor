@@ -1,0 +1,44 @@
+@* Campos del catálogo: código y nombre. *@
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <label class="form-label">Código</label>
+        @if (EsEdicion && BloquearCodigo)
+        {
+            <input class="form-control" value="@EditModel!.Codigo" readonly />
+            <div class="form-text">No se puede cambiar: hay ambientes con este tipo.</div>
+        }
+        else if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Codigo" />
+            <ValidationMessage For="@(() => EditModel!.Codigo)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Codigo" placeholder="AULA" />
+            <ValidationMessage For="@(() => CreateModel!.Codigo)" class="small text-danger" />
+            <div class="form-text">Código único en mayúsculas (ej. AULA). No repitas código ni nombre.</div>
+        }
+    </div>
+
+    <div class="col-md-8">
+        <label class="form-label">Nombre</label>
+        @if (EsEdicion)
+        {
+            <InputText class="form-control" @bind-Value="EditModel!.Nombre" />
+            <ValidationMessage For="@(() => EditModel!.Nombre)" class="small text-danger" />
+        }
+        else
+        {
+            <InputText class="form-control" @bind-Value="CreateModel!.Nombre" />
+            <ValidationMessage For="@(() => CreateModel!.Nombre)" class="small text-danger" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public bool BloquearCodigo { get; set; }
+    [Parameter] public CrearTipoAmbienteRequestDto? CreateModel { get; set; }
+    [Parameter] public ActualizarTipoAmbienteRequestDto? EditModel { get; set; }
+}

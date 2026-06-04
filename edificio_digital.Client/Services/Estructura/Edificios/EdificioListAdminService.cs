@@ -1,3 +1,4 @@
+using edificio_digital.Models.Common;
 using edificio_digital.Client.Services.Estructura.Sedes;
 using edificio_digital.Client.Ui;
 using edificio_digital.Models.Estructura.Edificios;
@@ -36,8 +37,11 @@ public sealed class EdificioListAdminService : IDisposable
     public bool SoloActivos { get; set; }
     public int ActivosCount => _edificios?.Count(x => x.Activo) ?? 0;
 
-    public string ResolverNombreSede(Guid sedeId) =>
-        _sedes.FirstOrDefault(s => s.Id == sedeId)?.Nombre ?? "—";
+    public string ResolverNombreSede(Guid sedeId)
+    {
+        var s = _sedes.FirstOrDefault(x => x.Id == sedeId);
+        return s is null ? "—" : EstructuraDisplayLabels.Sede(s.Codigo, s.Nombre);
+    }
 
     public void Subscribe(Action onStateChanged)
     {
