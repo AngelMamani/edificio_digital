@@ -8,7 +8,7 @@ namespace edificio_digital.Controllers.Admin;
 
 [ApiController]
 [Route(AppConstants.ApiRoutes.Usuarios.Group)]
-[Authorize(Policy = AppConstants.Policies.AdminOnly)]
+[Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
 public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
 {
     [HttpGet]
@@ -53,6 +53,21 @@ public class UsuariosController(IUsuarioService usuarioService) : ControllerBase
             return ValidationProblem(ModelState);
 
         var result = await usuarioService.UpdateAsync(id, request, cancellationToken);
+        if (!result.IsSuccess)
+        {
+            if (result.Message == "Usuario no encontrado.")
+                return NotFound(result);
+
+            return BadRequest(result);
+        }
+
+        return Ok(result);
+    }
+
+    [HttpDelete("{id:guid}/permanente")]
+    public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await usuarioService.DeletePermanentlyAsync(id, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Usuario no encontrado.")

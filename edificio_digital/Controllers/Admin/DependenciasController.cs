@@ -1,5 +1,6 @@
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Dependencias;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.Dependencias;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,21 +18,31 @@ public class DependenciasController(IDependenciaService dependenciaService) : Co
         [FromQuery] bool soloActivas = false,
         CancellationToken cancellationToken = default)
     {
+        var scope = AdminScope.Resolve(User);
         var items = await dependenciaService.ListAsync(sedeId, soloActivas, cancellationToken);
+
+        if (!scope.IsSuperAdmin && scope.DependenciaId.HasValue)
+            items = items.Where(d => d.Id == scope.DependenciaId.Value).ToList();
+
         return Ok(items);
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
+        var scope = AdminScope.Resolve(User);
         var item = await dependenciaService.GetByIdAsync(id, cancellationToken);
         if (item is null)
+            return NotFound(new { message = "Dependencia no encontrada." });
+
+        if (!scope.PuedeAccederDependencia(id))
             return NotFound(new { message = "Dependencia no encontrada." });
 
         return Ok(item);
     }
 
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearDependenciaRequestDto request,
         CancellationToken cancellationToken)
@@ -47,6 +58,7 @@ public class DependenciasController(IDependenciaService dependenciaService) : Co
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] ActualizarDependenciaRequestDto request,
@@ -68,6 +80,7 @@ public class DependenciasController(IDependenciaService dependenciaService) : Co
     }
 
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await dependenciaService.DeletePermanentlyAsync(id, cancellationToken);

@@ -5,7 +5,7 @@ using Core = edificio_digital.Models.Common.AppConstants;
 namespace edificio_digital.Client.Auth;
 
 /// <summary>
-/// Resuelve la ruta del panel según el rol del usuario (admin o solicitante).
+/// Resuelve la ruta del panel según el rol del usuario (super admin, admin o solicitante).
 /// </summary>
 public static class RoleNavigation
 {
@@ -17,8 +17,10 @@ public static class RoleNavigation
             .ToHashSet(StringComparer.OrdinalIgnoreCase)
             ?? [];
 
-        if (set.Contains(Core.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
-        if (set.Contains(Core.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
+        if (set.Contains(Core.Roles.SuperAdmin) || set.Contains(Core.Roles.Admin))
+            return AppConstants.BlazorRoutes.AdminHome;
+        if (set.Contains(Core.Roles.Solicitante))
+            return AppConstants.BlazorRoutes.SolicitanteHome;
         return AppConstants.BlazorRoutes.Home;
     }
 
@@ -27,8 +29,10 @@ public static class RoleNavigation
         if (user.Identity?.IsAuthenticated != true)
             return AppConstants.BlazorRoutes.Login;
 
-        if (user.IsInRole(Core.Roles.Admin)) return AppConstants.BlazorRoutes.AdminHome;
-        if (user.IsInRole(Core.Roles.Solicitante)) return AppConstants.BlazorRoutes.SolicitanteHome;
+        if (user.IsInRole(Core.Roles.SuperAdmin) || user.IsInRole(Core.Roles.Admin))
+            return AppConstants.BlazorRoutes.AdminHome;
+        if (user.IsInRole(Core.Roles.Solicitante))
+            return AppConstants.BlazorRoutes.SolicitanteHome;
         return AppConstants.BlazorRoutes.Home;
     }
 

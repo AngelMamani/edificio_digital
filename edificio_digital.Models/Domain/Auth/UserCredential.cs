@@ -8,6 +8,7 @@ public class UserCredential
     public string NombreCompleto { get; set; } = string.Empty;
     public string? TipoUsuario { get; set; }
     public bool Activo { get; set; } = true;
+    public Guid? DependenciaId { get; set; }
     public string Contrasena { get; set; } = string.Empty;
     public List<string> Roles { get; set; } = [];
 }

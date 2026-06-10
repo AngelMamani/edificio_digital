@@ -29,6 +29,7 @@ public class TiposEquipoController(ITipoEquipoService tipoEquipoService) : Contr
     }
 
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearTipoEquipoRequestDto request,
         CancellationToken cancellationToken)
@@ -65,6 +66,7 @@ public class TiposEquipoController(ITipoEquipoService tipoEquipoService) : Contr
     }
 
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await tipoEquipoService.DeletePermanentlyAsync(id, cancellationToken);

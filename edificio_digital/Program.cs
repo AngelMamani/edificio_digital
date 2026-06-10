@@ -86,8 +86,12 @@ builder.Services
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy(AppConstants.Policies.AdminOnly, p => p.RequireRole(AppConstants.Roles.Admin));
-    options.AddPolicy(AppConstants.Policies.SolicitanteOnly, p => p.RequireRole(AppConstants.Roles.Solicitante));
+    options.AddPolicy(AppConstants.Policies.AdminOnly,
+        p => p.RequireRole(AppConstants.Roles.SuperAdmin, AppConstants.Roles.Admin));
+    options.AddPolicy(AppConstants.Policies.SuperAdminOnly,
+        p => p.RequireRole(AppConstants.Roles.SuperAdmin));
+    options.AddPolicy(AppConstants.Policies.SolicitanteOnly,
+        p => p.RequireRole(AppConstants.Roles.Solicitante));
 });
 
 builder.Services.AddControllers();

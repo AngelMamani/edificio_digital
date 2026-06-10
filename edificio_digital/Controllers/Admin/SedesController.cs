@@ -36,6 +36,7 @@ public class SedesController(ISedeService sedeService) : ControllerBase
 
     // POST /api/admin/estructura/sedes
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearSedeRequestDto request,
         CancellationToken cancellationToken)
@@ -52,6 +53,7 @@ public class SedesController(ISedeService sedeService) : ControllerBase
 
     // PUT /api/admin/estructura/sedes/{id}
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] ActualizarSedeRequestDto request,
@@ -74,6 +76,7 @@ public class SedesController(ISedeService sedeService) : ControllerBase
 
     // DELETE /api/admin/estructura/sedes/{id} — baja lógica (activo = false).
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
         var result = await sedeService.SetActivoAsync(id, activo: false, cancellationToken);
@@ -90,6 +93,7 @@ public class SedesController(ISedeService sedeService) : ControllerBase
 
     // DELETE /api/admin/estructura/sedes/{id}/permanente — borrado físico en PostgreSQL.
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await sedeService.DeletePermanentlyAsync(id, cancellationToken);

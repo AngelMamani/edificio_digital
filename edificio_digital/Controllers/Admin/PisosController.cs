@@ -32,6 +32,7 @@ public class PisosController(IPisoService pisoService) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearPisoRequestDto request,
         CancellationToken cancellationToken)
@@ -62,6 +63,7 @@ public class PisosController(IPisoService pisoService) : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] ActualizarPisoRequestDto request,
@@ -83,6 +85,7 @@ public class PisosController(IPisoService pisoService) : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
         var result = await pisoService.SetActivoAsync(id, activo: false, cancellationToken);
@@ -98,6 +101,7 @@ public class PisosController(IPisoService pisoService) : ControllerBase
     }
 
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await pisoService.DeletePermanentlyAsync(id, cancellationToken);

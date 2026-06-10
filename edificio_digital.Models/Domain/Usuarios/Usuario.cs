@@ -21,6 +21,16 @@ public class Usuario
     public static string NormalizarNombreUsuario(string nombreUsuario) =>
         nombreUsuario.Trim();
 
+    // Login por correo; el identificador interno se deriva del email (parte local).
+    public static string DerivarNombreUsuarioDesdeEmail(string email)
+    {
+        var normalizado = NormalizarEmail(email);
+        var arroba = normalizado.IndexOf('@');
+        var local = arroba > 0 ? normalizado[..arroba] : normalizado;
+        local = NormalizarNombreUsuario(local);
+        return local.Length > 50 ? local[..50] : local;
+    }
+
     public static string NormalizarNombreCompleto(string nombreCompleto) =>
         nombreCompleto.Trim();
 
@@ -58,12 +68,13 @@ public class Usuario
         if (!UsuarioTipos.EsValido(Tipo))
             return $"El tipo '{Tipo}' no es válido.";
 
-        if (!TieneRolesAsignados)
-            return "Debe asignar al menos un rol.";
+        var errorPerfil = UsuarioRolesProyeccion.ValidarPerfilUnico(Roles);
+        if (errorPerfil is not null)
+            return errorPerfil;
 
-        var rolInvalido = UsuarioRolesProyeccion.ObtenerCodigoInvalido(Roles);
-        if (rolInvalido is not null)
-            return $"El rol '{rolInvalido}' no es válido.";
+        var errorDependencia = UsuarioRolesProyeccion.ValidarDependenciaPorPerfil(Roles, DependenciaId);
+        if (errorDependencia is not null)
+            return errorDependencia;
 
         return null;
     }

@@ -23,6 +23,7 @@ public class PostgreSqlAuthRepository(AppDbContext dbContext) : IAuthRepository
                 NombreCompleto = x.NombreCompleto,
                 TipoUsuario = x.Tipo,
                 Activo = x.Activo,
+                DependenciaId = x.DependenciaId,
                 Contrasena = x.Contrasena
             })
             .FirstOrDefaultAsync();
@@ -47,6 +48,7 @@ public class PostgreSqlAuthRepository(AppDbContext dbContext) : IAuthRepository
                 NombreCompleto = x.NombreCompleto,
                 TipoUsuario = x.Tipo,
                 Activo = x.Activo,
+                DependenciaId = x.DependenciaId,
                 Contrasena = x.Contrasena
             })
             .FirstOrDefaultAsync();

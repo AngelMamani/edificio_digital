@@ -29,7 +29,7 @@ public class UsuarioService(
     {
         var usuario = CrearEntidadDesdeRequest(Guid.NewGuid(), request, activo: true);
 
-        var validationError = usuario.ValidarDatosBasicos();
+        var validationError = ValidarUsuario(usuario);
         if (validationError is not null)
             return Fail(validationError);
 
@@ -37,12 +37,10 @@ public class UsuarioService(
             return Fail("Ya existe un usuario con ese correo electrónico.");
 
         if (await usuarioQueryRepository.ExistsByNombreUsuarioAsync(usuario.NombreUsuario, cancellationToken: cancellationToken))
-            return Fail("Ya existe un usuario con ese nombre de usuario.");
+            return Fail("Ya existe un usuario con ese identificador derivado del correo.");
 
         if (UsuarioSistemaSeed.EsCuentaReservadaParaAlta(usuario.Email, usuario.NombreUsuario))
-            return Fail(
-                "El correo admin@edificiodigital.com y el usuario «admin» son de la cuenta del sistema. " +
-                "Crea administradores adicionales con otro correo y otro nombre de usuario.");
+            return Fail($"El correo {UsuarioSistemaSeed.Email} está reservado para el super administrador del sistema.");
 
         var hash = passwordHasher.Hash(request.Contrasena);
         await usuarioCommandRepository.AddAsync(usuario, hash, cancellationToken);
@@ -67,7 +65,7 @@ public class UsuarioService(
 
         var usuario = CrearEntidadDesdeRequest(id, request, request.Activo);
 
-        var validationError = usuario.ValidarDatosBasicos();
+        var validationError = ValidarUsuario(usuario);
         if (validationError is not null)
             return Fail(validationError);
 
@@ -75,11 +73,11 @@ public class UsuarioService(
             return Fail("Ya existe otro usuario con ese correo electrónico.");
 
         if (await usuarioQueryRepository.ExistsByNombreUsuarioAsync(usuario.NombreUsuario, id, cancellationToken))
-            return Fail("Ya existe otro usuario con ese nombre de usuario.");
+            return Fail("Ya existe otro usuario con ese identificador derivado del correo.");
 
-        var errorUltimoAdmin = await ValidarNoEliminarUltimoAdminActivoAsync(existente, usuario, cancellationToken);
-        if (errorUltimoAdmin is not null)
-            return Fail(errorUltimoAdmin);
+        var errorUltimoPrivilegiado = await ValidarNoQuitarUltimoSuperAdminActivoAsync(existente, usuario, cancellationToken);
+        if (errorUltimoPrivilegiado is not null)
+            return Fail(errorUltimoPrivilegiado);
 
         await usuarioCommandRepository.UpdateAsync(usuario, cancellationToken);
         await usuarioCommandRepository.ReplaceRolesAsync(id, usuario.Roles, cancellationToken);
@@ -92,35 +90,129 @@ public class UsuarioService(
         };
     }
 
+    public async Task<UsuarioOperationResultDto> DeletePermanentlyAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        var existente = await usuarioQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existente is null)
+            return Fail("Usuario no encontrado.");
+
+        if (UsuarioSistemaSeed.EsEmailReservado(existente.Email)
+            || UsuarioSistemaSeed.EsNombreUsuarioReservado(existente.NombreUsuario))
+            return Fail("No se puede eliminar la cuenta del super administrador del sistema.");
+
+        if (EsSuperAdminActivo(existente))
+        {
+            var otros = await usuarioQueryRepository.CountActiveUsersWithRoleAsync(
+                UsuarioRolesProyeccion.SuperAdmin,
+                existente.Id,
+                cancellationToken);
+            if (otros == 0)
+                return Fail("No se puede eliminar al último super administrador activo del sistema.");
+        }
+
+        try
+        {
+            await usuarioCommandRepository.DeleteAsync(id, cancellationToken);
+        }
+        catch (UsuarioConReferenciasException ex)
+        {
+            return Fail(ex.Message);
+        }
+
+        return new UsuarioOperationResultDto
+        {
+            IsSuccess = true,
+            Message = "Usuario eliminado correctamente.",
+            UsuarioId = id
+        };
+    }
+
+    private static string? ValidarUsuario(Usuario usuario)
+    {
+        var errorBasico = usuario.ValidarDatosBasicos();
+        if (errorBasico is not null)
+            return errorBasico;
+
+        return UsuarioRolesProyeccion.ValidarDependenciaPorPerfil(usuario.Roles, usuario.DependenciaId);
+    }
+
     private static Usuario CrearEntidadDesdeRequest(
         Guid id,
         CrearUsuarioRequestDto request,
-        bool activo) => new()
+        bool activo)
     {
-        Id = id,
-        NombreUsuario = Usuario.NormalizarNombreUsuario(request.NombreUsuario),
-        Email = Usuario.NormalizarEmail(request.Email),
-        NombreCompleto = Usuario.NormalizarNombreCompleto(request.NombreCompleto),
-        Tipo = Usuario.NormalizarTipo(request.Tipo),
-        Activo = activo,
-        DependenciaId = request.DependenciaId,
-        Roles = UsuarioRolesProyeccion.NormalizarCodigos(request.Roles)
-    };
+        var roles = UsuarioRolesProyeccion.NormalizarCodigos(request.Roles);
+        var email = Usuario.NormalizarEmail(request.Email);
+        return new()
+        {
+            Id = id,
+            NombreUsuario = Usuario.DerivarNombreUsuarioDesdeEmail(email),
+            Email = email,
+            NombreCompleto = Usuario.NormalizarNombreCompleto(request.NombreCompleto),
+            Tipo = UsuarioTipos.DesdeRoles(roles),
+            Activo = activo,
+            DependenciaId = ResolverDependenciaId(roles, request.DependenciaId),
+            Roles = roles
+        };
+    }
 
     private static Usuario CrearEntidadDesdeRequest(
         Guid id,
         ActualizarUsuarioRequestDto request,
-        bool activo) => new()
+        bool activo)
     {
-        Id = id,
-        NombreUsuario = Usuario.NormalizarNombreUsuario(request.NombreUsuario),
-        Email = Usuario.NormalizarEmail(request.Email),
-        NombreCompleto = Usuario.NormalizarNombreCompleto(request.NombreCompleto),
-        Tipo = Usuario.NormalizarTipo(request.Tipo),
-        Activo = activo,
-        DependenciaId = request.DependenciaId,
-        Roles = UsuarioRolesProyeccion.NormalizarCodigos(request.Roles)
-    };
+        var roles = UsuarioRolesProyeccion.NormalizarCodigos(request.Roles);
+        var email = Usuario.NormalizarEmail(request.Email);
+        return new()
+        {
+            Id = id,
+            NombreUsuario = Usuario.DerivarNombreUsuarioDesdeEmail(email),
+            Email = email,
+            NombreCompleto = Usuario.NormalizarNombreCompleto(request.NombreCompleto),
+            Tipo = UsuarioTipos.DesdeRoles(roles),
+            Activo = activo,
+            DependenciaId = ResolverDependenciaId(roles, request.DependenciaId),
+            Roles = roles
+        };
+    }
+
+    private static Guid? ResolverDependenciaId(IReadOnlyList<string> roles, Guid? dependenciaId)
+    {
+        if (roles.Count != 1)
+            return null;
+
+        return roles[0].Equals(UsuarioRolesProyeccion.Admin, StringComparison.OrdinalIgnoreCase)
+            ? dependenciaId
+            : null;
+    }
+
+    private static bool EsSuperAdminActivo(Usuario usuario) =>
+        usuario.Activo
+        && usuario.Roles.Any(r => r.Equals(UsuarioRolesProyeccion.SuperAdmin, StringComparison.OrdinalIgnoreCase));
+
+    private async Task<string?> ValidarNoQuitarUltimoSuperAdminActivoAsync(
+        Usuario antes,
+        Usuario despues,
+        CancellationToken cancellationToken)
+    {
+        var eraSuperAdminActivo = EsSuperAdminActivo(antes);
+        var seraSuperAdminActivo = EsSuperAdminActivo(despues);
+
+        if (!eraSuperAdminActivo || seraSuperAdminActivo)
+            return null;
+
+        var otros = await usuarioQueryRepository.CountActiveUsersWithRoleAsync(
+            UsuarioRolesProyeccion.SuperAdmin,
+            antes.Id,
+            cancellationToken);
+
+        if (otros == 0)
+            return "No se puede quitar el perfil de super administrador ni desactivar al último super administrador activo.";
+
+        return null;
+    }
 
     private static UsuarioListItemDto ToListItemDto(Usuario u) => new()
     {
@@ -145,30 +237,6 @@ public class UsuarioService(
         DependenciaId = u.DependenciaId,
         Roles = u.Roles
     };
-
-    private async Task<string?> ValidarNoEliminarUltimoAdminActivoAsync(
-        Usuario antes,
-        Usuario despues,
-        CancellationToken cancellationToken)
-    {
-        var eraAdminActivo = antes.Activo
-            && antes.Roles.Any(r => r.Equals(UsuarioRolesProyeccion.Admin, StringComparison.OrdinalIgnoreCase));
-        var seraAdminActivo = despues.Activo
-            && despues.Roles.Any(r => r.Equals(UsuarioRolesProyeccion.Admin, StringComparison.OrdinalIgnoreCase));
-
-        if (!eraAdminActivo || seraAdminActivo)
-            return null;
-
-        var otrosAdmins = await usuarioQueryRepository.CountActiveUsersWithRoleAsync(
-            UsuarioRolesProyeccion.Admin,
-            antes.Id,
-            cancellationToken);
-
-        if (otrosAdmins == 0)
-            return "No se puede quitar el rol administrador ni desactivar al último administrador activo del sistema.";
-
-        return null;
-    }
 
     private static UsuarioOperationResultDto Fail(string message) => new()
     {

@@ -1,5 +1,58 @@
 # Registro de cambios
 
+## 2026-05-27 — Alcance admin de dependencia vs super admin
+
+- Badge **Sistema**: solo cuenta reservada `amamanim@unamad.edu.pe` (no todos los super admin).
+- Menú y dashboard: admin de dependencia ve **Ambientes**, **Reservas** y **Auditoría** (no estructura ni usuarios).
+- JWT incluye `dependencia_id`; API filtra ambientes y bloquea escritura de catálogos institucionales al super admin.
+
+## 2026-05-27 — Tres roles de acceso y login solo por correo
+
+- **Super Administrador** (`super_admin`): control total; único que gestiona usuarios.
+- **Administrador** (`admin`): administra ambientes de su dependencia (asignada por el super admin).
+- **Solicitante** (`solicitante`): docentes u otros que solicitan ambientes.
+- Eliminado campo «Nombre de usuario» del formulario; se deriva del correo al guardar.
+- Seed: `amamanim@unamad.edu.pe` con rol `super_admin`; políticas JWT y menú Usuarios solo para super admin.
+
+## 2026-06-09 — Usuarios: fix radios perfil de acceso
+
+- Reemplazado `InputRadioGroup` por radios HTML nativos + `@bind-PerfilSeleccionado`.
+- Eliminado aviso de cuenta admin en formulario crear.
+
+## 2026-06-09 — Usuarios: eliminar, admin UNAMAD, un solo perfil
+
+- Admin del sistema: `amamanim@unamad.edu.pe` / usuario `amamanim` (`UsuarioSistemaSeed`).
+- Listado: botón **Eliminar** (borrado permanente) en lugar de Desactivar; `DELETE …/permanente`.
+- Perfil de acceso: radio — solo **Administrador** o **Solicitante** (no ambos); validación en dominio.
+
+## 2026-06-09 — Usuarios crear: formulario bloqueado en silencio
+
+- Causa: `Roles` vacío en el modelo al validar (`DataAnnotations` antes de leer checkboxes); `OnValidSubmit` nunca corría.
+- Fix: `OnSubmit` sincroniza perfiles → valida → envía; `ValidationSummary` + mensaje bajo checkboxes.
+
+## 2026-06-09 — Fix WASM 404/SRI (manifest desincronizado)
+
+- Detener `edificio_digital` en ejecución → `dotnet clean` → `dotnet build` del host.
+- Causa: host sirviendo manifest viejo o DLLs bloqueadas; integridad `47DEQpj8…` = respuesta vacía (404).
+- Tras rebuild: hard refresh (Ctrl+Shift+R) o borrar datos del sitio en `localhost:5049`.
+
+## 2026-05-27 — Usuarios: un solo concepto de acceso (roles)
+
+- Eliminado campo **Tipo** del formulario y DTOs de entrada; el servicio deriva `UsuarioTipos` desde roles (`admin` → Administrador).
+- UI: solo **Perfil de acceso** (Administrador / Solicitante). Columna del listado renombrada.
+- Client WASM: logs `HttpClient` en Warning para no llenar la consola en Development.
+
+## 2026-05-27 — Usuarios: vertical slice Client (arquitectura limpia)
+
+- **Client:** `IUsuarioApiClient`, `UsuarioListAdminService`, `UsuarioListRefreshNotifier`, `UsuarioListItemMapper`, `UsuarioRoleLabels`.
+- UI alineada a Sedes: `AdminModuleHero`, tabla `ed-admin-table`, filtro solo activos, activar/desactivar optimista, alta/edición con toast + navegación inmediata.
+- Protección cuenta sistema (`admin` / `admin@edificiodigital.com`) en listado y edición.
+- Dashboard admin: conteo de usuarios vía `IUsuarioApiClient` (sin `HttpClient` directo).
+
+## 2026-05-27 — Pisos: vista más limpia
+
+- Eliminados badge y texto explicativo sobre configurar total en Edificios.
+
 ## 2026-05-27 — Ambientes: filtros por sede → edificio → piso
 
 - Búsqueda en cascada en listado admin; tabla ordenada por sede, edificio, piso y nombre; columna Sede añadida.

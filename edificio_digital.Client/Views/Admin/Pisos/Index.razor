@@ -7,15 +7,7 @@
 <PageTitle>Pisos · Admin</PageTitle>
 
 <div class="ed-admin-pisos-page">
-    <AdminModuleHero Title="Pisos"
-                     Eyebrow="ESTRUCTURA"
-                     Badge="Solo consulta · configurar total en Edificios" />
-
-    <p class="text-secondary small mb-3 mx-auto text-center" style="max-width: 40rem;">
-        Los pisos se crean al guardar el <strong>total</strong> en
-        <NavLink href="@AppConstants.BlazorRoutes.Admin.Edificios">Edificios</NavLink>.
-        Aquí solo se muestran; para cambiar la cantidad, edite el edificio.
-    </p>
+    <AdminModuleHero Title="Pisos" Eyebrow="ESTRUCTURA" />
 
     @if (cargando)
     {

@@ -1,5 +1,6 @@
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Ambientes;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.Ambientes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,12 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
         [FromQuery] bool soloPublicables = false,
         CancellationToken cancellationToken = default)
     {
+        var scope = AdminScope.Resolve(User);
+        if (!scope.IsSuperAdmin && !scope.DependenciaId.HasValue)
+            return Forbid();
+
+        dependenciaId = scope.ForzarFiltroDependencia(dependenciaId);
+
         var items = await ambienteService.ListAsync(pisoId, dependenciaId, soloPublicables, cancellationToken);
         return Ok(items);
     }
@@ -25,8 +32,12 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
+        var scope = AdminScope.Resolve(User);
         var item = await ambienteService.GetByIdAsync(id, cancellationToken);
         if (item is null)
+            return NotFound(new { message = "Ambiente no encontrado." });
+
+        if (!scope.PuedeAccederDependencia(item.DependenciaId))
             return NotFound(new { message = "Ambiente no encontrado." });
 
         return Ok(item);
@@ -39,6 +50,15 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
     {
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
+
+        var scope = AdminScope.Resolve(User);
+        if (!scope.IsSuperAdmin)
+        {
+            if (!scope.DependenciaId.HasValue)
+                return Forbid();
+
+            request.DependenciaId = scope.DependenciaId.Value;
+        }
 
         var result = await ambienteService.CreateAsync(request, cancellationToken);
         if (!result.IsSuccess)
@@ -56,6 +76,17 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
+        var scope = AdminScope.Resolve(User);
+        var existente = await ambienteService.GetByIdAsync(id, cancellationToken);
+        if (existente is null)
+            return NotFound(new { message = "Ambiente no encontrado." });
+
+        if (!scope.PuedeAccederDependencia(existente.DependenciaId))
+            return NotFound(new { message = "Ambiente no encontrado." });
+
+        if (!scope.IsSuperAdmin && scope.DependenciaId.HasValue)
+            request.DependenciaId = scope.DependenciaId.Value;
+
         var result = await ambienteService.UpdateAsync(id, request, cancellationToken);
         if (!result.IsSuccess)
         {
@@ -71,6 +102,14 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
     [HttpDelete("{id:guid}/permanente")]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
+        var scope = AdminScope.Resolve(User);
+        var existente = await ambienteService.GetByIdAsync(id, cancellationToken);
+        if (existente is null)
+            return NotFound(new { message = "Ambiente no encontrado." });
+
+        if (!scope.PuedeAccederDependencia(existente.DependenciaId))
+            return NotFound(new { message = "Ambiente no encontrado." });
+
         var result = await ambienteService.DeletePermanentlyAsync(id, cancellationToken);
         if (!result.IsSuccess)
         {

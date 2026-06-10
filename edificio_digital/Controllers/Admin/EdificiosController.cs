@@ -33,6 +33,7 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
     }
 
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearEdificioRequestDto request,
         CancellationToken cancellationToken)
@@ -48,6 +49,7 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] ActualizarEdificioRequestDto request,
@@ -69,6 +71,7 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
         var result = await edificioService.SetActivoAsync(id, activo: false, cancellationToken);
@@ -84,6 +87,7 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
     }
 
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await edificioService.DeletePermanentlyAsync(id, cancellationToken);

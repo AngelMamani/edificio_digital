@@ -25,6 +25,7 @@ public static class AppConstants
             public const string List = Group;
             public const string ById = Group + "/{id:guid}";
             public const string Roles = Group + "/{id:guid}/roles";
+            public static string Permanente(Guid id) => $"{Group}/{id}/permanente";
         }
 
         public static class Auditoria
@@ -254,11 +255,19 @@ public static class AppConstants
     // Alias hacia Domain: códigos en UsuarioRolesProyeccion, nombres en RolNombresSistema.
     public static class Roles
     {
+        public const string SuperAdmin = UsuarioRolesProyeccion.SuperAdmin;
         public const string Admin = UsuarioRolesProyeccion.Admin;
         public const string Solicitante = UsuarioRolesProyeccion.Solicitante;
 
+        public static readonly string[] PanelAdmin =
+        [
+            SuperAdmin,
+            Admin
+        ];
+
         public static class Display
         {
+            public const string SuperAdmin = RolNombresSistema.SuperAdmin;
             public const string Admin = RolNombresSistema.Admin;
             public const string Solicitante = RolNombresSistema.Solicitante;
         }
@@ -267,6 +276,7 @@ public static class AppConstants
     public static class Policies
     {
         public const string AdminOnly = "AdminOnly";
+        public const string SuperAdminOnly = "SuperAdminOnly";
         public const string SolicitanteOnly = "SolicitanteOnly";
     }
 
@@ -275,5 +285,6 @@ public static class AppConstants
         public const string UserId = "uid";
         public const string Email = "email";
         public const string NombreCompleto = "nombre_completo";
+        public const string DependenciaId = "dependencia_id";
     }
 }

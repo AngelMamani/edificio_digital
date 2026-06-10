@@ -1,13 +1,17 @@
+@* Edición de usuario: feedback inmediato; PUT en segundo plano. *@
 @page "/admin/usuarios/{Id:guid}"
-@using edificio_digital.Models.Usuarios
-@inject HttpClient Http
+@attribute [Authorize(Roles = "super_admin")]
 @inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject UsuarioListRefreshNotifier RefreshNotifier
+@inject IUsuarioApiClient UsuarioApi
+@inject IDependenciaApiClient DependenciaApi
 
 <PageTitle>Editar usuario · Admin</PageTitle>
 
 @if (cargando)
 {
-    <p class="text-secondary">Cargando...</p>
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando usuario"></div>
 }
 else if (noEncontrado)
 {
@@ -16,31 +20,35 @@ else if (noEncontrado)
 }
 else
 {
-    <PageHeader Title="Editar usuario"
-                Eyebrow="ADMIN"
-                Subtitle="@model.NombreCompleto" />
+    <AdminModuleHero Title="Editar usuario"
+                     Eyebrow="ADMINISTRACIÓN"
+                     Badge="@model.NombreCompleto" />
 
-    <Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="danger">@message</Alert>
-
-    <div class="card ed-card-glass">
-        <div class="card-body p-4">
-            <EditForm Model="model" OnValidSubmit="GuardarAsync">
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnSubmit="EnviarAsync">
                 <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger small mb-3" />
                 <UsuarioFormFields EditModel="model"
                                    EsEdicion="true"
-                                   RolAdminSeleccionado="rolAdmin"
-                                   RolAdminSeleccionadoChanged="v => rolAdmin = v"
-                                   RolSolicitanteSeleccionado="rolSolicitante"
-                                   RolSolicitanteSeleccionadoChanged="v => rolSolicitante = v" />
+                                   DependenciasCatalogo="dependenciasCatalogo"
+                                   @bind-PerfilSeleccionado="perfilSeleccionado"
+                                   DeshabilitarPerfil="esCuentaSistema"
+                                   ErrorPerfilAcceso="@errorPerfilAcceso"
+                                   ErrorDependencia="@errorDependencia" />
 
-                <div class="form-check form-switch mb-3">
-                    <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo" />
-                    <label class="form-check-label" for="activo">Usuario activo</label>
+                <div class="form-check form-switch mt-3">
+                    <InputCheckbox class="form-check-input" @bind-Value="model.Activo" id="activo-usuario" disabled="@esCuentaSistema" />
+                    <label class="form-check-label" for="activo-usuario">Usuario activo</label>
+                    @if (esCuentaSistema)
+                    {
+                        <p class="small text-secondary mb-0 mt-1">La cuenta del super administrador del sistema permanece activa.</p>
+                    }
                 </div>
 
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary" disabled="@busy">
-                        @(busy ? "Guardando..." : "Guardar cambios")
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">
+                        Guardar cambios
                     </button>
                     <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Cancelar</NavLink>
                 </div>
@@ -53,26 +61,22 @@ else
     [Parameter] public Guid Id { get; set; }
 
     private ActualizarUsuarioRequestDto model = new();
-    private bool rolAdmin;
-    private bool rolSolicitante;
+    private List<DependenciaListItemDto> dependenciasCatalogo = [];
+    private UsuarioListItemDto? snapshotLista;
+    private string perfilSeleccionado = Core.Roles.Solicitante;
     private bool cargando = true;
     private bool noEncontrado;
-    private string message = string.Empty;
-    private bool busy;
+    private bool esCuentaSistema;
+    private string? errorPerfilAcceso;
+    private string? errorDependencia;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            var response = await Http.GetAsync($"{Core.ApiRoutes.Usuarios.Group}/{Id}");
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            {
-                noEncontrado = true;
-                return;
-            }
+            dependenciasCatalogo = (await DependenciaApi.ListAsync(soloActivas: false)).ToList();
 
-            response.EnsureSuccessStatusCode();
-            var detalle = await response.Content.ReadFromJsonAsync<UsuarioDetailDto>();
+            var detalle = await UsuarioApi.GetByIdAsync(Id);
             if (detalle is null)
             {
                 noEncontrado = true;
@@ -81,21 +85,20 @@ else
 
             model = new ActualizarUsuarioRequestDto
             {
-                NombreUsuario = detalle.NombreUsuario,
                 Email = detalle.Email,
                 NombreCompleto = detalle.NombreCompleto,
-                Tipo = detalle.Tipo,
                 Activo = detalle.Activo,
                 DependenciaId = detalle.DependenciaId,
                 Roles = detalle.Roles.ToList()
             };
 
-            rolAdmin = detalle.Roles.Contains(Core.Roles.Admin, StringComparer.OrdinalIgnoreCase);
-            rolSolicitante = detalle.Roles.Contains(Core.Roles.Solicitante, StringComparer.OrdinalIgnoreCase);
+            perfilSeleccionado = UsuarioRolesFormHelper.ResolverPerfilDesdeRoles(detalle.Roles);
+            snapshotLista = UsuarioListItemMapper.FromDetail(Id, detalle);
+            esCuentaSistema = UsuarioListAdminService.EsCuentaSistema(snapshotLista);
         }
         catch
         {
-            message = "No se pudo cargar el usuario.";
+            await Alerts.ShowErrorAsync("Error", "No se pudo cargar el usuario.");
         }
         finally
         {
@@ -103,59 +106,74 @@ else
         }
     }
 
-    private async Task GuardarAsync()
+    private async Task EnviarAsync(EditContext editContext)
     {
-        message = string.Empty;
-        if (!SincronizarRoles())
-            return;
+        errorPerfilAcceso = null;
+        errorDependencia = null;
 
-        busy = true;
+        if (!UsuarioRolesFormHelper.TryBuildRolesFromPerfil(perfilSeleccionado, out var roles, out var error))
+        {
+            errorPerfilAcceso = error;
+            await Alerts.ShowErrorAsync("Perfil de acceso", error);
+            return;
+        }
+
+        model.Roles = roles;
+
+        if (UsuarioRolesFormHelper.RequiereDependencia(perfilSeleccionado)
+            && (!model.DependenciaId.HasValue || model.DependenciaId == Guid.Empty))
+        {
+            errorDependencia = "Selecciona la dependencia que administrará este usuario.";
+            await Alerts.ShowErrorAsync("Dependencia", errorDependencia);
+            return;
+        }
+
+        if (!UsuarioRolesFormHelper.RequiereDependencia(perfilSeleccionado))
+            model.DependenciaId = null;
+
+        if (!editContext.Validate())
+        {
+            await Alerts.ShowErrorAsync("Formulario incompleto", "Revisa los campos marcados en rojo.");
+            return;
+        }
+
+        var payload = new ActualizarUsuarioRequestDto
+        {
+            Email = model.Email,
+            NombreCompleto = model.NombreCompleto,
+            Activo = esCuentaSistema || model.Activo,
+            DependenciaId = model.DependenciaId,
+            Roles = roles
+        };
+
+        var optimista = UsuarioListItemMapper.FromUpdate(Id, payload);
+
+        RefreshNotifier.QueuePendingUpdate(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
+        _ = Alerts.ToastSuccessAsync(
+            payload.Activo ? "Usuario actualizado correctamente." : "Usuario actualizado y desactivado.");
+        _ = PersistirEdicionAsync(payload);
+    }
+
+    private async Task PersistirEdicionAsync(ActualizarUsuarioRequestDto payload)
+    {
         try
         {
-            var response = await Http.PutAsJsonAsync($"{Core.ApiRoutes.Usuarios.Group}/{Id}", model);
-            if (response.IsSuccessStatusCode)
-            {
-                Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
+            var result = await UsuarioApi.UpdateAsync(Id, payload);
+            if (result.IsSuccess)
                 return;
-            }
 
-            message = await LeerErrorAsync(response);
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(result.Message);
         }
         catch (Exception ex)
         {
-            message = ex.Message;
+            if (snapshotLista is not null)
+                RefreshNotifier.RequestRollbackUpdate(snapshotLista);
+
+            await Alerts.ToastErrorAsync(ex.Message);
         }
-        finally
-        {
-            busy = false;
-        }
-    }
-
-    private bool SincronizarRoles()
-    {
-        model.Roles = [];
-        if (rolAdmin) model.Roles.Add(Core.Roles.Admin);
-        if (rolSolicitante) model.Roles.Add(Core.Roles.Solicitante);
-
-        if (model.Roles.Count == 0)
-        {
-            message = "Selecciona al menos un rol.";
-            return false;
-        }
-
-        return true;
-    }
-
-    private static async Task<string> LeerErrorAsync(HttpResponseMessage response)
-    {
-        try
-        {
-            var result = await response.Content.ReadFromJsonAsync<UsuarioOperationResultDto>();
-            if (!string.IsNullOrWhiteSpace(result?.Message))
-                return result.Message;
-        }
-        catch { }
-
-        return $"Error al guardar ({(int)response.StatusCode}).";
     }
 }

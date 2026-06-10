@@ -21,4 +21,6 @@ public interface IUsuarioService
         Guid id,
         ActualizarUsuarioRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<UsuarioOperationResultDto> DeletePermanentlyAsync(Guid id, CancellationToken cancellationToken = default);
 }

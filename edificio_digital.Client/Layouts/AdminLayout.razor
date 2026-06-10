@@ -2,7 +2,7 @@
 @using AppConstants = edificio_digital.Client.Common.ClientAppConstants
 @implements IDisposable
 
-<RoleGuard RequiredRole="@Core.Roles.Admin">
+<RoleGuard AllowedRoles="@Core.Roles.PanelAdmin">
     <div class="layout-admin @(sidebarOpen ? "ed-admin-sidebar-open" : null)">
         <button type="button"
                 class="ed-admin-overlay"
@@ -14,7 +14,7 @@
                 <span class="ed-admin-sidebar__brand-mark" aria-hidden="true">ED</span>
                 <span class="ed-admin-sidebar__brand-text">
                     <span class="ed-admin-sidebar__brand-name">Edificio Digital</span>
-                    <span class="ed-admin-sidebar__brand-role">Panel administrador</span>
+                    <span class="ed-admin-sidebar__brand-role">@panelRoleLabel</span>
                 </span>
             </a>
 
@@ -27,34 +27,38 @@
                     </NavLink>
 
                     <span class="ed-admin-sidebar__section-label">Gestión</span>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminUsuarios" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        Usuarios
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminSedes" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                        Sedes
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminEdificios" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg>
-                        Edificios
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminPisos" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16M4 14h16M4 8h16M4 2h16"/></svg>
-                        Pisos
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminDependencias" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
-                        Dependencias
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposAmbiente" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h7"/><path d="M14 6h6M14 12h6M14 18h6"/></svg>
-                        Tipos de ambiente
-                    </NavLink>
-                    <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposEquipo" @onclick="CloseSidebar">
-                        <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-                        Tipos de equipo
-                    </NavLink>
+                    <AuthorizeView Roles="@Core.Roles.SuperAdmin">
+                        <Authorized>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminUsuarios" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                Usuarios
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminSedes" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                Sedes
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminEdificios" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg>
+                                Edificios
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminPisos" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16M4 14h16M4 8h16M4 2h16"/></svg>
+                                Pisos
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminDependencias" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
+                                Dependencias
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposAmbiente" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h7"/><path d="M14 6h6M14 12h6M14 18h6"/></svg>
+                                Tipos de ambiente
+                            </NavLink>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminTiposEquipo" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                                Tipos de equipo
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
                     <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminAmbientes" @onclick="CloseSidebar">
                         <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                         Ambientes
@@ -112,15 +116,25 @@
 @code {
     [Inject] private AuthSession AuthSession { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
 
     private bool busy;
     private bool sidebarOpen;
     private string topbarTitle = "Panel administrador";
+    private string panelRoleLabel = "Panel administrador";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
         UpdateTopbarTitle(Nav.Uri);
+
+        if (AuthStateTask is not null)
+        {
+            var user = (await AuthStateTask).User;
+            var esSuperAdmin = UserClaims.IsSuperAdmin(user);
+            var esAdminDep = UserClaims.IsAdminDependencia(user);
+            panelRoleLabel = AdminPanelAccess.EtiquetaPanel(esSuperAdmin, esAdminDep);
+        }
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)

@@ -20,6 +20,11 @@ public static class DbSeeder
     {
         await db.Database.MigrateAsync(ct);
 
+        var rolSuperAdmin = await EnsureRolAsync(
+            db,
+            UsuarioRolesProyeccion.SuperAdmin,
+            RolNombresSistema.SuperAdmin,
+            ct);
         var rolAdmin = await EnsureRolAsync(
             db,
             UsuarioRolesProyeccion.Admin,
@@ -38,14 +43,15 @@ public static class DbSeeder
             hasher,
             email: UsuarioSistemaSeed.Email,
             nombreUsuario: UsuarioSistemaSeed.NombreUsuario,
-            nombreCompleto: "Administrador del sistema",
+            nombreCompleto: "Super administrador del sistema",
             tipo: UsuarioTipos.Administrador,
             contrasenaPlana: "admin",
-            rol: rolAdmin,
+            rol: rolSuperAdmin,
             resetSeedCredentials,
             ct);
 
-        await LinkAdminToCatalogDependenciaAsync(db, ct);
+        await AsegurarSuperAdminSinDependenciaAsync(db, ct);
+        await RevocarRolLegacyDelSuperAdminAsync(db, rolAdmin.Id, ct);
 
         await EnsureUsuarioConRolAsync(
             db,
@@ -156,22 +162,38 @@ public static class DbSeeder
         await db.SaveChangesAsync(ct);
     }
 
-    private static async Task LinkAdminToCatalogDependenciaAsync(AppDbContext db, CancellationToken ct)
+    private static async Task RevocarRolLegacyDelSuperAdminAsync(AppDbContext db, Guid rolAdminId, CancellationToken ct)
     {
-        var dep = await db.Dependencias.FirstOrDefaultAsync(
-            d => d.Codigo == CatalogSeeder.DependenciaCodigo,
-            ct);
-        if (dep is null) return;
-
-        var admin = await db.Usuarios.FirstOrDefaultAsync(
+        var superAdmin = await db.Usuarios.FirstOrDefaultAsync(
             u => u.Email == UsuarioSistemaSeed.Email,
             ct);
-        if (admin is null) return;
+        if (superAdmin is null) return;
 
-        if (admin.DependenciaId != dep.Id)
-        {
-            admin.DependenciaId = dep.Id;
-            await db.SaveChangesAsync(ct);
-        }
+        var ahora = DateTime.UtcNow;
+        var asignacionesAdmin = await db.UsuariosRoles
+            .Where(ur => ur.UsuarioId == superAdmin.Id
+                && ur.RolId == rolAdminId
+                && ur.VigenciaDesde <= ahora
+                && (ur.VigenciaHasta == null || ur.VigenciaHasta > ahora))
+            .ToListAsync(ct);
+
+        if (asignacionesAdmin.Count == 0) return;
+
+        foreach (var asignacion in asignacionesAdmin)
+            asignacion.VigenciaHasta = ahora;
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task AsegurarSuperAdminSinDependenciaAsync(AppDbContext db, CancellationToken ct)
+    {
+        var superAdmin = await db.Usuarios.FirstOrDefaultAsync(
+            u => u.Email == UsuarioSistemaSeed.Email,
+            ct);
+        if (superAdmin is null || superAdmin.DependenciaId is null)
+            return;
+
+        superAdmin.DependenciaId = null;
+        await db.SaveChangesAsync(ct);
     }
 }

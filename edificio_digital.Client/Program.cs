@@ -9,10 +9,15 @@ using edificio_digital.Client.Services.Estructura.Pisos;
 using edificio_digital.Client.Services.Estructura.Sedes;
 using edificio_digital.Client.Services.Estructura.TiposAmbiente;
 using edificio_digital.Client.Services.Estructura.TiposEquipo;
+using edificio_digital.Client.Services.Usuarios;
 using edificio_digital.Client.Ui;
+using Microsoft.Extensions.Logging;
 using Core = edificio_digital.Models.Common.AppConstants;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
+
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 
 builder.Services.AddScoped<TokenStorage>();
 builder.Services.AddScoped<JwtAuthenticationStateProvider>();
@@ -41,6 +46,9 @@ builder.Services.AddScoped<TipoEquipoListAdminService>();
 builder.Services.AddScoped<AmbienteListRefreshNotifier>();
 builder.Services.AddScoped<IAmbienteApiClient, AmbienteApiClient>();
 builder.Services.AddScoped<AmbienteListAdminService>();
+builder.Services.AddScoped<UsuarioListRefreshNotifier>();
+builder.Services.AddScoped<IUsuarioApiClient, UsuarioApiClient>();
+builder.Services.AddScoped<UsuarioListAdminService>();
 
 builder.Services.AddTransient<AuthorizationMessageHandler>();
 
@@ -54,8 +62,12 @@ builder.Services.AddScoped(sp =>
 
 builder.Services.AddAuthorizationCore(options =>
 {
-    options.AddPolicy(Core.Policies.AdminOnly, p => p.RequireRole(Core.Roles.Admin));
-    options.AddPolicy(Core.Policies.SolicitanteOnly, p => p.RequireRole(Core.Roles.Solicitante));
+    options.AddPolicy(Core.Policies.AdminOnly,
+        p => p.RequireRole(Core.Roles.SuperAdmin, Core.Roles.Admin));
+    options.AddPolicy(Core.Policies.SuperAdminOnly,
+        p => p.RequireRole(Core.Roles.SuperAdmin));
+    options.AddPolicy(Core.Policies.SolicitanteOnly,
+        p => p.RequireRole(Core.Roles.Solicitante));
 });
 builder.Services.AddCascadingAuthenticationState();
 

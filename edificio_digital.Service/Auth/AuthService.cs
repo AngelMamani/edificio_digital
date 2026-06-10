@@ -139,10 +139,11 @@ public class AuthService(
         }
     }
 
-    // Rol mostrado en login: admin tiene prioridad sobre solicitante.
+    // Rol mostrado en login: super_admin > admin > solicitante.
     private static string? ResolverRolPrimario(IEnumerable<string> roles)
     {
         var normalizados = roles.Select(r => r.ToLowerInvariant()).ToHashSet();
+        if (normalizados.Contains(AppConstants.Roles.SuperAdmin)) return AppConstants.Roles.SuperAdmin;
         if (normalizados.Contains(AppConstants.Roles.Admin)) return AppConstants.Roles.Admin;
         if (normalizados.Contains(AppConstants.Roles.Solicitante)) return AppConstants.Roles.Solicitante;
         return null;

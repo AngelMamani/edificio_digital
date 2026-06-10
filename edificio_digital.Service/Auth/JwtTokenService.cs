@@ -32,6 +32,9 @@ public class JwtTokenService(IOptions<JwtSettings> options) : IJwtTokenService
         foreach (var role in user.Roles)
             claims.Add(new Claim(ClaimTypes.Role, role));
 
+        if (user.DependenciaId is Guid dependenciaId && dependenciaId != Guid.Empty)
+            claims.Add(new Claim(AppConstants.Claims.DependenciaId, dependenciaId.ToString()));
+
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var expires = DateTime.UtcNow.AddMinutes(_settings.AccessTokenMinutes);

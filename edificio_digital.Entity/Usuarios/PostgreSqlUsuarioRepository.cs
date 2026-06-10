@@ -2,6 +2,7 @@ using edificio_digital.Entity.Data;
 using edificio_digital.Entity.Model.Usuario;
 using edificio_digital.Models.Domain.Usuarios;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using DomainUsuario = edificio_digital.Models.Domain.Usuarios.Usuario;
 using EntityUsuario = edificio_digital.Entity.Model.Usuario.Usuario;
 
@@ -180,6 +181,36 @@ public class PostgreSqlUsuarioRepository(AppDbContext dbContext)
             throw new InvalidOperationException("Ninguno de los roles indicados existe en el catálogo de roles.");
 
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.Usuarios.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken)
+            ?? throw new InvalidOperationException("Usuario no encontrado.");
+
+        var asignaciones = await dbContext.UsuariosRoles
+            .Where(ur => ur.UsuarioId == userId)
+            .ToListAsync(cancellationToken);
+        dbContext.UsuariosRoles.RemoveRange(asignaciones);
+        dbContext.Usuarios.Remove(entity);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (EsViolacionForeignKey(ex))
+        {
+            throw new UsuarioConReferenciasException(innerException: ex);
+        }
+    }
+
+    private static bool EsViolacionForeignKey(DbUpdateException ex)
+    {
+        var msg = ex.InnerException?.Message ?? ex.Message;
+        return ex.InnerException is PostgresException { SqlState: "23503" }
+            || msg.Contains("23503", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("foreign key", StringComparison.OrdinalIgnoreCase)
+            || msg.Contains("fk_", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DomainUsuario MapToDomain(EntityUsuario x) => new()

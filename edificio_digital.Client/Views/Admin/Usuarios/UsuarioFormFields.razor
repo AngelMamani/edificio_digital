@@ -1,21 +1,7 @@
-@using edificio_digital.Models.Domain.Usuarios
+@using edificio_digital.Models.Estructura.Dependencias
 @using edificio_digital.Models.Usuarios
 
 <div class="row g-3">
-    <div class="col-md-6">
-        <label class="form-label">Nombre de usuario</label>
-        @if (EsEdicion)
-        {
-            <InputText class="form-control" @bind-Value="EditModel!.NombreUsuario" />
-            <ValidationMessage For="@(() => EditModel!.NombreUsuario)" class="small text-danger" />
-        }
-        else
-        {
-            <InputText class="form-control" @bind-Value="CreateModel!.NombreUsuario" />
-            <ValidationMessage For="@(() => CreateModel!.NombreUsuario)" class="small text-danger" />
-        }
-    </div>
-
     <div class="col-md-6">
         <label class="form-label">Correo electrónico</label>
         @if (EsEdicion)
@@ -28,9 +14,10 @@
             <InputText class="form-control" @bind-Value="CreateModel!.Email" />
             <ValidationMessage For="@(() => CreateModel!.Email)" class="small text-danger" />
         }
+        <p class="small text-secondary mb-0 mt-1">El acceso al sistema se realiza con este correo.</p>
     </div>
 
-    <div class="col-12">
+    <div class="col-md-6">
         <label class="form-label">Nombre completo</label>
         @if (EsEdicion)
         {
@@ -53,47 +40,109 @@
         </div>
     }
 
-    <div class="col-md-6">
-        <label class="form-label">Tipo</label>
-        @if (EsEdicion)
+    <div class="col-12">
+        <label class="form-label d-block">Perfil de acceso</label>
+        <p class="small text-secondary mb-2">
+            Super Administrador (todo el sistema), Administrador (su dependencia) o Solicitante (reservas).
+        </p>
+        <div class="d-flex flex-wrap gap-4">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="@RadioGroupName" id="@($"{RadioGroupName}-super")"
+                       checked="@EsSuperAdmin"
+                       disabled="@DeshabilitarPerfil"
+                       @onchange="SeleccionarSuperAdminAsync" />
+                <label class="form-check-label" for="@($"{RadioGroupName}-super")">@Core.Roles.Display.SuperAdmin</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="@RadioGroupName" id="@($"{RadioGroupName}-admin")"
+                       checked="@EsAdmin"
+                       disabled="@DeshabilitarPerfil"
+                       @onchange="SeleccionarAdminAsync" />
+                <label class="form-check-label" for="@($"{RadioGroupName}-admin")">@Core.Roles.Display.Admin</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="@RadioGroupName" id="@($"{RadioGroupName}-solicitante")"
+                       checked="@EsSolicitante"
+                       disabled="@DeshabilitarPerfil"
+                       @onchange="SeleccionarSolicitanteAsync" />
+                <label class="form-check-label" for="@($"{RadioGroupName}-solicitante")">@Core.Roles.Display.Solicitante</label>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(ErrorPerfilAcceso))
         {
-            <InputSelect class="form-select" @bind-Value="EditModel!.Tipo">
-                <option value="@UsuarioTipos.Usuario">@UsuarioTipos.Usuario</option>
-                <option value="@UsuarioTipos.Administrador">@UsuarioTipos.Administrador</option>
-            </InputSelect>
-        }
-        else
-        {
-            <InputSelect class="form-select" @bind-Value="CreateModel!.Tipo">
-                <option value="@UsuarioTipos.Usuario">@UsuarioTipos.Usuario</option>
-                <option value="@UsuarioTipos.Administrador">@UsuarioTipos.Administrador</option>
-            </InputSelect>
+            <div class="small text-danger mt-1">@ErrorPerfilAcceso</div>
         }
     </div>
 
-    <div class="col-12">
-        <label class="form-label d-block">Roles</label>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="rol-admin"
-                   checked="@RolAdminSeleccionado"
-                   @onchange="e => RolAdminSeleccionadoChanged.InvokeAsync((bool)(e.Value ?? false))" />
-            <label class="form-check-label" for="rol-admin">@Core.Roles.Display.Admin</label>
+    @if (RequiereDependencia)
+    {
+        <div class="col-md-6">
+            <label class="form-label">Dependencia</label>
+            <InputSelect class="form-select" @bind-Value="DependenciaIdSeleccionada">
+                <option value="">— Selecciona —</option>
+                @foreach (var dep in DependenciasActivas)
+                {
+                    <option value="@dep.Id">@dep.Nombre</option>
+                }
+            </InputSelect>
+            @if (!string.IsNullOrWhiteSpace(ErrorDependencia))
+            {
+                <div class="small text-danger mt-1">@ErrorDependencia</div>
+            }
+            else if (DependenciasActivas.Count == 0)
+            {
+                <p class="small text-warning mb-0 mt-1">No hay dependencias activas. Crea una antes de asignar administradores.</p>
+            }
         </div>
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="rol-solicitante"
-                   checked="@RolSolicitanteSeleccionado"
-                   @onchange="e => RolSolicitanteSeleccionadoChanged.InvokeAsync((bool)(e.Value ?? false))" />
-            <label class="form-check-label" for="rol-solicitante">@Core.Roles.Display.Solicitante</label>
-        </div>
-    </div>
+    }
 </div>
 
 @code {
+    [Parameter] public string? ErrorPerfilAcceso { get; set; }
+    [Parameter] public string? ErrorDependencia { get; set; }
     [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public bool DeshabilitarPerfil { get; set; }
     [Parameter] public CrearUsuarioRequestDto? CreateModel { get; set; }
     [Parameter] public ActualizarUsuarioRequestDto? EditModel { get; set; }
-    [Parameter] public bool RolAdminSeleccionado { get; set; }
-    [Parameter] public EventCallback<bool> RolAdminSeleccionadoChanged { get; set; }
-    [Parameter] public bool RolSolicitanteSeleccionado { get; set; }
-    [Parameter] public EventCallback<bool> RolSolicitanteSeleccionadoChanged { get; set; }
+    [Parameter] public IReadOnlyList<DependenciaListItemDto> DependenciasCatalogo { get; set; } = [];
+    [Parameter] public string PerfilSeleccionado { get; set; } = Core.Roles.Solicitante;
+    [Parameter] public EventCallback<string> PerfilSeleccionadoChanged { get; set; }
+
+    private string RadioGroupName => EsEdicion ? "perfil-usuario-editar" : "perfil-usuario-crear";
+
+    private IReadOnlyList<DependenciaListItemDto> DependenciasActivas =>
+        DependenciasCatalogo.Where(d => d.Activo).OrderBy(d => d.Nombre).ToList();
+
+    private bool RequiereDependencia =>
+        UsuarioRolesFormHelper.RequiereDependencia(PerfilSeleccionado);
+
+    private bool EsSuperAdmin =>
+        PerfilSeleccionado.Equals(Core.Roles.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+
+    private bool EsAdmin =>
+        PerfilSeleccionado.Equals(Core.Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+    private bool EsSolicitante =>
+        PerfilSeleccionado.Equals(Core.Roles.Solicitante, StringComparison.OrdinalIgnoreCase);
+
+    private Guid? DependenciaIdSeleccionada
+    {
+        get => EsEdicion ? EditModel?.DependenciaId : CreateModel?.DependenciaId;
+        set
+        {
+            if (EsEdicion && EditModel is not null)
+                EditModel.DependenciaId = value;
+            else if (CreateModel is not null)
+                CreateModel.DependenciaId = value;
+        }
+    }
+
+    private Task SeleccionarSuperAdminAsync() =>
+        PerfilSeleccionadoChanged.InvokeAsync(Core.Roles.SuperAdmin);
+
+    private Task SeleccionarAdminAsync() =>
+        PerfilSeleccionadoChanged.InvokeAsync(Core.Roles.Admin);
+
+    private Task SeleccionarSolicitanteAsync() =>
+        PerfilSeleccionadoChanged.InvokeAsync(Core.Roles.Solicitante);
 }

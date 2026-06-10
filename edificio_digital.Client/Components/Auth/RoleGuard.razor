@@ -17,7 +17,8 @@ else if (_estado == EstadoGuardia.Permitido)
 }
 
 @code {
-    [Parameter, EditorRequired] public string RequiredRole { get; set; } = string.Empty;
+    [Parameter] public string RequiredRole { get; set; } = string.Empty;
+    [Parameter] public IReadOnlyList<string>? AllowedRoles { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private EstadoGuardia _estado = EstadoGuardia.Comprobando;
@@ -55,7 +56,16 @@ else if (_estado == EstadoGuardia.Permitido)
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(RequiredRole) && !user.IsInRole(RequiredRole))
+        if (AllowedRoles is { Count: > 0 })
+        {
+            if (!AllowedRoles.Any(user.IsInRole))
+            {
+                _redirigiendo = true;
+                Nav.NavigateTo(AppConstants.BlazorRoutes.AccessDenied, replace: true);
+                return;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(RequiredRole) && !user.IsInRole(RequiredRole))
         {
             _redirigiendo = true;
             Nav.NavigateTo(AppConstants.BlazorRoutes.AccessDenied, replace: true);

@@ -1,7 +1,7 @@
 ﻿@page "/admin"
 @using AppConstants = edificio_digital.Client.Common.ClientAppConstants
 @using edificio_digital.Models.Usuarios
-@inject HttpClient Http
+@inject IUsuarioApiClient UsuarioApi
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -21,7 +21,10 @@
 
     <div class="ed-admin-dashboard__toolbar" role="group" aria-label="Acciones rápidas del panel">
         <div class="ed-admin-quick-actions">
-            <button type="button" class="btn btn-sm btn-ed-accent text-white" @onclick="IrANuevoUsuario">+ Nuevo usuario</button>
+            @if (esSuperAdmin)
+            {
+                <button type="button" class="btn btn-sm btn-ed-accent text-white" @onclick="IrANuevoUsuario">+ Nuevo usuario</button>
+            }
             <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="IrAReservas">Ver reservas</button>
             <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="IrAAuditoria">Ir a auditoría</button>
         </div>
@@ -122,28 +125,34 @@
     private string selectedFilter = "Todos";
     private DateTime lastUpdated = DateTime.UtcNow;
     private System.Timers.Timer? dashboardClock;
+    private bool esSuperAdmin;
+    private bool esAdminDependencia;
+
+    private IEnumerable<ModuloItem> ModulosVisibles =>
+        Modulos.Where(m => m.VisiblePara(esSuperAdmin, esAdminDependencia));
+
     private IEnumerable<ModuloItem> ModulosFiltrados =>
         selectedFilter == "Todos"
-            ? Modulos
-            : Modulos.Where(m => m.Categoria.Equals(selectedFilter, StringComparison.OrdinalIgnoreCase));
+            ? ModulosVisibles
+            : ModulosVisibles.Where(m => m.Categoria.Equals(selectedFilter, StringComparison.OrdinalIgnoreCase));
 
     private static readonly ModuloItem[] Modulos =
     [
         new("Usuarios", "Credenciales, roles y acceso institucional.", AppConstants.BlazorRoutes.AdminUsuarios, "Gestión",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>"""),
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>""", SoloSuperAdmin: true),
         new("Sedes", "Campus y sedes físicas de la institución.", AppConstants.BlazorRoutes.AdminSedes, "Gestión",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>"""),
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>""", SoloSuperAdmin: true),
         new("Edificios", "Estructura y edificios por sede.", AppConstants.BlazorRoutes.AdminEdificios, "Gestión",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/></svg>"""),
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="1"/></svg>""", SoloSuperAdmin: true),
         new("Pisos", "Niveles y distribución vertical.", AppConstants.BlazorRoutes.AdminPisos, "Gestión",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M4 14h16M4 8h16"/></svg>"""),
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M4 14h16M4 8h16"/></svg>""", SoloSuperAdmin: true),
         new("Dependencias", "Unidad o área responsable de cada ambiente.", AppConstants.BlazorRoutes.AdminDependencias, "Gestión",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>"""),
-        new("Ambientes", "Salas, laboratorios y espacios reservables.", AppConstants.BlazorRoutes.AdminAmbientes, "Gestión",
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14"/></svg>""", SoloSuperAdmin: true),
+        new("Ambientes", "Salas y espacios de tu dependencia.", AppConstants.BlazorRoutes.AdminAmbientes, "Gestión",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>"""),
-        new("Reservas", "Agenda, solicitudes y ocupación.", AppConstants.BlazorRoutes.AdminReservas, "Operación",
+        new("Reservas", "Aprueba y gestiona solicitudes de tu dependencia.", AppConstants.BlazorRoutes.AdminReservas, "Operación",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>"""),
-        new("Auditoría", "Historial de acciones y trazabilidad.", AppConstants.BlazorRoutes.AdminAuditoria, "Operación",
+        new("Auditoría", "Historial de acciones de tu dependencia.", AppConstants.BlazorRoutes.AdminAuditoria, "Operación",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>""")
     ];
 
@@ -166,15 +175,22 @@
 
     protected override async Task OnInitializedAsync()
     {
+        if (AuthStateTask is not null)
+        {
+            var user = (await AuthStateTask).User;
+            var nombre = UserClaims.GetDisplayName(user);
+            esSuperAdmin = UserClaims.IsSuperAdmin(user);
+            esAdminDependencia = UserClaims.IsAdminDependencia(user);
+
+            if (!string.IsNullOrWhiteSpace(nombre))
+            {
+                welcomeSubtitle = esAdminDependencia
+                    ? $"Bienvenido, {nombre}. Gestiona ambientes, reservas y auditoría de tu dependencia."
+                    : $"Bienvenido, {nombre}. Revisa el estado del campus y accede a cada módulo.";
+            }
+        }
+
         await RefreshDashboardAsync();
-
-        if (AuthStateTask is null) return;
-
-        var user = (await AuthStateTask).User;
-        var nombre = UserClaims.GetDisplayName(user);
-
-        if (!string.IsNullOrWhiteSpace(nombre))
-            welcomeSubtitle = $"Bienvenido, {nombre}. Revisa el estado del campus y accede a cada módulo.";
 
         dashboardClock = new System.Timers.Timer(30000);
         dashboardClock.Elapsed += async (_, _) =>
@@ -188,23 +204,28 @@
         dashboardClock.Start();
     }
 
-    private static List<StatItem> BuildStats(int? usuariosReales) =>
-    [
-        new("Usuarios", FormatCount(usuariosReales, 15), "Registrados en el sistema", usuariosReales is null),
-        new("Sedes", "2", "Campus y ubicaciones", true),
-        new("Edificios", "4", "Por sede", true),
-        new("Pisos", "12", "Niveles catalogados", true),
-        new("Ambientes", "24", "Salas y espacios", true),
-        new("Reservas activas / pendientes", "8", "3 pendientes · 5 activas", true)
-    ];
+    private static List<StatItem> BuildStats(int? usuariosReales, bool incluirEstructuraInstitucional)
+    {
+        var stats = new List<StatItem>();
+        if (incluirEstructuraInstitucional)
+        {
+            stats.Add(new("Usuarios", FormatCount(usuariosReales, 15), "Registrados en el sistema", usuariosReales is null));
+            stats.Add(new("Sedes", "2", "Campus y ubicaciones", true));
+            stats.Add(new("Edificios", "4", "Por sede", true));
+            stats.Add(new("Pisos", "12", "Niveles catalogados", true));
+        }
+
+        stats.Add(new("Ambientes", "24", incluirEstructuraInstitucional ? "Salas y espacios" : "De tu dependencia", true));
+        stats.Add(new("Reservas activas / pendientes", "8", "3 pendientes · 5 activas", true));
+        return stats;
+    }
 
     private async Task<int?> TryLoadUsuariosCountAsync()
     {
         try
         {
-            var lista = await Http.GetFromJsonAsync<List<UsuarioListItemDto>>(
-                Core.ApiRoutes.Usuarios.List);
-            return lista?.Count;
+            var lista = await UsuarioApi.ListAsync();
+            return lista.Count;
         }
         catch
         {
@@ -217,8 +238,8 @@
 
     private async Task RefreshDashboardAsync()
     {
-        var usuariosCount = await TryLoadUsuariosCountAsync();
-        Stats = BuildStats(usuariosCount);
+        int? usuariosCount = esSuperAdmin ? await TryLoadUsuariosCountAsync() : null;
+        Stats = BuildStats(usuariosCount, esSuperAdmin);
         lastUpdated = DateTime.UtcNow;
     }
 
@@ -227,7 +248,17 @@
     private void IrAAuditoria() => Nav.NavigateTo(AppConstants.BlazorRoutes.AdminAuditoria);
 
     private sealed record StatItem(string Label, string Value, string? Hint, bool IsPlaceholder);
-    private sealed record ModuloItem(string Title, string Description, string Route, string Categoria, string IconSvg);
+    private sealed record ModuloItem(
+        string Title,
+        string Description,
+        string Route,
+        string Categoria,
+        string IconSvg,
+        bool SoloSuperAdmin = false)
+    {
+        public bool VisiblePara(bool superAdmin, bool adminDependencia) =>
+            SoloSuperAdmin ? superAdmin : superAdmin || adminDependencia;
+    }
     private sealed record ReservaRecienteItem(string Ambiente, string Solicitante, string Fecha, string Estado, string EstadoCss);
     private sealed record ActividadItem(string Titulo, string Detalle, string Hace);
 

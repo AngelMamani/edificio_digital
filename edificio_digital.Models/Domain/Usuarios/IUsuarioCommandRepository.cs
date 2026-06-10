@@ -19,4 +19,6 @@ public interface IUsuarioCommandRepository
         Guid userId,
         IReadOnlyList<string> roleCodigos,
         CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid userId, CancellationToken cancellationToken = default);
 }

@@ -1,102 +1,137 @@
+@* Alta de usuario: feedback inmediato; persistencia API en segundo plano. *@
 @page "/admin/usuarios/nuevo"
-@using edificio_digital.Models.Usuarios
-@inject HttpClient Http
+@attribute [Authorize(Roles = "super_admin")]
 @inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject UsuarioListRefreshNotifier RefreshNotifier
+@inject IUsuarioApiClient UsuarioApi
+@inject IDependenciaApiClient DependenciaApi
 
 <PageTitle>Nuevo usuario · Admin</PageTitle>
 
-<PageHeader Title="Nuevo usuario"
-            Eyebrow="ADMIN"
-            Subtitle="Completa los datos y asigna al menos un rol." />
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando formulario"></div>
+}
+else
+{
+    <AdminModuleHero Title="Nuevo usuario" Eyebrow="ADMINISTRACIÓN" />
 
-<Alert Visible="true" Variant="info">
-    La cuenta del sistema usa <strong>admin@edificiodigital.com</strong> y usuario <strong>admin</strong>.
-    Para otro administrador, usa correo y nombre de usuario distintos (no edites la fila del admin del sistema para “crear” uno nuevo).
-</Alert>
+    <div class="card ed-card-glass ed-admin-form-card border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnSubmit="EnviarAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger small mb-3" />
+                <UsuarioFormFields CreateModel="model"
+                                   EsEdicion="false"
+                                   DependenciasCatalogo="dependenciasCatalogo"
+                                   @bind-PerfilSeleccionado="perfilSeleccionado"
+                                   ErrorPerfilAcceso="@errorPerfilAcceso"
+                                   ErrorDependencia="@errorDependencia" />
 
-<Alert Visible="@(!string.IsNullOrEmpty(message))" Variant="danger">@message</Alert>
-
-<div class="card ed-card-glass">
-    <div class="card-body p-4">
-        <EditForm Model="model" OnValidSubmit="GuardarAsync">
-            <DataAnnotationsValidator />
-            <UsuarioFormFields CreateModel="model"
-                               EsEdicion="false"
-                               RolAdminSeleccionado="rolAdmin"
-                               RolAdminSeleccionadoChanged="v => rolAdmin = v"
-                               RolSolicitanteSeleccionado="rolSolicitante"
-                               RolSolicitanteSeleccionadoChanged="v => rolSolicitante = v" />
-
-            <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary" disabled="@busy">
-                    @(busy ? "Guardando..." : "Crear usuario")
-                </button>
-                <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Cancelar</NavLink>
-            </div>
-        </EditForm>
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4">
+                        Crear usuario
+                    </button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.UsuariosList">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
     </div>
-</div>
+}
 
 @code {
     private CrearUsuarioRequestDto model = new();
-    private bool rolAdmin;
-    private bool rolSolicitante = true;
-    private string message = string.Empty;
-    private bool busy;
+    private List<DependenciaListItemDto> dependenciasCatalogo = [];
+    private string perfilSeleccionado = Core.Roles.Solicitante;
+    private string? errorPerfilAcceso;
+    private string? errorDependencia;
+    private bool cargando = true;
 
-    private async Task GuardarAsync()
+    protected override async Task OnInitializedAsync()
     {
-        message = string.Empty;
-        if (!SincronizarRoles())
-            return;
-
-        busy = true;
         try
         {
-            var response = await Http.PostAsJsonAsync(Core.ApiRoutes.Usuarios.Group, model);
-            if (response.IsSuccessStatusCode)
-            {
-                Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
-                return;
-            }
-
-            message = await LeerErrorAsync(response);
+            dependenciasCatalogo = (await DependenciaApi.ListAsync(soloActivas: false)).ToList();
         }
-        catch (Exception ex)
+        catch
         {
-            message = ex.Message;
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar las dependencias.");
         }
         finally
         {
-            busy = false;
+            cargando = false;
         }
     }
 
-    private bool SincronizarRoles()
+    private async Task EnviarAsync(EditContext editContext)
     {
-        model.Roles = [];
-        if (rolAdmin) model.Roles.Add(Core.Roles.Admin);
-        if (rolSolicitante) model.Roles.Add(Core.Roles.Solicitante);
+        errorPerfilAcceso = null;
+        errorDependencia = null;
 
-        if (model.Roles.Count == 0)
+        if (!UsuarioRolesFormHelper.TryBuildRolesFromPerfil(perfilSeleccionado, out var roles, out var errorRoles))
         {
-            message = "Selecciona al menos un rol.";
-            return false;
+            errorPerfilAcceso = errorRoles;
+            await Alerts.ShowErrorAsync("Perfil de acceso", errorRoles);
+            return;
         }
 
-        return true;
+        model.Roles = roles;
+
+        if (UsuarioRolesFormHelper.RequiereDependencia(perfilSeleccionado)
+            && (!model.DependenciaId.HasValue || model.DependenciaId == Guid.Empty))
+        {
+            errorDependencia = "Selecciona la dependencia que administrará este usuario.";
+            await Alerts.ShowErrorAsync("Dependencia", errorDependencia);
+            return;
+        }
+
+        if (!UsuarioRolesFormHelper.RequiereDependencia(perfilSeleccionado))
+            model.DependenciaId = null;
+
+        if (!editContext.Validate())
+        {
+            await Alerts.ShowErrorAsync("Formulario incompleto", "Revisa los campos marcados en rojo.");
+            return;
+        }
+
+        var payload = new CrearUsuarioRequestDto
+        {
+            Email = model.Email,
+            NombreCompleto = model.NombreCompleto,
+            Contrasena = model.Contrasena,
+            DependenciaId = model.DependenciaId,
+            Roles = roles
+        };
+
+        var clave = payload.Email.Trim().ToLowerInvariant();
+        var optimista = UsuarioListItemMapper.FromCreateRequest(payload);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.UsuariosList, replace: true);
+        _ = Alerts.ToastSuccessAsync("Usuario creado correctamente.");
+        _ = PersistirCreacionAsync(payload, clave);
     }
 
-    private static async Task<string> LeerErrorAsync(HttpResponseMessage response)
+    private async Task PersistirCreacionAsync(CrearUsuarioRequestDto payload, string clave)
     {
         try
         {
-            var result = await response.Content.ReadFromJsonAsync<UsuarioOperationResultDto>();
-            if (!string.IsNullOrWhiteSpace(result?.Message))
-                return result.Message;
-        }
-        catch { }
+            var result = await UsuarioApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.UsuarioId is Guid usuarioId)
+                    RefreshNotifier.CommitCreatedId(clave, usuarioId);
+                return;
+            }
 
-        return $"Error al guardar ({(int)response.StatusCode}).";
+            RefreshNotifier.RequestRollback(clave);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(clave);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
     }
 }

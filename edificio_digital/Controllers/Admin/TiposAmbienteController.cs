@@ -29,6 +29,7 @@ public class TiposAmbienteController(ITipoAmbienteService tipoAmbienteService) :
     }
 
     [HttpPost]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Create(
         [FromBody] CrearTipoAmbienteRequestDto request,
         CancellationToken cancellationToken)
@@ -44,6 +45,7 @@ public class TiposAmbienteController(ITipoAmbienteService tipoAmbienteService) :
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] ActualizarTipoAmbienteRequestDto request,
@@ -65,6 +67,7 @@ public class TiposAmbienteController(ITipoAmbienteService tipoAmbienteService) :
     }
 
     [HttpDelete("{id:guid}/permanente")]
+    [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> EliminarPermanente(Guid id, CancellationToken cancellationToken)
     {
         var result = await tipoAmbienteService.DeletePermanentlyAsync(id, cancellationToken);
