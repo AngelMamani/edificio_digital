@@ -1,5 +1,246 @@
 # Registro de cambios
 
+## 2026-05-27 — Home: dock de acciones del banner (presentable + interactivo)
+
+- Panel glass con borde gradiente animado, badge con pulso «en vivo».
+- CTA «Reservar ahora» con shimmer; chips Espacios/Horarios; «Cómo funciona» con chevron animado.
+- Entrada slide-up al cargar (`ed-home-banner--ready`).
+
+## 2026-05-27 — Home: banner a tamaño natural de imagen
+
+- Quitado `100dvh` y `object-fit: cover`; imagen `width: 100%` + `height: auto` (proporción real).
+- Desktop: `banner2.png` ancho completo. Móvil: `flyer.png` vía `<picture>`.
+- Barra de CTAs debajo del banner (flujo normal, no superpuesta).
+
+## 2026-05-27 — Home: banner pantalla completa + flyer móvil
+
+- Banner ocupa `100dvh` edge-to-edge; imagen con `object-fit: cover` (desktop).
+- Móvil (`≤768px`): `<picture>` cambia a `branding/flyer.png` con `object-fit: contain`.
+- Barra de CTAs superpuesta en la parte inferior con degradado.
+
+## 2026-05-27 — Home: primera sección = banner institucional interactivo
+
+- Reemplazado `HomeHeroSection` por `HomeBannerSection` en `Home.razor`.
+- Banner `branding/banner2.png` a ancho completo con efectos: ken burns, shine, parallax al cursor, partículas, barra de CTAs.
+- Asset registrado en `BrandingAssets.BannerPrincipalPath`.
+- JS: `initHomeBanner` en `public-home.js`.
+
+## 2026-05-27 — Nav: menú limpio + botones con paleta EDDI
+
+- Quitados Cómo funciona y Mis reservas del menú central.
+- Botones pill restaurados; Iniciar sesión en teal/magenta.
+
+## 2026-05-27 — Navbar rectangular full-width
+
+- Barra pegada arriba, ancho completo, sin pill ni bordes redondeados.
+- Logo | menú | acciones alineados en `ed-public-nav__inner`.
+- Franja gradiente inferior; drawer móvil rectangular.
+
+## 2026-05-27 — Nav: menú ampliado (Espacios, Horarios, Cómo funciona, Mis reservas)
+
+- Ambientes + Disponibilidad renombrados a Espacios + Horarios (flujo separado, labels claros).
+- Anclas: Cómo funciona, Contacto.
+
+## 2026-05-27 — Hero/nav: efectos dinámicos + logo separado de botones
+
+- Navbar: divisor vertical logo | botones, borde gradiente animado, sombra al scroll.
+- Hero: spotlight al cursor, beams, shimmer en «precisión», badge flotante.
+
+## 2026-05-27 — Nav: Contacto sin doble active + Mi cuenta con icono
+
+- Contacto es ancla `#contacto` (no NavLink) para no marcar Inicio a la vez.
+- Más separación entre botones del navbar.
+- Botón `btn-ed-account` con icono de usuario.
+
+## 2026-05-27 — Encabezado: estructura modular + responsive operativo
+
+- **Componentes:** `PublicNavBar`, `PublicNavActions`, `HomeHeroActions`, `HomeHeroQuickLinks`, `HomeHeroShowcase`.
+- **Móvil:** menú hamburguesa, drawer con enlaces y CTAs, botones hero full-width.
+- **UI:** grid de CTAs, subrayado dentro del botón, toolbar ordenado.
+
+## 2026-05-27 — Fix CSS calc partículas + tipografía bold encabezado
+
+- Corregido `calc()` inválido en `.ed-hero-pro__particle` (línea 1141).
+- Título hero 800/700, nav 600, botones hero 700.
+
+## 2026-05-27 — Hero/nav: espaciado botones + logo interactivo
+
+- Más separación entre CTAs, chips y botones del navbar.
+- Logo EDDI con tilt 3D al mover el cursor (navbar + panel hero).
+
+## 2026-05-27 — Hero/nav: subrayado animado al hover
+
+- Línea gradiente bajo botones del navbar, CTAs del hero y chips de acceso rápido.
+
+## 2026-05-27 — Hero pro: sin edificio 3D, panel visual EDDI
+
+- **Quitado:** `EdificioModelo3d` del encabezado principal.
+- **Nuevo panel:** logo EDDI, órbitas animadas, vista previa del portal (flujo + ambientes).
+- **Mantiene:** parallax, HUD flotantes, anillo gradiente, tilt al mouse.
+
+## 2026-05-27 — Hero pro: encabezado dinámico e interactivo
+
+- **Componente:** `HomeHeroSection` — grid animado, partículas, HUD flotante, anillo gradiente 3D.
+- **JS:** parallax al mouse, entrada escalonada, contadores en hero.
+- **UX:** chips de acceso rápido, botón shine, scroll hint.
+
+## 2026-05-27 — Paleta visual logo EDDI (portal público)
+
+- **Tokens:** `--ed-eddi-*` (rojo-naranja, teal-cyan, magenta-rosa, azul, dorado, crema).
+- **UI pública:** botones, hero, stats, pasos, footer y secciones alineados al logo.
+- **Admin:** sin cambios (mantiene tokens lila propios).
+
+## 2026-05-27 — Logo EDDI en encabezado público
+
+- **Asset:** `wwwroot/branding/logo-eddi-unamad.png` (host).
+- **Presentation:** `BrandingAssets` + `PublicBrandMark` (nav y login).
+
+## 2026-05-27 — Landing pública inspirada en portal CEPRE UNAMAD
+
+- **Hero:** malla aurora animada, reveal al scroll, botones pill.
+- **Marquee:** franja institucional desplazable (pausa al hover).
+- **Stats:** contadores animados al entrar en viewport.
+- **Pasos PASO 1–3:** tarjetas estilo portal institucional.
+- **Carrusel:** features con scroll-snap horizontal.
+- **JS:** `public-home.js` (IntersectionObserver, sin librerías extra).
+
+## 2026-05-27 — Accesos rápidos solicitante (funcionales)
+
+- **Mi cuenta:** flujo en 3 pasos (Ambientes → Horario → Reservar) + accesos de gestión con contadores.
+- **Ambientes:** catálogo con búsqueda, filtro por tipo y acciones Ver horario / Reservar.
+- **Enlaces:** query `?ambiente=` preselecciona ambiente en disponibilidad y reserva.
+- **Mis reservas:** filtros Todas / Pendientes / Aprobadas / Rechazadas.
+
+## 2026-05-27 — Mi cuenta (hub solicitante en portal público)
+
+- **Ruta:** `/mi-cuenta` — perfil, accesos rápidos, resumen de reservas y cierre de sesión.
+- **Login:** solicitante redirige a `/mi-cuenta` tras autenticarse (sin panel `/solicitante`).
+- **Legacy:** `/solicitante` abre Mi cuenta (requiere login).
+
+## 2026-05-27 — Portal público unificado (elimina panel `/solicitante`)
+
+- **Presentation:** reservas en `PublicLayout` — `/reservar`, `/mis-reservas`, `/disponibilidad`, `/ambientes`.
+- **Auth:** login con `returnUrl`; solicitante permanece en `/`; admin redirige a `/admin`.
+- **Legacy:** `/solicitante` → `/`; rutas `/solicitante/*` redirigen a las nuevas vistas.
+- **Eliminado:** `SolicitanteLayout`, carpeta `Views/Solicitante`, `SolicitanteSectionPlaceholder`.
+- **Sin cambios:** API `/api/solicitante/*`, rol `solicitante`, servicios de aplicación.
+
+## 2026-05-27 — Solicitante: anticipación y «todo el día» con horas
+
+- **Plazo:** reservas hasta 30 días de anticipación (`ReservaPlazos`); validación en API y UI.
+- **Todo el día:** muestra horas equivalentes del horario configurado; un día se guarda con rango completo visible en listados.
+
+## 2026-05-27 — Fix: horario admin no visible en solicitante (viernes, etc.)
+
+- **Causa:** el catálogo `franjas_horarias` no estaba vinculado al ambiente en `disponibilidades_ambiente`.
+- **Consulta:** fallback al catálogo global cuando el ambiente no tiene vínculo para ese día.
+- **Alta:** al crear horario de reserva se vincula automáticamente a ambientes publicables activos.
+
+## 2026-05-27 — Sincronización horario de reservas (admin → solicitante)
+
+- **Application:** `HorarioReservaConsultaService` — consulta ventanas por ambiente/fecha y valida reservas contra horario configurado.
+- **API:** `GET /api/solicitante/ambientes/{id}/horario-reserva?fecha=` y `GET /api/admin/disponibilidad/horario-reserva`.
+- **Reservas:** `ReservaService` rechaza solicitudes fuera del horario (misma regla para admin y solicitante).
+- **Client:** `NuevaReserva` y `/solicitante/disponibilidad` consultan horario en tiempo real.
+- **TODO:** UI admin para vincular ambientes ↔ horarios (`DisponibilidadAmbiente`).
+
+## 2026-05-27 — UI: «Franjas horarias» → «Horario de reservas»
+
+- **Presentation:** `HorarioReservasUiLabels` (textos admin); rutas/API/dominio `FranjaHoraria` sin cambios.
+- **Application:** mensajes de éxito/error alineados al nuevo nombre.
+
+## 2026-05-27 — Franjas horarias: eliminar + UI limpia
+
+- **API:** `DELETE /api/admin/disponibilidad/franjas-horarias/{id}`; bloqueo si tiene disponibilidades vinculadas.
+- **Client:** botón Eliminar (optimista); listado sin textos largos ni columna duración.
+
+## 2026-05-27 — Fix franjas: día siempre lunes + texto de ayuda
+
+- **Bug:** el `<select>` de día no propagaba `DiaSemana` al padre → todo se guardaba como lunes.
+- **UI:** bloque explicativo (una franja = un día; crear varias para lun–vie) y resumen antes de guardar.
+
+## 2026-05-27 — Fix franjas horarias: 400, binding y UX instantánea
+
+- **API:** DTOs usan `string` HH:mm (evita fallo JSON `TimeOnly` desde WASM).
+- **Form:** `@bind` correcto en inputs `type="time"`; validación con `FranjaHorariaHoras`.
+- **UX:** listado con caché + filtro local instantáneo; crear/editar optimista (navegación inmediata).
+
+## 2026-05-27 — UI: botón Regresar rojo (pill institucional)
+
+- **Componente:** `AdminBackLink` — pill rojo UNAMAD, icono chevron, hover con gradiente y sombra.
+- **CSS:** `.ed-admin-back-link` en `admin-layout.css` (usa `--ed-admin-red` del tema).
+
+## 2026-05-27 — UI: botón Regresar en módulos de configuración
+
+- **Componente:** `AdminBackLink` reutilizable en subpáginas admin.
+- **Páginas:** Apariencia, Franjas horarias (listado/crear/editar), Prioridades reserva.
+
+## 2026-05-27 — Franjas horarias: vertical slice (arquitectura limpia)
+
+- **Presentation:** `FranjasHorariasController` → `/api/admin/disponibilidad/franjas-horarias` (solo super admin).
+- **Application / Infrastructure:** reutiliza `IFranjaHorariaService` + `PostgreSqlFranjaHorariaRepository` existentes.
+- **Client:** `IFranjaHorariaApiClient`, listado con filtro por día, crear y editar en `/admin/configuracion/franjas-horarias`.
+- **Domain:** `FranjaHorariaDiasSemana.Nombre` y `Opciones()` para etiquetas de día.
+
+## 2026-05-27 — Apariencia: persistencia en PostgreSQL
+
+- **BD:** tabla `sistema.configuracion_apariencia` (fila única institucional); migración `AddConfiguracionApariencia`.
+- **API:** `GET /api/publico/configuracion/apariencia` (login sin auth); `PUT` y `POST .../restablecer` (solo super admin).
+- **Client:** `ConfiguracionAparienciaApiClient` + `ThemeService` carga/guarda vía API; `localStorage` solo como caché local.
+
+## 2026-06-11 — Configuración: apariencia interactiva + hub simplificado
+
+- **Hub** `/admin/configuracion`: solo Apariencia, Franjas horarias y Prioridades (sin módulos planificados ni tablas de arquitectura).
+- **Login:** modo oscuro en `/login` (navbar, card glass, inputs, títulos) vía `html[data-ed-theme="dark"]`.
+- **Client:** `UiThemeSettings`, `ThemeService`, `theme-interop.js`; variables CSS `--ed-theme-*` en `admin-layout.css`.
+
+## 2026-06-11 — Fix WASM 404 / SRI en desarrollo (refuerzo)
+
+- **Program.cs:** fallback dev `UseStaticFiles` apuntando al `_framework` del Client bin (evita 404 si MapStaticAssets queda desincronizado).
+- **scripts/dev-run.ps1:** mata puerto 5049, rebuild y `dotnet run`.
+- **app-startup.js:** limpia `caches` del navegador en reintento automático.
+- **appsettings.Development.json:** logging `Information` (menos ruido `dbug` en consola CMD).
+
+## 2026-06-11 — Fix WASM 404 / SRI en desarrollo
+
+- **Program.cs:** `MapStaticAssets().ShortCircuit()` para servir `/_framework/*` sin interferencias del pipeline.
+- **appsettings.Development.json:** `EnableStaticAssetsDevelopmentCaching: false` (evita caché agresiva de assets en dev).
+- **App.razor:** meta `no-cache` en Development.
+- **app-startup.js:** reintento automático una vez si falla descarga WASM/SRI (caché desincronizada tras rebuild).
+
+
+- **Client:** `/admin/configuracion` (solo super admin) — hub con módulos, tabla de capas y qué NO es configuración.
+- **Sub-rutas:** franjas horarias y prioridades reserva (placeholders; backend Domain/Service ya existe).
+- **Menú:** sección Sistema en sidebar + tarjeta en panel principal.
+
+## 2026-06-11 — Auditoría catálogo: Created/Updated By/At (RNF03, arquitectura limpia)
+
+- **Domain:** `IRegistroAuditable`, `RegistroAuditableAplicar`, columnas en 7 entidades estructura.
+- **Migración:** `AddAuditoriaTrazabilidadCatalogo` (`creado_en`, `creado_por_usuario_id`, `modificado_en`, `modificado_por_usuario_id`).
+- **Application:** servicios estructura marcan trazabilidad en Create/Update/SetActivo; `Trazabilidad` en DetailDto.
+- **Presentation:** controllers pasan `AuditoriaRegistroContexto` desde JWT; UI auditoría pestaña **Catálogo institucional**.
+- **API:** `GET /api/admin/auditoria/catalogo` — cambios recientes del catálogo por alcance dependencia.
+
+## 2026-05-27 — Fix bitácora: registro silencioso y filtro dependencia
+
+- `ReservaService`: log si falla bitácora; `registro_id` en minúsculas para coincidir con PostgreSQL.
+- Repo: `PerteneceADependenciaAsync` eficiente; filtro por dependencia con join GUID (no subquery `Contains` frágil).
+- UI: aviso de alcance (solo reservas por ahora), botón Actualizar, filtro sin tablas aún no auditadas.
+
+## 2026-05-27 — Módulo Auditoría Admin (RF12, RNF03)
+
+- **API:** `BitacoraAuditoriaController` y `HistorialLoginController` con `AdminScope` (super admin ve todo; admin dependencia filtrado).
+- **Entity:** filtro por dependencia en repos PostgreSQL (reservas/ambientes/actores; emails de usuarios en login).
+- **Service:** enriquecimiento `ActorNombre` en bitácora; registro automático en reservas (alta, cambio estado, cancelación) y en login (`AuthController`).
+- **Client:** `IAuditoriaApiClient`, `AuditoriaListAdminService`, `/admin/auditoria` con pestañas Bitácora y Accesos.
+- **TODO:** auditar CRUD estructura y usuarios (sedes, ambientes, etc.) en siguientes iteraciones.
+
+## 2026-05-27 — Módulo Reservas (RF08) — vertical slice operativo
+
+- **Service:** conflicto de horarios (`ReservaSolapamiento`), transiciones de estado, listado enriquecido, filtro por dependencia del ambiente.
+- **API:** `Admin/ReservasController` (listar, aprobar/rechazar); `Solicitante/ReservasController` (crear, listar, cancelar); `Solicitante/AmbientesController` (publicables).
+- **Client:** `IReservaApiClient`, listados admin y solicitante, formulario nueva reserva, panel solicitante con datos reales.
+
 ## 2026-05-27 — Alcance admin de dependencia vs super admin
 
 - Badge **Sistema**: solo cuenta reservada `amamanim@unamad.edu.pe` (no todos los super admin).
@@ -564,7 +805,8 @@ Módulo **Estructura** completo en Domain (5 entidades). Siguiente módulo DER s
 
 - [ ] Endpoints REST según `AppConstants.ApiRoutes.Usuarios`.
 - [ ] Formularios Blazor (RF10).
-- [ ] Auditoría altas/cambios (RNF03).
+- [x] Auditoría reservas y login (RNF03 parcial — bitácora + historial login).
+- [ ] Auditoría CRUD estructura y usuarios (sedes, ambientes, usuarios).
 
 ## 2026-05-19 — Application · Comentarios `//` en Service
 
@@ -765,3 +1007,17 @@ Módulo **Estructura** completo en Domain (5 entidades). Siguiente módulo DER s
 - Init por **id de canvas** (`edificio-hero-canvas`) + espera de tamaño del contenedor.
 - Canvas en capa `ed-hero-3d__stage` sobre el gradiente.
 - Respaldo **CSS 3D** del edificio (pilares rojos + vidrio) si WebGL falla; se oculta al cargar Three.
+
+## 2026-06-11 — Auditoría trazabilidad catálogo estructura (RNF03)
+
+- **Dominio**: 7 entidades de `Estructura` implementan `IRegistroAuditable` (`CreadoEn`, `CreadoPorUsuarioId`, `ModificadoEn`, `ModificadoPorUsuarioId`).
+- **EF**: modelos en `model/estructura/` con `[Column]` snake_case; `AppDbContext` mapea columnas y FK opcional a `Usuario` (`OnDelete SetNull`).
+- **Repositorios**: `MapToDomain`, `MapToEntity` y `UpdateAsync` actualizados en los 7 `PostgreSql*Repository` de `Entity/Estructura`.
+- **Migración**: `AddAuditoriaTrazabilidadCatalogo` (columnas nullable en tablas `estructura.*`).
+
+## 2026-06-11 — Application + Presentation: trazabilidad estructura
+
+- **DTOs**: `Trazabilidad` (`AuditoriaTrazabilidadDto`) en los 7 `*DetailDto` de estructura (Sedes, Edificios, Pisos, Dependencias, TiposAmbiente, TiposEquipo, Ambientes).
+- **Interfaces** (`Service/Estructura/`): parámetro opcional `AuditoriaRegistroContexto? auditoria` en `CreateAsync`, `UpdateAsync` y `SetActivoAsync` (Ambientes: `SetEstadoAsync`).
+- **Servicios**: `RegistroAuditableAplicar` en alta/actualización; `SetActivo`/`SetEstado` usan `UpdateAsync` con `PreservarCreacion` + `MarcarModificacion`; `GetByIdAsync` mapea con `AuditoriaTrazabilidadMapper` + `IUsuarioQueryRepository`.
+- **Controllers Admin** (7): `HttpContext.CrearContextoAuditoria(User)` en Create/Update/Desactivar (SetActivo). Sin cambios en Usuarios ni Reservas.

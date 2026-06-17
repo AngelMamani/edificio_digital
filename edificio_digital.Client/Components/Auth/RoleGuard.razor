@@ -52,7 +52,7 @@ else if (_estado == EstadoGuardia.Permitido)
         {
             await TokenStorage.RemoveAccessTokenAsync();
             _redirigiendo = true;
-            Nav.NavigateTo(AppConstants.BlazorRoutes.Login, replace: true);
+            Nav.NavigateTo(LoginReturnUrl.ToLogin(Nav), replace: true);
             return;
         }
 

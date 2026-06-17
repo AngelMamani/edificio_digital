@@ -1,36 +1,11 @@
 @inherits LayoutComponentBase
 @using edificio_digital.Client.Auth
+@using edificio_digital.Client.Common
+@using Core = edificio_digital.Models.Common.AppConstants
+@inject NavigationManager Nav
 
 <div class="layout-public d-flex flex-column min-vh-100">
-    <header class="ed-public-nav-wrap">
-        <nav class="ed-public-nav" aria-label="Navegación principal">
-            <a class="ed-public-nav__brand" href="@AppConstants.BlazorRoutes.Home">
-                <PublicBrandMark />
-                <span class="ed-public-nav__title">Edificio Digital</span>
-            </a>
-
-            <ul class="ed-public-nav__menu">
-                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#inicio")" Match="NavLinkMatch.All">Inicio</NavLink></li>
-                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#ambientes")">Ambientes</NavLink></li>
-                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#disponibilidad")">Disponibilidad</NavLink></li>
-                <li class="nav-item"><NavLink class="nav-link" href="@($"{AppConstants.BlazorRoutes.Home}#contacto")">Contacto</NavLink></li>
-            </ul>
-
-            <div class="ed-public-nav__actions">
-                <AuthorizeView>
-                    <NotAuthorized>
-                        <a class="btn btn-ed-nav-link btn-sm" href="@AppConstants.BlazorRoutes.Login">Iniciar sesión</a>
-                        <a class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Login">
-                            Reservar ambiente <span aria-hidden="true">→</span>
-                        </a>
-                    </NotAuthorized>
-                    <Authorized>
-                        <a class="btn btn-outline-primary btn-sm" href="@RoleNavigation.ResolveHomeRoute(context.User)">Ir a mi panel</a>
-                    </Authorized>
-                </AuthorizeView>
-            </div>
-        </nav>
-    </header>
+    <PublicNavBar />
 
     <main class="layout-public__main flex-grow-1">
         @Body
@@ -47,11 +22,12 @@
                     </p>
                 </div>
                 <div class="col-6 col-lg-2">
-                    <p class="fw-medium text-white small mb-2">Producto</p>
+                    <p class="fw-medium text-white small mb-2">Reservas</p>
                     <ul class="list-unstyled small mb-0">
-                        <li class="mb-1"><a href="@($"{AppConstants.BlazorRoutes.Home}#ambientes")">Ambientes</a></li>
-                        <li class="mb-1"><a href="@($"{AppConstants.BlazorRoutes.Home}#disponibilidad")">Disponibilidad</a></li>
-                        <li class="mb-1"><a href="@AppConstants.BlazorRoutes.Login">Acceso</a></li>
+                        <li class="mb-1"><a href="@AppConstants.BlazorRoutes.AmbientesReservables">Ambientes</a></li>
+                        <li class="mb-1"><a href="@AppConstants.BlazorRoutes.ConsultarDisponibilidad">Disponibilidad</a></li>
+                        <li class="mb-1"><a href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.MiCuenta)">Mi cuenta</a></li>
+                        <li class="mb-1"><a href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.Reservar)">Reservar</a></li>
                     </ul>
                 </div>
                 <div class="col-6 col-lg-2">
@@ -65,8 +41,7 @@
                 <div class="col-lg-4">
                     <p class="fw-medium text-white small mb-2">Seguridad</p>
                     <p class="small mb-0 opacity-75">
-                        Autenticación institucional, auditoría de reservas y roles separados para
-                        administración y solicitudes.
+                        Autenticación institucional, auditoría de reservas y panel administrativo separado.
                     </p>
                 </div>
             </div>
@@ -77,3 +52,9 @@
         </div>
     </footer>
 </div>
+
+@code {
+    [Inject] private ThemeService Theme { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync() => await Theme.InitializeAsync();
+}

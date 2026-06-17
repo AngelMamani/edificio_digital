@@ -1,3 +1,4 @@
+using edificio_digital.Models.Auditoria;
 using edificio_digital.Models.Estructura.Ambientes;
 
 namespace edificio_digital.Service.Estructura.Ambientes;
@@ -18,18 +19,21 @@ public interface IAmbienteService
     // Alta: piso y dependencia activos, tipo/estado válidos, código único en el piso.
     Task<AmbienteOperationResultDto> CreateAsync(
         CrearAmbienteRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Actualiza datos del ambiente.
     Task<AmbienteOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarAmbienteRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Cambia estado (ACTIVO, BLOQUEADO, INACTIVO).
     Task<AmbienteOperationResultDto> SetEstadoAsync(
         Guid id,
         string estado,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     Task<AmbienteOperationResultDto> DeletePermanentlyAsync(

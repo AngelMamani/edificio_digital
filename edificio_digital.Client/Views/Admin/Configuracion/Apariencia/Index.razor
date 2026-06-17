@@ -1,0 +1,197 @@
+@page "/admin/configuracion/apariencia"
+@inject ThemeService Theme
+@implements IDisposable
+
+<PageTitle>Apariencia · Configuración</PageTitle>
+
+<RoleGuard AllowedRoles="@(new[] { Core.Roles.SuperAdmin })">
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Configuracion" Label="Regresar a configuración" />
+    <AdminModuleHero Title="Apariencia del panel" Eyebrow="CONFIGURACIÓN" />
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Modo y colores</h2>
+
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" role="switch" id="ed-theme-dark"
+                               checked="@draft.DarkMode" @onchange="OnDarkModeChanged" />
+                        <label class="form-check-label" for="ed-theme-dark">Fondo oscuro</label>
+                    </div>
+
+                    <div class="row g-3">
+                        @foreach (var field in ColorFields)
+                        {
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold" for="@field.Id">@field.Label</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="color" class="form-control form-control-color ed-theme-color-input"
+                                           id="@field.Id" value="@GetFieldValue(field.Key)"
+                                           @oninput="e => OnColorChanged(field.Key, e)" />
+                                    <input type="text" class="form-control font-monospace"
+                                           value="@GetFieldValue(field.Key)"
+                                           maxlength="7"
+                                           @onchange="e => OnHexChanged(field.Key, e)" />
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="button" class="btn btn-primary" @onclick="SaveAsync">Guardar preferencias</button>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="ResetAsync">Restablecer UNAMAD</button>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(status))
+                    {
+                        <p class="small text-success mb-0 mt-3" role="status">@status</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm ed-theme-preview-card">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Vista previa en vivo</h2>
+                    <div class="ed-theme-preview-surface p-3 rounded-3 mb-3">
+                        <button type="button" class="btn btn-primary btn-sm me-2">Botón primario</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm">Secundario</button>
+                    </div>
+                    <div class="ed-admin-table-wrap">
+                        <table class="table ed-admin-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Columna</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Fila 1</td><td>Activo</td></tr>
+                                <tr><td>Fila 2</td><td>Pendiente</td></tr>
+                                <tr><td>Fila 3</td><td>Activo</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0 mt-3">
+                        Los cambios se aplican al instante. <strong>Guardar</strong> persiste en la base de datos institucional.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</RoleGuard>
+
+@code {
+    private UiThemeSettings draft = UiThemeSettings.CreateDefault();
+    private string? status;
+
+    private sealed record ColorField(string Key, string Id, string Label);
+
+    private static readonly ColorField[] ColorFields =
+    [
+        new("ButtonPrimary", "ed-c-btn", "Color botón primario"),
+        new("ButtonHover", "ed-c-btn-hover", "Color botón al pasar"),
+        new("TableHeaderBg", "ed-c-th-bg", "Fondo encabezado tabla"),
+        new("TableHeaderText", "ed-c-th-text", "Texto encabezado tabla"),
+        new("TableRowStripe", "ed-c-row-stripe", "Filas alternas"),
+        new("TableRowHover", "ed-c-row-hover", "Fila al pasar"),
+        new("SurfaceBg", "ed-c-surface", "Fondo del panel")
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Theme.InitializeAsync();
+        draft = Theme.Current.Clone();
+        Theme.Changed += OnThemeChanged;
+    }
+
+    private void OnThemeChanged() => InvokeAsync(StateHasChanged);
+
+    private string GetFieldValue(string key) => key switch
+    {
+        "ButtonPrimary" => draft.ButtonPrimary,
+        "ButtonHover" => draft.ButtonHover,
+        "TableHeaderBg" => draft.TableHeaderBg,
+        "TableHeaderText" => draft.TableHeaderText,
+        "TableRowStripe" => draft.TableRowStripe,
+        "TableRowHover" => draft.TableRowHover,
+        "SurfaceBg" => draft.SurfaceBg,
+        _ => "#000000"
+    };
+
+    private async Task OnDarkModeChanged(ChangeEventArgs e)
+    {
+        var activarOscuro = e.Value is true;
+        if (activarOscuro)
+        {
+            draft = UiThemeSettings.CreateDarkPreset();
+            draft.ButtonPrimary = Theme.Current.ButtonPrimary;
+            draft.ButtonHover = Theme.Current.ButtonHover;
+        }
+        else
+        {
+            draft = UiThemeSettings.CreateDefault();
+            draft.ButtonPrimary = Theme.Current.ButtonPrimary;
+            draft.ButtonHover = Theme.Current.ButtonHover;
+        }
+
+        status = null;
+        await Theme.PreviewAsync(draft);
+    }
+
+    private async Task OnColorChanged(string key, ChangeEventArgs e)
+    {
+        SetField(key, e.Value?.ToString());
+        status = null;
+        await Theme.PreviewAsync(draft);
+    }
+
+    private async Task OnHexChanged(string key, ChangeEventArgs e)
+    {
+        SetField(key, e.Value?.ToString());
+        status = null;
+        await Theme.PreviewAsync(draft);
+    }
+
+    private void SetField(string key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        var hex = value.Trim();
+        if (!hex.StartsWith('#')) hex = "#" + hex;
+        if (hex.Length != 7) return;
+
+        switch (key)
+        {
+            case "ButtonPrimary": draft.ButtonPrimary = hex; break;
+            case "ButtonHover": draft.ButtonHover = hex; break;
+            case "TableHeaderBg": draft.TableHeaderBg = hex; break;
+            case "TableHeaderText": draft.TableHeaderText = hex; break;
+            case "TableRowStripe": draft.TableRowStripe = hex; break;
+            case "TableRowHover": draft.TableRowHover = hex; break;
+            case "SurfaceBg": draft.SurfaceBg = hex; break;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var (success, message) = await Theme.SaveAsync(draft);
+        status = success
+            ? (string.IsNullOrWhiteSpace(message) ? "Preferencias guardadas en la base de datos." : message)
+            : message;
+        if (success)
+            draft = Theme.Current.Clone();
+    }
+
+    private async Task ResetAsync()
+    {
+        var (success, message) = await Theme.ResetAsync();
+        draft = Theme.Current.Clone();
+        status = success
+            ? (string.IsNullOrWhiteSpace(message) ? "Tema restablecido a los valores UNAMAD." : message)
+            : message;
+    }
+
+    public void Dispose() => Theme.Changed -= OnThemeChanged;
+}

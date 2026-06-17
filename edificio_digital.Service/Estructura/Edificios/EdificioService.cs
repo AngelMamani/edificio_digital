@@ -1,7 +1,11 @@
+using edificio_digital.Models.Auditoria;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Pisos;
 using edificio_digital.Models.Domain.Estructura.Sedes;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Edificios;
+using edificio_digital.Service.Auditoria;
 using edificio_digital.Service.Estructura.Pisos;
 
 namespace edificio_digital.Service.Estructura.Edificios;
@@ -13,7 +17,8 @@ public class EdificioService(
     IEdificioCommandRepository edificioCommandRepository,
     ISedeQueryRepository sedeQueryRepository,
     IPisoService pisoService,
-    IPisoCommandRepository pisoCommandRepository) : IEdificioService
+    IPisoCommandRepository pisoCommandRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : IEdificioService
 {
     // Lista edificios y mapea a DTO de fila.
     public async Task<IReadOnlyList<EdificioListItemDto>> ListAsync(
@@ -34,12 +39,25 @@ public class EdificioService(
     public async Task<EdificioDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var edificio = await edificioQueryRepository.GetByIdAsync(id, cancellationToken);
-        return edificio is null ? null : ToDetailDto(edificio);
+        if (edificio is null)
+            return null;
+
+        return new EdificioDetailDto
+        {
+            Id = edificio.Id,
+            SedeId = edificio.SedeId,
+            Codigo = edificio.Codigo,
+            Nombre = edificio.Nombre,
+            TotalPisos = edificio.TotalPisos,
+            Activo = edificio.Activo,
+            Trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(edificio, usuarioQueryRepository, cancellationToken)
+        };
     }
 
     // Alta de edificio con validación de sede y código único en la sede.
     public async Task<EdificioOperationResultDto> CreateAsync(
         CrearEdificioRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var sedeError = await ValidarSedeActivaAsync(request.SedeId, cancellationToken);
@@ -55,6 +73,7 @@ public class EdificioService(
             TotalPisos = request.TotalPisos,
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.MarcarCreacion(edificio, auditoria);
 
         var validationError = edificio.ValidarDatosBasicos();
         if (validationError is not null)
@@ -82,6 +101,7 @@ public class EdificioService(
     public async Task<EdificioOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarEdificioRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await edificioQueryRepository.GetByIdAsync(id, cancellationToken);
@@ -101,6 +121,8 @@ public class EdificioService(
             TotalPisos = request.TotalPisos,
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.PreservarCreacion(edificio, existing);
+        RegistroAuditableAplicar.MarcarModificacion(edificio, auditoria);
 
         var validationError = edificio.ValidarDatosBasicos();
         if (validationError is not null)
@@ -128,13 +150,26 @@ public class EdificioService(
     public async Task<EdificioOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await edificioQueryRepository.GetByIdAsync(id, cancellationToken);
         if (existing is null)
             return Fail("Edificio no encontrado.");
 
-        await edificioCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+        var edificio = new Edificio
+        {
+            Id = id,
+            SedeId = existing.SedeId,
+            Codigo = existing.Codigo,
+            Nombre = existing.Nombre,
+            TotalPisos = existing.TotalPisos,
+            Activo = activo
+        };
+        RegistroAuditableAplicar.PreservarCreacion(edificio, existing);
+        RegistroAuditableAplicar.MarcarModificacion(edificio, auditoria);
+
+        await edificioCommandRepository.UpdateAsync(edificio, cancellationToken);
 
         return new EdificioOperationResultDto
         {
@@ -199,17 +234,6 @@ public class EdificioService(
         Activo = e.Activo,
         TienePisos = tienePisos,
         TieneAmbientes = tieneAmbientes
-    };
-
-    // DTO detalle.
-    private static EdificioDetailDto ToDetailDto(Edificio e) => new()
-    {
-        Id = e.Id,
-        SedeId = e.SedeId,
-        Codigo = e.Codigo,
-        Nombre = e.Nombre,
-        TotalPisos = e.TotalPisos,
-        Activo = e.Activo
     };
 
     // Operación fallida con mensaje.

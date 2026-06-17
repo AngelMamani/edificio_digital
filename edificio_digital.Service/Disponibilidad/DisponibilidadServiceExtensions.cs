@@ -1,5 +1,6 @@
 using edificio_digital.Service.Disponibilidad.DisponibilidadesAmbiente;
 using edificio_digital.Service.Disponibilidad.FranjasHorarias;
+using edificio_digital.Service.Disponibilidad.HorarioReserva;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace edificio_digital.Service.Disponibilidad;
@@ -11,6 +12,7 @@ public static class DisponibilidadServiceExtensions
     {
         services.AddScoped<IFranjaHorariaService, FranjaHorariaService>();
         services.AddScoped<IDisponibilidadAmbienteService, DisponibilidadAmbienteService>();
+        services.AddScoped<IHorarioReservaConsultaService, HorarioReservaConsultaService>();
         return services;
     }
 }

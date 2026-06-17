@@ -2,6 +2,7 @@
 // No contiene reglas de negocio; delega en ISedeService (Application).
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Sedes;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.Sedes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +45,8 @@ public class SedesController(ISedeService sedeService) : ControllerBase
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await sedeService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await sedeService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -62,7 +64,8 @@ public class SedesController(ISedeService sedeService) : ControllerBase
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await sedeService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await sedeService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Sede no encontrada.")
@@ -79,7 +82,8 @@ public class SedesController(ISedeService sedeService) : ControllerBase
     [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
-        var result = await sedeService.SetActivoAsync(id, activo: false, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await sedeService.SetActivoAsync(id, activo: false, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Sede no encontrada.")

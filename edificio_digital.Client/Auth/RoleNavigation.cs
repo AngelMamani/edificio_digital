@@ -5,7 +5,7 @@ using Core = edificio_digital.Models.Common.AppConstants;
 namespace edificio_digital.Client.Auth;
 
 /// <summary>
-/// Resuelve la ruta del panel según el rol del usuario (super admin, admin o solicitante).
+/// Resuelve la ruta de inicio según rol. Solicitante permanece en el portal público.
 /// </summary>
 public static class RoleNavigation
 {
@@ -19,8 +19,10 @@ public static class RoleNavigation
 
         if (set.Contains(Core.Roles.SuperAdmin) || set.Contains(Core.Roles.Admin))
             return AppConstants.BlazorRoutes.AdminHome;
+
         if (set.Contains(Core.Roles.Solicitante))
-            return AppConstants.BlazorRoutes.SolicitanteHome;
+            return AppConstants.BlazorRoutes.MiCuenta;
+
         return AppConstants.BlazorRoutes.Home;
     }
 
@@ -31,15 +33,20 @@ public static class RoleNavigation
 
         if (user.IsInRole(Core.Roles.SuperAdmin) || user.IsInRole(Core.Roles.Admin))
             return AppConstants.BlazorRoutes.AdminHome;
+
         if (user.IsInRole(Core.Roles.Solicitante))
-            return AppConstants.BlazorRoutes.SolicitanteHome;
+            return AppConstants.BlazorRoutes.MiCuenta;
+
         return AppConstants.BlazorRoutes.Home;
     }
 
-    /// <summary>
-    /// Indica si la ruta es un panel protegido por rol.
-    /// </summary>
-    public static bool IsPanelRoute(string? relativeUri) =>
-        relativeUri?.StartsWith(AppConstants.BlazorRoutes.AdminHome, StringComparison.OrdinalIgnoreCase) == true
-        || relativeUri?.StartsWith(AppConstants.BlazorRoutes.SolicitanteHome, StringComparison.OrdinalIgnoreCase) == true;
+    public static bool IsAdminPanelRoute(string? relativeUri) =>
+        relativeUri?.StartsWith(AppConstants.BlazorRoutes.AdminHome, StringComparison.OrdinalIgnoreCase) == true;
+
+    public static bool IsSolicitante(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true && user.IsInRole(Core.Roles.Solicitante);
+
+    public static bool IsAdmin(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true
+        && (user.IsInRole(Core.Roles.SuperAdmin) || user.IsInRole(Core.Roles.Admin));
 }

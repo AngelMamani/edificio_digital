@@ -1,6 +1,7 @@
 // Adaptador HTTP (Presentation): expone casos de uso de Edificios vía REST.
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Edificios;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.Edificios;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,7 +42,8 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await edificioService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await edificioService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -58,7 +60,8 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await edificioService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await edificioService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Edificio no encontrado.")
@@ -74,7 +77,8 @@ public class EdificiosController(IEdificioService edificioService) : ControllerB
     [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
-        var result = await edificioService.SetActivoAsync(id, activo: false, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await edificioService.SetActivoAsync(id, activo: false, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Edificio no encontrado.")

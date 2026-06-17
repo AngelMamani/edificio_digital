@@ -82,6 +82,10 @@ public class PostgreSqlDependenciaRepository(AppDbContext dbContext)
         entity.Nombre = dependencia.Nombre;
         entity.Tipo = dependencia.Tipo;
         entity.Activo = dependencia.Activo;
+        entity.CreadoEn = dependencia.CreadoEn;
+        entity.CreadoPorUsuarioId = dependencia.CreadoPorUsuarioId;
+        entity.ModificadoEn = dependencia.ModificadoEn;
+        entity.ModificadoPorUsuarioId = dependencia.ModificadoPorUsuarioId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -127,7 +131,11 @@ public class PostgreSqlDependenciaRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         Tipo = x.Tipo,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     private static EntityDependencia MapToEntity(DomainDependencia x) => new()
@@ -137,6 +145,10 @@ public class PostgreSqlDependenciaRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         Tipo = x.Tipo,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 }

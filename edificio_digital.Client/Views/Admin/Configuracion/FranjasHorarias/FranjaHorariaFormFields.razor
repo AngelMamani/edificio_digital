@@ -1,0 +1,107 @@
+<div class="row g-3">
+    <div class="col-md-4">
+        <label class="form-label" for="ed-franja-dia">Día</label>
+        <select id="ed-franja-dia" class="form-select" value="@DiaSemana" @onchange="OnDiaSemanaChanged">
+            @foreach (var (valor, nombre) in FranjaHorariaDiasSemana.Opciones())
+            {
+                <option value="@valor">@nombre</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label" for="ed-franja-inicio">Inicio</label>
+        <input id="ed-franja-inicio" type="time" class="form-control" value="@HoraInicioTexto"
+               @onchange="OnHoraInicioChanged" />
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label" for="ed-franja-fin">Fin</label>
+        <input id="ed-franja-fin" type="time" class="form-control" value="@HoraFinTexto"
+               @onchange="OnHoraFinChanged" />
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorHorario))
+    {
+        <div class="col-12">
+            <p class="small text-danger mb-0" role="alert">@errorHorario</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int DiaSemana { get; set; } = 1;
+    [Parameter] public EventCallback<int> DiaSemanaChanged { get; set; }
+
+    [Parameter] public string HoraInicioTexto { get; set; } = "08:00";
+    [Parameter] public EventCallback<string> HoraInicioTextoChanged { get; set; }
+
+    [Parameter] public string HoraFinTexto { get; set; } = "18:00";
+    [Parameter] public EventCallback<string> HoraFinTextoChanged { get; set; }
+
+    private string? errorHorario;
+
+    private async Task OnDiaSemanaChanged(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var dia) || !FranjaHorariaDiasSemana.EsValido(dia))
+            return;
+
+        DiaSemana = dia;
+        await DiaSemanaChanged.InvokeAsync(DiaSemana);
+    }
+
+    private async Task OnHoraInicioChanged(ChangeEventArgs e)
+    {
+        HoraInicioTexto = FranjaHorariaHoras.Normalizar(e.Value?.ToString()) is { Length: > 0 } v
+            ? v
+            : HoraInicioTexto;
+        await HoraInicioTextoChanged.InvokeAsync(HoraInicioTexto);
+    }
+
+    private async Task OnHoraFinChanged(ChangeEventArgs e)
+    {
+        HoraFinTexto = FranjaHorariaHoras.Normalizar(e.Value?.ToString()) is { Length: > 0 } v
+            ? v
+            : HoraFinTexto;
+        await HoraFinTextoChanged.InvokeAsync(HoraFinTexto);
+    }
+
+    public bool TryValidar(out string? mensaje)
+    {
+        errorHorario = null;
+        mensaje = null;
+
+        var errInicio = FranjaHorariaHoras.ValidarFormato(HoraInicioTexto, "hora de inicio");
+        if (errInicio is not null)
+        {
+            errorHorario = mensaje = errInicio;
+            _ = InvokeAsync(StateHasChanged);
+            return false;
+        }
+
+        var errFin = FranjaHorariaHoras.ValidarFormato(HoraFinTexto, "hora de fin");
+        if (errFin is not null)
+        {
+            errorHorario = mensaje = errFin;
+            _ = InvokeAsync(StateHasChanged);
+            return false;
+        }
+
+        if (!FranjaHorariaHoras.TryParse(HoraInicioTexto, out var inicio) ||
+            !FranjaHorariaHoras.TryParse(HoraFinTexto, out var fin))
+        {
+            errorHorario = mensaje = "Horario no válido.";
+            _ = InvokeAsync(StateHasChanged);
+            return false;
+        }
+
+        if (fin <= inicio)
+        {
+            errorHorario = mensaje = "La hora fin debe ser posterior al inicio.";
+            _ = InvokeAsync(StateHasChanged);
+            return false;
+        }
+
+        return true;
+    }
+}

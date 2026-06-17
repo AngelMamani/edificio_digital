@@ -1,3 +1,5 @@
+using edificio_digital.Models.Auditoria;
+
 namespace edificio_digital.Models.Estructura.Edificios;
 
 public class EdificioDetailDto
@@ -8,4 +10,5 @@ public class EdificioDetailDto
     public string Nombre { get; set; } = string.Empty;
     public int TotalPisos { get; set; }
     public bool Activo { get; set; }
+    public AuditoriaTrazabilidadDto? Trazabilidad { get; set; }
 }

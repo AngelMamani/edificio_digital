@@ -11,4 +11,7 @@ public static class ReservaEstados
 
     public static bool EsValido(string estado) =>
         estado is Pendiente or Aprobada or Rechazada or Cancelada or EnUso or Finalizada;
+
+    public static bool BloqueaDisponibilidad(string estado) =>
+        estado is Pendiente or Aprobada or EnUso;
 }

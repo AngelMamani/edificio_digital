@@ -1,10 +1,12 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.Edificios;
 
 /// <summary>
 /// Edificio dentro de una sede (RF01 — infraestructura física).
 /// Tabla DER: <c>edificios</c>. Índice único: (sede_id, codigo).
 /// </summary>
-public class Edificio
+public class Edificio : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public Guid SedeId { get; set; }
@@ -15,6 +17,10 @@ public class Edificio
     public int TotalPisos { get; set; } = 1;
 
     public bool Activo { get; set; } = true;
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public const int TotalPisosMinimo = 1;
     public const int TotalPisosMaximo = 100;

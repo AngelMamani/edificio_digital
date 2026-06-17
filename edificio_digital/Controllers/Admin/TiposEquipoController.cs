@@ -1,5 +1,6 @@
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.TiposEquipo;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.TiposEquipo;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +38,8 @@ public class TiposEquipoController(ITipoEquipoService tipoEquipoService) : Contr
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await tipoEquipoService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await tipoEquipoService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -53,7 +55,8 @@ public class TiposEquipoController(ITipoEquipoService tipoEquipoService) : Contr
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await tipoEquipoService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await tipoEquipoService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Tipo de equipo no encontrado.")

@@ -1,16 +1,22 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.Sedes;
 
 /// <summary>
 /// Sede institucional (RF01 — base del árbol sede → edificio → piso → ambiente).
 /// Tabla DER: <c>sedes</c>.
 /// </summary>
-public class Sede
+public class Sede : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
     public string? Direccion { get; set; }
     public bool Activo { get; set; } = true;
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();

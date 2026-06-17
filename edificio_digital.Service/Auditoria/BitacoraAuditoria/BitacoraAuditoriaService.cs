@@ -15,6 +15,7 @@ public class BitacoraAuditoriaService(
     public async Task<IReadOnlyList<BitacoraAuditoriaListItemDto>> ListAsync(
         string? tabla = null,
         Guid? actorUsuarioId = null,
+        Guid? dependenciaAmbitoId = null,
         DateTime? desde = null,
         DateTime? hasta = null,
         CancellationToken cancellationToken = default)
@@ -24,16 +25,28 @@ public class BitacoraAuditoriaService(
             : BitacoraAuditoriaRegistro.NormalizarTabla(tabla);
 
         var items = await bitacoraRepository.ListAsync(
-            tablaFiltro, actorUsuarioId, desde, hasta, cancellationToken);
-        return items.Select(ToListItemDto).ToList();
+            tablaFiltro, actorUsuarioId, dependenciaAmbitoId, desde, hasta, cancellationToken);
+
+        var actores = await CargarNombresActoresAsync(items, cancellationToken);
+        return items.Select(b => ToListItemDto(b, actores)).ToList();
     }
+
+    public Task<bool> PerteneceADependenciaAsync(
+        Guid id,
+        Guid dependenciaId,
+        CancellationToken cancellationToken = default) =>
+        bitacoraRepository.PerteneceADependenciaAsync(id, dependenciaId, cancellationToken);
 
     public async Task<BitacoraAuditoriaDetailDto?> GetByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
         var item = await bitacoraQueryRepository.GetByIdAsync(id, cancellationToken);
-        return item is null ? null : ToDetailDto(item);
+        if (item is null)
+            return null;
+
+        var actores = await CargarNombresActoresAsync([item], cancellationToken);
+        return ToDetailDto(item, actores);
     }
 
     public async Task<BitacoraAuditoriaOperationResultDto> RegistrarAsync(
@@ -72,17 +85,48 @@ public class BitacoraAuditoriaService(
         };
     }
 
-    private static BitacoraAuditoriaListItemDto ToListItemDto(BitacoraAuditoriaRegistro b) => new()
+    private async Task<IReadOnlyDictionary<Guid, string>> CargarNombresActoresAsync(
+        IReadOnlyList<BitacoraAuditoriaRegistro> items,
+        CancellationToken cancellationToken)
+    {
+        var ids = items
+            .Where(x => x.ActorUsuarioId.HasValue)
+            .Select(x => x.ActorUsuarioId!.Value)
+            .Distinct()
+            .ToList();
+
+        if (ids.Count == 0)
+            return new Dictionary<Guid, string>();
+
+        var map = new Dictionary<Guid, string>();
+        foreach (var actorId in ids)
+        {
+            var usuario = await usuarioQueryRepository.GetByIdAsync(actorId, cancellationToken);
+            if (usuario is not null)
+                map[actorId] = usuario.NombreCompleto;
+        }
+
+        return map;
+    }
+
+    private static BitacoraAuditoriaListItemDto ToListItemDto(
+        BitacoraAuditoriaRegistro b,
+        IReadOnlyDictionary<Guid, string> actores) => new()
     {
         Id = b.Id,
         FechaHora = b.FechaHora,
         Tabla = b.Tabla,
         RegistroId = b.RegistroId,
         Accion = b.Accion,
-        ActorUsuarioId = b.ActorUsuarioId
+        ActorUsuarioId = b.ActorUsuarioId,
+        ActorNombre = b.ActorUsuarioId is Guid actorId && actores.TryGetValue(actorId, out var nombre)
+            ? nombre
+            : null
     };
 
-    private static BitacoraAuditoriaDetailDto ToDetailDto(BitacoraAuditoriaRegistro b) => new()
+    private static BitacoraAuditoriaDetailDto ToDetailDto(
+        BitacoraAuditoriaRegistro b,
+        IReadOnlyDictionary<Guid, string> actores) => new()
     {
         Id = b.Id,
         FechaHora = b.FechaHora,
@@ -93,7 +137,10 @@ public class BitacoraAuditoriaService(
         ValoresNuevosJson = b.ValoresNuevosJson,
         DireccionIp = b.DireccionIp,
         AgenteUsuario = b.AgenteUsuario,
-        ActorUsuarioId = b.ActorUsuarioId
+        ActorUsuarioId = b.ActorUsuarioId,
+        ActorNombre = b.ActorUsuarioId is Guid actorId && actores.TryGetValue(actorId, out var nombre)
+            ? nombre
+            : null
     };
 
     private static BitacoraAuditoriaOperationResultDto Fail(string message) => new()

@@ -121,7 +121,7 @@
 
     private string welcomeSubtitle = "Gestiona la infraestructura, usuarios y reservas del campus.";
     private List<StatItem> Stats = [];
-    private readonly string[] FiltrosModulo = ["Todos", "Gestión", "Operación"];
+    private readonly string[] FiltrosModulo = ["Todos", "Gestión", "Operación", "Sistema"];
     private string selectedFilter = "Todos";
     private DateTime lastUpdated = DateTime.UtcNow;
     private System.Timers.Timer? dashboardClock;
@@ -153,7 +153,9 @@
         new("Reservas", "Aprueba y gestiona solicitudes de tu dependencia.", AppConstants.BlazorRoutes.AdminReservas, "Operación",
             """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>"""),
         new("Auditoría", "Historial de acciones de tu dependencia.", AppConstants.BlazorRoutes.AdminAuditoria, "Operación",
-            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>""")
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>"""),
+        new("Configuración", "Apariencia, horario de reservas y prioridades.", AppConstants.BlazorRoutes.AdminConfiguracion, "Sistema",
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>""", SoloSuperAdmin: true)
     ];
 
     private static readonly ReservaRecienteItem[] ReservasRecientes =

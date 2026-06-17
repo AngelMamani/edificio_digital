@@ -19,4 +19,6 @@ public interface IFranjaHorariaService
         Guid id,
         ActualizarFranjaHorariaRequestDto request,
         CancellationToken cancellationToken = default);
+
+    Task<FranjaHorariaOperationResultDto> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

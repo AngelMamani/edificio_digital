@@ -12,4 +12,5 @@ public class BitacoraAuditoriaDetailDto
     public string? DireccionIp { get; set; }
     public string? AgenteUsuario { get; set; }
     public Guid? ActorUsuarioId { get; set; }
+    public string? ActorNombre { get; set; }
 }

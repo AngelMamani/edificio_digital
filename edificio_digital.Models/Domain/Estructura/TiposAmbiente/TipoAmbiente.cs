@@ -1,14 +1,20 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.TiposAmbiente;
 
 /// <summary>
 /// Catálogo de tipos de ambiente (aula, laboratorio, etc.). Tabla: <c>tipos_ambiente</c>.
 /// El ambiente guarda <see cref="Codigo"/> en su campo tipo.
 /// </summary>
-public class TipoAmbiente
+public class TipoAmbiente : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();

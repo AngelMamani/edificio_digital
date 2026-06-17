@@ -1,0 +1,107 @@
+@using edificio_digital.Client.Common
+
+<section class="ed-home-banner" id="inicio" data-ed-home-banner aria-label="@BrandingAssets.BannerPrincipalAlt">
+    <div class="ed-home-banner__stage">
+        <div class="ed-home-banner__aurora" aria-hidden="true">
+            <span class="ed-home-banner__orb ed-home-banner__orb--1"></span>
+            <span class="ed-home-banner__orb ed-home-banner__orb--2"></span>
+        </div>
+
+        <div class="ed-home-banner__particles" aria-hidden="true">
+            @for (var i = 0; i < 8; i++)
+            {
+                <span class="ed-home-banner__particle" style="--i: @i"></span>
+            }
+        </div>
+
+        <div class="ed-home-banner__media-wrap" data-ed-home-banner-media>
+            <picture class="ed-home-banner__picture">
+                <source media="(max-width: 767.98px)" srcset="@BrandingAssets.BannerMobilePath" />
+                <img src="@BrandingAssets.BannerPrincipalPath"
+                     alt="@BrandingAssets.BannerPrincipalAlt"
+                     class="ed-home-banner__media"
+                     loading="eager"
+                     decoding="async"
+                     fetchpriority="high" />
+            </picture>
+            <div class="ed-home-banner__shine" aria-hidden="true"></div>
+            <div class="ed-home-banner__vignette" aria-hidden="true"></div>
+            <div class="ed-home-banner__scanline" aria-hidden="true"></div>
+        </div>
+    </div>
+
+    <div class="ed-home-banner__bar">
+        <div class="container">
+            <div class="ed-home-banner__dock">
+                <div class="ed-home-banner__dock-glow" aria-hidden="true"></div>
+                <div class="ed-home-banner__dock-inner">
+                    <div class="ed-home-banner__dock-intro">
+                        <span class="ed-home-banner__bar-badge">
+                            <span class="ed-home-banner__bar-pulse" aria-hidden="true"></span>
+                            UNAMAD · EDDI 2026
+                        </span>
+                        <p class="ed-home-banner__bar-text">
+                            Reserva ambientes del campus <em>en minutos</em>
+                        </p>
+                    </div>
+
+                    <div class="ed-home-banner__dock-actions">
+                        <div class="ed-home-banner__dock-primary" role="group" aria-label="Acción principal">
+                            <AuthorizeView>
+                                <NotAuthorized>
+                                    <a class="ed-home-banner__cta ed-home-banner__cta--primary"
+                                       href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.Reservar)">
+                                        <span class="ed-home-banner__cta-label">Reservar ahora</span>
+                                        <span class="ed-home-banner__cta-arrow" aria-hidden="true">→</span>
+                                    </a>
+                                </NotAuthorized>
+                                <Authorized Context="authState">
+                                    @if (RoleNavigation.IsSolicitante(authState.User))
+                                    {
+                                        <NavLink class="ed-home-banner__cta ed-home-banner__cta--primary"
+                                                 href="@AppConstants.BlazorRoutes.Reservar">
+                                            <span class="ed-home-banner__cta-label">Reservar ahora</span>
+                                            <span class="ed-home-banner__cta-arrow" aria-hidden="true">→</span>
+                                        </NavLink>
+                                    }
+                                    else if (RoleNavigation.IsAdmin(authState.User))
+                                    {
+                                        <NavLink class="ed-home-banner__cta ed-home-banner__cta--primary"
+                                                 href="@AppConstants.BlazorRoutes.AdminHome">
+                                            <span class="ed-home-banner__cta-label">Administración</span>
+                                            <span class="ed-home-banner__cta-arrow" aria-hidden="true">→</span>
+                                        </NavLink>
+                                    }
+                                </Authorized>
+                            </AuthorizeView>
+                        </div>
+
+                        <nav class="ed-home-banner__dock-chips" aria-label="Accesos rápidos">
+                            <a class="ed-home-banner__chip" href="@AppConstants.BlazorRoutes.AmbientesReservables">
+                                <span class="ed-home-banner__chip-icon" aria-hidden="true">◫</span>
+                                <span class="ed-home-banner__chip-label">Espacios</span>
+                            </a>
+                            <a class="ed-home-banner__chip" href="@AppConstants.BlazorRoutes.ConsultarDisponibilidad">
+                                <span class="ed-home-banner__chip-icon" aria-hidden="true">◷</span>
+                                <span class="ed-home-banner__chip-label">Horarios</span>
+                            </a>
+                        </nav>
+
+                        <a class="ed-home-banner__scroll" href="#@PasosSectionId" aria-label="Ir a cómo reservar">
+                            <span class="ed-home-banner__scroll-label">Cómo funciona</span>
+                            <span class="ed-home-banner__scroll-chevron" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string PasosSectionId { get; set; } = "como-reservar";
+}

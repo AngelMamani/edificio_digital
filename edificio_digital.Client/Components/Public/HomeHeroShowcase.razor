@@ -1,0 +1,85 @@
+<div class="ed-hero-pro__stage-wrap ed-hero-reveal ed-hero-reveal--3">
+    <div class="ed-hero-pro__stage" data-ed-hero-tilt>
+        <div class="ed-hero-pro__stage-ring" aria-hidden="true"></div>
+        <div class="ed-hero-pro__stage-glow" aria-hidden="true"></div>
+
+        <div class="ed-hero-pro__showcase">
+            <div class="ed-hero-pro__orbit" aria-hidden="true">
+                <span class="ed-hero-pro__orbit-ring ed-hero-pro__orbit-ring--1"></span>
+                <span class="ed-hero-pro__orbit-ring ed-hero-pro__orbit-ring--2"></span>
+                <span class="ed-hero-pro__orbit-ring ed-hero-pro__orbit-ring--3"></span>
+                <span class="ed-hero-pro__orbit-dot ed-hero-pro__orbit-dot--1"></span>
+                <span class="ed-hero-pro__orbit-dot ed-hero-pro__orbit-dot--2"></span>
+            </div>
+
+            <div class="ed-hero-pro__showcase-core">
+                <PublicBrandMark Size="login" />
+                <p class="ed-hero-pro__showcase-tag">Universidad Amazónica de Madre de Dios</p>
+            </div>
+
+            <div class="ed-hero-pro__preview" aria-label="Vista previa del portal">
+                <div class="ed-hero-pro__preview-head">
+                    <span class="ed-hero-pro__preview-title">Portal de reservas</span>
+                    <span class="ed-hero-pro__preview-live">
+                        <span class="ed-hero-pro__preview-live-dot" aria-hidden="true"></span>
+                        En vivo
+                    </span>
+                </div>
+
+                <ol class="ed-hero-pro__preview-flow">
+                    @foreach (var paso in PasosFlujo)
+                    {
+                        <li class="ed-hero-pro__preview-step" style="--step: @paso.Orden">
+                            <span class="ed-hero-pro__preview-step-num">@paso.Orden</span>
+                            <span class="ed-hero-pro__preview-step-text">@paso.Texto</span>
+                        </li>
+                    }
+                </ol>
+
+                <ul class="ed-hero-pro__preview-rooms" aria-label="Ambientes disponibles">
+                    @foreach (var ambiente in Ambientes)
+                    {
+                        <li class="ed-hero-pro__preview-room">
+                            <span class="ed-hero-pro__preview-room-dot ed-hero-pro__preview-room-dot--@ambiente.Estado" aria-hidden="true"></span>
+                            <span class="ed-hero-pro__preview-room-name">@ambiente.Nombre</span>
+                            <span class="ed-hero-pro__preview-room-badge">@ambiente.Etiqueta</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+
+        <div class="ed-hero-pro__hud ed-hero-pro__hud--status">
+            <span class="ed-hero-pro__hud-dot" aria-hidden="true"></span>
+            <div>
+                <p class="ed-hero-pro__hud-title">Estado del campus</p>
+                <p class="ed-hero-pro__hud-value"><span data-ed-count="47">0</span> ambientes libres</p>
+            </div>
+        </div>
+
+        <div class="ed-hero-pro__hud ed-hero-pro__hud--sync">
+            <p class="ed-hero-pro__hud-kicker">Sincronización</p>
+            <p class="ed-hero-pro__hud-line">Horario admin → reservas</p>
+            <div class="ed-hero-pro__hud-bar" aria-hidden="true"><span></span></div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly PasoFlujo[] PasosFlujo =
+    [
+        new(1, "Explorar catálogo"),
+        new(2, "Consultar horario"),
+        new(3, "Enviar solicitud")
+    ];
+
+    private static readonly AmbientePreview[] Ambientes =
+    [
+        new("Aula 201", "libre", "Disponible"),
+        new("Lab. Informática", "ocupado", "Reservado"),
+        new("Auditorio", "libre", "Disponible")
+    ];
+
+    private sealed record PasoFlujo(int Orden, string Texto);
+    private sealed record AmbientePreview(string Nombre, string Estado, string Etiqueta);
+}

@@ -1,4 +1,6 @@
+using edificio_digital.Models.Auditoria;
 using edificio_digital.Models.Common;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.Ambientes;
 using edificio_digital.Models.Domain.Estructura.Dependencias;
 using edificio_digital.Models.Domain.Estructura.Edificios;
@@ -6,7 +8,9 @@ using edificio_digital.Models.Domain.Estructura.Pisos;
 using edificio_digital.Models.Domain.Estructura.AmbienteEquipamiento;
 using edificio_digital.Models.Domain.Estructura.TiposAmbiente;
 using edificio_digital.Models.Domain.Estructura.TiposEquipo;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Ambientes;
+using edificio_digital.Service.Auditoria;
 
 namespace edificio_digital.Service.Estructura.Ambientes;
 
@@ -21,7 +25,8 @@ public class AmbienteService(
     ITipoAmbienteQueryRepository tipoAmbienteQueryRepository,
     ITipoEquipoRepository tipoEquipoRepository,
     ITipoEquipoQueryRepository tipoEquipoQueryRepository,
-    IAmbienteEquipamientoRepository ambienteEquipamientoRepository) : IAmbienteService
+    IAmbienteEquipamientoRepository ambienteEquipamientoRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : IAmbienteService
 {
     public async Task<IReadOnlyList<AmbienteListItemDto>> ListAsync(
         Guid? pisoId = null,
@@ -50,11 +55,13 @@ public class AmbienteService(
 
         var (numero, edificioEtiqueta) = await ResolverUbicacionPisoAsync(ambiente.PisoId, cancellationToken);
         var equipamiento = await CargarEquipamientoDetalleAsync(ambiente.Id, cancellationToken);
-        return ToDetailDto(ambiente, numero, edificioEtiqueta, equipamiento);
+        var trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(ambiente, usuarioQueryRepository, cancellationToken);
+        return ToDetailDto(ambiente, numero, edificioEtiqueta, equipamiento, trazabilidad);
     }
 
     public async Task<AmbienteOperationResultDto> CreateAsync(
         CrearAmbienteRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var pisoError = await ValidarPisoActivoAsync(request.PisoId, cancellationToken);
@@ -66,6 +73,7 @@ public class AmbienteService(
             return Fail(dependenciaError);
 
         var ambiente = CrearEntidadDesdeRequest(Guid.NewGuid(), request);
+        RegistroAuditableAplicar.MarcarCreacion(ambiente, auditoria);
 
         var validationError = ambiente.ValidarDatosBasicos();
         if (validationError is not null)
@@ -99,9 +107,11 @@ public class AmbienteService(
     public async Task<AmbienteOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarAmbienteRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
-        if (await ambienteQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+        var existing = await ambienteQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
             return Fail("Ambiente no encontrado.");
 
         var pisoError = await ValidarPisoActivoAsync(request.PisoId, cancellationToken);
@@ -113,6 +123,8 @@ public class AmbienteService(
             return Fail(dependenciaError);
 
         var ambiente = CrearEntidadDesdeRequest(id, request);
+        RegistroAuditableAplicar.PreservarCreacion(ambiente, existing);
+        RegistroAuditableAplicar.MarcarModificacion(ambiente, auditoria);
 
         var validationError = ambiente.ValidarDatosBasicos();
         if (validationError is not null)
@@ -146,9 +158,11 @@ public class AmbienteService(
     public async Task<AmbienteOperationResultDto> SetEstadoAsync(
         Guid id,
         string estado,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
-        if (await ambienteQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+        var existing = await ambienteQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
             return Fail("Ambiente no encontrado.");
 
         var estadoNormalizado = Ambiente.NormalizarEstado(estado);
@@ -156,7 +170,23 @@ public class AmbienteService(
         if (estadoError is not null)
             return Fail(estadoError);
 
-        await ambienteCommandRepository.SetEstadoAsync(id, estadoNormalizado, cancellationToken);
+        var ambiente = new Ambiente
+        {
+            Id = id,
+            PisoId = existing.PisoId,
+            DependenciaId = existing.DependenciaId,
+            Codigo = existing.Codigo,
+            Nombre = existing.Nombre,
+            Tipo = existing.Tipo,
+            AforoMaximo = existing.AforoMaximo,
+            Estado = estadoNormalizado,
+            Publicable = existing.Publicable,
+            Observacion = existing.Observacion
+        };
+        RegistroAuditableAplicar.PreservarCreacion(ambiente, existing);
+        RegistroAuditableAplicar.MarcarModificacion(ambiente, auditoria);
+
+        await ambienteCommandRepository.UpdateAsync(ambiente, cancellationToken);
 
         return new AmbienteOperationResultDto
         {
@@ -368,7 +398,8 @@ public class AmbienteService(
         Ambiente a,
         int pisoNumero,
         string edificioEtiqueta,
-        List<AmbienteEquipamientoItemDto> equipamiento) => new()
+        List<AmbienteEquipamientoItemDto> equipamiento,
+        AuditoriaTrazabilidadDto trazabilidad) => new()
     {
         Id = a.Id,
         PisoId = a.PisoId,
@@ -382,7 +413,8 @@ public class AmbienteService(
         Estado = a.Estado,
         Publicable = a.Publicable,
         Observacion = a.Observacion,
-        Equipamiento = equipamiento
+        Equipamiento = equipamiento,
+        Trazabilidad = trazabilidad
     };
 
     private static AmbienteOperationResultDto Fail(string message) => new()

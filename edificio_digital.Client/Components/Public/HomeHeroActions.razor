@@ -1,0 +1,41 @@
+<div class="ed-hero-pro__actions" role="group" aria-label="Acciones principales">
+    <AuthorizeView>
+        <NotAuthorized>
+            <a class="btn btn-ed-accent btn-lg text-white ed-hero-pro__btn ed-hero-pro__btn--primary"
+               href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.MiCuenta)">
+                <span class="ed-hero-pro__btn-label">Iniciar sesión</span>
+                <span class="ed-hero-pro__btn-icon" aria-hidden="true">→</span>
+            </a>
+            <a class="btn btn-ed-accent-outline btn-lg ed-hero-pro__btn ed-hero-pro__btn--secondary"
+               href="#@PasosSectionId">
+                <span class="ed-hero-pro__btn-label">Ver cómo funciona</span>
+            </a>
+        </NotAuthorized>
+        <Authorized Context="authState">
+            @if (RoleNavigation.IsSolicitante(authState.User))
+            {
+                <NavLink class="btn btn-ed-account btn-lg ed-hero-pro__btn ed-hero-pro__btn--account"
+                         href="@AppConstants.BlazorRoutes.MiCuenta">
+                    <UserAccountIcon Class="ed-icon-user--md" />
+                    <span class="ed-hero-pro__btn-label">Mi cuenta</span>
+                </NavLink>
+                <NavLink class="btn btn-ed-accent-outline btn-lg ed-hero-pro__btn ed-hero-pro__btn--secondary"
+                         href="@AppConstants.BlazorRoutes.Reservar">
+                    <span class="ed-hero-pro__btn-label">Nueva reserva</span>
+                </NavLink>
+            }
+            else if (RoleNavigation.IsAdmin(authState.User))
+            {
+                <NavLink class="btn btn-ed-accent btn-lg text-white ed-hero-pro__btn ed-hero-pro__btn--primary ed-hero-pro__btn--solo"
+                         href="@AppConstants.BlazorRoutes.AdminHome">
+                    <span class="ed-hero-pro__btn-label">Administración</span>
+                    <span class="ed-hero-pro__btn-icon" aria-hidden="true">→</span>
+                </NavLink>
+            }
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string PasosSectionId { get; set; } = "como-reservar";
+}

@@ -1,0 +1,171 @@
+@page "/disponibilidad"
+@page "/solicitante/disponibilidad"
+@inject IReservaApiClient ReservaApi
+@inject IHorarioReservaApiClient HorarioReservaApi
+@inject UiAlertService Alerts
+@inject NavigationManager Nav
+@using DomainReserva = edificio_digital.Models.Domain.Reservas.Reservas
+
+<PageTitle>Disponibilidad · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta">
+    <PageHeader Title="Horario de reserva"
+                Eyebrow="PASO 2 · CONSULTA"
+                Subtitle="Verifica el horario permitido antes de enviar tu solicitud." />
+    <p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
+
+    <div class="ed-reserva-pasos mb-4" aria-label="Pasos para reservar">
+        <NavLink class="ed-reserva-paso" href="@AppConstants.BlazorRoutes.AmbientesReservables">1. Ambientes</NavLink>
+        <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+        <span class="ed-reserva-paso ed-reserva-paso--activo">2. Horario</span>
+        <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+        <NavLink class="ed-reserva-paso" href="@UrlReservar">3. Reservar</NavLink>
+    </div>
+
+    <div class="card ed-card-glass border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="disp-ambiente">Ambiente</label>
+                    <select id="disp-ambiente" class="form-select" @bind="ambienteId" @bind:after="ConsultarAsync">
+                        <option value="@Guid.Empty">— Selecciona —</option>
+                        @foreach (var a in ambientes)
+                        {
+                            <option value="@a.Id">@a.Nombre · @a.EdificioEtiqueta</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="disp-fecha">Fecha</label>
+                    <input id="disp-fecha" type="date" class="form-control"
+                           min="@fechaMinimaStr" max="@fechaMaximaStr"
+                           @bind="fechaConsulta" @bind:after="ConsultarAsync" />
+                    <p class="small text-muted mb-0 mt-1">Hasta @fechaMaximaLabel</p>
+                </div>
+            </div>
+
+            @if (cargandoInicial)
+            {
+                <div class="ed-admin-skeleton ed-admin-skeleton-block mt-4" role="status"></div>
+            }
+            else if (ambienteId == Guid.Empty)
+            {
+                <p class="small text-muted mt-4 mb-0">Selecciona un ambiente para ver su horario de reserva.</p>
+            }
+            else if (consultando)
+            {
+                <p class="small text-muted mt-4 mb-0">Consultando…</p>
+            }
+            else if (resultado is null)
+            {
+                <div class="mt-4">
+                    <Alert Visible="true" Variant="warning">
+                        No se pudo obtener el horario de reserva.
+                    </Alert>
+                </div>
+            }
+            else if (!resultado.TieneHorario)
+            {
+                <div class="mt-4">
+                    <Alert Visible="true" Variant="warning">
+                        Sin horario de reserva para <strong>@resultado.DiaSemanaNombre</strong>
+                        (@resultado.Fecha.ToString("dd/MM/yyyy")).
+                    </Alert>
+                </div>
+            }
+            else
+            {
+                <div class="mt-4">
+                    <p class="mb-2">
+                        <strong>@resultado.DiaSemanaNombre</strong>
+                        <span class="text-muted">· @resultado.Fecha.ToString("dd/MM/yyyy")</span>
+                    </p>
+                    <ul class="list-group list-group-flush border rounded">
+                        @foreach (var v in resultado.Ventanas)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>Horario permitido</span>
+                                <span class="badge text-bg-light border">@v.HoraInicio – @v.HoraFin</span>
+                            </li>
+                        }
+                    </ul>
+                    <div class="text-center mt-4 d-flex flex-wrap justify-content-center gap-2">
+                        <NavLink class="btn btn-ed-accent text-white btn-sm" href="@UrlReservar">
+                            Reservar este ambiente
+                        </NavLink>
+                        <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.AmbientesReservables">
+                            Cambiar ambiente
+                        </NavLink>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+</RoleGuard>
+
+@code {
+    private List<AmbienteListItemDto> ambientes = [];
+    private HorarioReservaConsultaDto? resultado;
+    private Guid ambienteId;
+    private DateTime fechaConsulta = DateTime.Today;
+    private readonly string fechaMinimaStr = DateTime.Today.ToString("yyyy-MM-dd");
+    private readonly string fechaMaximaStr = DateTime.Today
+        .AddDays(DomainReserva.ReservaPlazos.MaxAnticipacionDias)
+        .ToString("yyyy-MM-dd");
+    private readonly string fechaMaximaLabel = DateTime.Today
+        .AddDays(DomainReserva.ReservaPlazos.MaxAnticipacionDias)
+        .ToString("dd/MM/yyyy");
+    private bool cargandoInicial = true;
+    private bool consultando;
+
+    private string UrlReservar => ambienteId == Guid.Empty
+        ? AppConstants.BlazorRoutes.Reservar
+        : AppConstants.BlazorRoutes.Reservas.ReservarPara(ambienteId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ambientes = (await ReservaApi.ListAmbientesReservablesAsync()).ToList();
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar los ambientes.");
+        }
+        finally
+        {
+            cargandoInicial = false;
+        }
+
+        if (NavigationQuery.TryGetAmbienteId(Nav, out var preseleccionado)
+            && ambientes.Any(a => a.Id == preseleccionado))
+        {
+            ambienteId = preseleccionado;
+            await ConsultarAsync();
+        }
+    }
+
+    private async Task ConsultarAsync()
+    {
+        resultado = null;
+        if (ambienteId == Guid.Empty)
+            return;
+
+        consultando = true;
+        try
+        {
+            var fecha = DateOnly.FromDateTime(fechaConsulta);
+            resultado = await HorarioReservaApi.ConsultarSolicitanteAsync(ambienteId, fecha);
+        }
+        catch
+        {
+            resultado = null;
+        }
+        finally
+        {
+            consultando = false;
+        }
+    }
+}

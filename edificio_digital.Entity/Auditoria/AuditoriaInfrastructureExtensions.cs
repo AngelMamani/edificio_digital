@@ -2,6 +2,7 @@ using edificio_digital.Entity.Auditoria.BitacoraAuditoria;
 using edificio_digital.Entity.Auditoria.HistorialConfiguracion;
 using edificio_digital.Entity.Auditoria.HistorialLogin;
 using edificio_digital.Entity.Auditoria.HistorialMovimientoGlobal;
+using edificio_digital.Models.Domain.Auditoria;
 using edificio_digital.Models.Domain.Auditoria.BitacoraAuditoria;
 using edificio_digital.Models.Domain.Auditoria.HistorialConfiguracion;
 using edificio_digital.Models.Domain.Auditoria.HistorialLogin;
@@ -33,6 +34,9 @@ public static class AuditoriaInfrastructureExtensions
         services.AddScoped<IHistorialMovimientoGlobalRepository>(sp => sp.GetRequiredService<PostgreSqlHistorialMovimientoGlobalRepository>());
         services.AddScoped<IHistorialMovimientoGlobalQueryRepository>(sp => sp.GetRequiredService<PostgreSqlHistorialMovimientoGlobalRepository>());
         services.AddScoped<IHistorialMovimientoGlobalCommandRepository>(sp => sp.GetRequiredService<PostgreSqlHistorialMovimientoGlobalRepository>());
+
+        services.AddScoped<PostgreSqlAuditoriaCatalogoRepository>();
+        services.AddScoped<IAuditoriaCatalogoRepository>(sp => sp.GetRequiredService<PostgreSqlAuditoriaCatalogoRepository>());
 
         return services;
     }

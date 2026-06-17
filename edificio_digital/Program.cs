@@ -17,12 +17,15 @@ using edificio_digital.Entity.Recursos;
 using edificio_digital.Entity.Disponibilidad;
 using edificio_digital.Entity.Reservas;
 using edificio_digital.Entity.Auditoria;
+using edificio_digital.Entity.Configuracion;
 using edificio_digital.Service.Estructura;
 using edificio_digital.Service.Seguridad;
 using edificio_digital.Service.Recursos;
 using edificio_digital.Service.Disponibilidad;
 using edificio_digital.Service.Reservas;
 using edificio_digital.Service.Auditoria;
+using edificio_digital.Service.Configuracion;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +62,9 @@ builder.Services.AddReservasApplicationServices();
 
 builder.Services.AddAuditoriaRepositories();
 builder.Services.AddAuditoriaApplicationServices();
+
+builder.Services.AddConfiguracionRepositories();
+builder.Services.AddConfiguracionApplicationServices();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
@@ -104,6 +110,26 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
+
+    // Fallback dev: sirve _framework desde el bin del Client si MapStaticAssets falla (404/SRI tras rebuild).
+    var clientFrameworkPath = Path.GetFullPath(Path.Combine(
+        app.Environment.ContentRootPath,
+        "..", "edificio_digital.Client",
+        "bin", "Debug", "net10.0", "wwwroot", "_framework"));
+
+    if (Directory.Exists(clientFrameworkPath))
+    {
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            RequestPath = "/_framework",
+            FileProvider = new PhysicalFileProvider(clientFrameworkPath),
+            OnPrepareResponse = ctx =>
+            {
+                ctx.Context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                ctx.Context.Response.Headers["Pragma"] = "no-cache";
+            }
+        });
+    }
 }
 else
 {
@@ -149,7 +175,8 @@ app.UseAntiforgery();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+// ShortCircuit: responde assets estáticos sin pasar por endpoints posteriores (menos 404/SRI en dev).
+app.MapStaticAssets().ShortCircuit();
 app.MapControllers();
 
 app.MapRazorComponents<App>()

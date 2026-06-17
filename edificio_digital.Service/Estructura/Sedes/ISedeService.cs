@@ -1,3 +1,4 @@
+using edificio_digital.Models.Auditoria;
 using edificio_digital.Models.Estructura.Sedes;
 
 namespace edificio_digital.Service.Estructura.Sedes;
@@ -16,18 +17,21 @@ public interface ISedeService
     // Alta: valida datos y unicidad del código.
     Task<SedeOperationResultDto> CreateAsync(
         CrearSedeRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Actualiza código, nombre, dirección y activo.
     Task<SedeOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarSedeRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Activa o desactiva sin borrar (baja lógica).
     Task<SedeOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Borrado físico en BD; falla si hay edificios/dependencias o sede protegida del seed.

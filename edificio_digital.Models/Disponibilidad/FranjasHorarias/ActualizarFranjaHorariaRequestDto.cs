@@ -13,9 +13,11 @@ public class ActualizarFranjaHorariaRequestDto
 
     [Display(Name = "Hora inicio")]
     [Required(ErrorMessage = "La hora de inicio es obligatoria.")]
-    public TimeOnly HoraInicio { get; set; }
+    [RegularExpression(FranjaHorariaHoras.PatronHora, ErrorMessage = "Use formato HH:mm (ej. 08:00).")]
+    public string HoraInicio { get; set; } = "08:00";
 
     [Display(Name = "Hora fin")]
     [Required(ErrorMessage = "La hora de fin es obligatoria.")]
-    public TimeOnly HoraFin { get; set; }
+    [RegularExpression(FranjaHorariaHoras.PatronHora, ErrorMessage = "Use formato HH:mm (ej. 18:00).")]
+    public string HoraFin { get; set; } = "18:00";
 }

@@ -8,4 +8,5 @@ public class BitacoraAuditoriaListItemDto
     public string RegistroId { get; set; } = string.Empty;
     public string Accion { get; set; } = string.Empty;
     public Guid? ActorUsuarioId { get; set; }
+    public string? ActorNombre { get; set; }
 }

@@ -1,0 +1,16 @@
+@* Enlace de regreso — pill rojo institucional (tema admin). *@
+<nav class="ed-admin-back-nav" aria-label="Navegación secundaria">
+    <NavLink class="ed-admin-back-link" href="@Href">
+        <span class="ed-admin-back-link__icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6" />
+            </svg>
+        </span>
+        <span class="ed-admin-back-link__text">@Label</span>
+    </NavLink>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = string.Empty;
+    [Parameter] public string Label { get; set; } = "Regresar";
+}

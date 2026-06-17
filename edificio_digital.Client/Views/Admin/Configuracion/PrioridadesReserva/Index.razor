@@ -1,0 +1,11 @@
+@page "/admin/configuracion/prioridades-reserva"
+
+<PageTitle>Prioridades de reserva · Configuración</PageTitle>
+
+<RoleGuard AllowedRoles="@(new[] { Core.Roles.SuperAdmin })">
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Configuracion" Label="Regresar a configuración" />
+    <AdminModuleHero Title="Prioridades de reserva" Eyebrow="CONFIGURACIÓN" />
+    <AdminSectionPlaceholder Title="Prioridades de reserva"
+                             Eyebrow="CONFIGURACIÓN"
+                             Subtitle="Próximamente: CRUD conectado a reglas de reserva por rol." />
+</RoleGuard>

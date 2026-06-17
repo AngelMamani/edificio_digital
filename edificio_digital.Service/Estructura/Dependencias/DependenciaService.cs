@@ -1,6 +1,10 @@
+using edificio_digital.Models.Auditoria;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.Dependencias;
 using edificio_digital.Models.Domain.Estructura.Sedes;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Dependencias;
+using edificio_digital.Service.Auditoria;
 
 namespace edificio_digital.Service.Estructura.Dependencias;
 
@@ -9,7 +13,8 @@ public class DependenciaService(
     IDependenciaRepository dependenciaRepository,
     IDependenciaQueryRepository dependenciaQueryRepository,
     IDependenciaCommandRepository dependenciaCommandRepository,
-    ISedeQueryRepository sedeQueryRepository) : IDependenciaService
+    ISedeQueryRepository sedeQueryRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : IDependenciaService
 {
     public async Task<IReadOnlyList<DependenciaListItemDto>> ListAsync(
         Guid? sedeId = null,
@@ -24,11 +29,24 @@ public class DependenciaService(
     public async Task<DependenciaDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var dependencia = await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken);
-        return dependencia is null ? null : ToDetailDto(dependencia);
+        if (dependencia is null)
+            return null;
+
+        return new DependenciaDetailDto
+        {
+            Id = dependencia.Id,
+            SedeId = dependencia.SedeId,
+            Codigo = dependencia.Codigo,
+            Nombre = dependencia.Nombre,
+            Tipo = dependencia.Tipo,
+            Activo = dependencia.Activo,
+            Trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(dependencia, usuarioQueryRepository, cancellationToken)
+        };
     }
 
     public async Task<DependenciaOperationResultDto> CreateAsync(
         CrearDependenciaRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var sedeError = await ValidarSedeActivaAsync(request.SedeId, cancellationToken);
@@ -36,6 +54,7 @@ public class DependenciaService(
             return Fail(sedeError);
 
         var dependencia = CrearEntidadDesdeRequest(Guid.NewGuid(), request);
+        RegistroAuditableAplicar.MarcarCreacion(dependencia, auditoria);
 
         var validationError = dependencia.ValidarDatosBasicos();
         if (validationError is not null)
@@ -58,9 +77,11 @@ public class DependenciaService(
     public async Task<DependenciaOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarDependenciaRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
-        if (await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+        var existing = await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
             return Fail("Dependencia no encontrada.");
 
         var sedeError = await ValidarSedeActivaAsync(request.SedeId, cancellationToken);
@@ -68,6 +89,8 @@ public class DependenciaService(
             return Fail(sedeError);
 
         var dependencia = CrearEntidadDesdeRequest(id, request);
+        RegistroAuditableAplicar.PreservarCreacion(dependencia, existing);
+        RegistroAuditableAplicar.MarcarModificacion(dependencia, auditoria);
 
         var validationError = dependencia.ValidarDatosBasicos();
         if (validationError is not null)
@@ -90,12 +113,26 @@ public class DependenciaService(
     public async Task<DependenciaOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
-        if (await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken) is null)
+        var existing = await dependenciaQueryRepository.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
             return Fail("Dependencia no encontrada.");
 
-        await dependenciaCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+        var dependencia = new Dependencia
+        {
+            Id = id,
+            SedeId = existing.SedeId,
+            Codigo = existing.Codigo,
+            Nombre = existing.Nombre,
+            Tipo = existing.Tipo,
+            Activo = activo
+        };
+        RegistroAuditableAplicar.PreservarCreacion(dependencia, existing);
+        RegistroAuditableAplicar.MarcarModificacion(dependencia, auditoria);
+
+        await dependenciaCommandRepository.UpdateAsync(dependencia, cancellationToken);
 
         return new DependenciaOperationResultDto
         {
@@ -173,16 +210,6 @@ public class DependenciaService(
         Tipo = d.Tipo,
         Activo = d.Activo,
         TieneAmbientes = tieneAmbientes
-    };
-
-    private static DependenciaDetailDto ToDetailDto(Dependencia d) => new()
-    {
-        Id = d.Id,
-        SedeId = d.SedeId,
-        Codigo = d.Codigo,
-        Nombre = d.Nombre,
-        Tipo = d.Tipo,
-        Activo = d.Activo
     };
 
     private static DependenciaOperationResultDto Fail(string message) => new()

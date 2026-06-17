@@ -1,0 +1,246 @@
+@page "/mi-cuenta"
+@page "/solicitante"
+@implements IDisposable
+@inject SolicitanteReservaListService ListService
+@inject IReservaApiClient ReservaApi
+@inject AuthSession AuthSession
+
+<PageTitle>Mi cuenta · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta">
+    <header class="ed-mi-cuenta__welcome mb-4">
+        <PageHeader Title="Mi cuenta"
+                    Eyebrow="SOLICITANTE"
+                    Subtitle="Reserva ambientes del campus en pocos pasos." />
+    </header>
+
+    <div class="ed-mi-cuenta__profile card ed-card-glass border-0 shadow-sm mb-4">
+        <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <p class="ed-mi-cuenta__profile-label mb-1">Sesión activa</p>
+                @if (!string.IsNullOrWhiteSpace(displayName))
+                {
+                    <p class="ed-mi-cuenta__profile-name mb-0">@displayName</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(displayEmail))
+                {
+                    <p class="ed-mi-cuenta__profile-email mb-0">@displayEmail</p>
+                }
+                <span class="badge text-bg-light border mt-2">@Core.Roles.Display.Solicitante</span>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LogoutAsync" disabled="@cerrandoSesion">
+                @(cerrandoSesion ? "Cerrando sesión…" : "Cerrar sesión")
+            </button>
+        </div>
+    </div>
+
+    <div class="ed-sol-status-chips mb-4" aria-label="Resumen de reservas">
+        <span class="ed-sol-status-chip ed-sol-status-chip--pending">
+            Pendientes <span class="ed-sol-status-chip__count">@ListService.PendientesCount</span>
+        </span>
+        <span class="ed-sol-status-chip ed-sol-status-chip--ok">
+            Aprobadas <span class="ed-sol-status-chip__count">@ListService.AprobadasCount</span>
+        </span>
+        @if (totalAmbientes is not null)
+        {
+            <span class="ed-sol-status-chip">
+                Ambientes <span class="ed-sol-status-chip__count">@totalAmbientes</span>
+            </span>
+        }
+    </div>
+
+    <section class="mb-4" aria-labelledby="pasos-reserva-title">
+        <h2 id="pasos-reserva-title" class="ed-sol-section-title">Cómo reservar</h2>
+        <p class="small text-muted mb-3">Sigue el orden recomendado: elige ambiente, revisa horario y envía tu solicitud.</p>
+        <div class="ed-mi-cuenta__steps">
+            @foreach (var paso in PasosReserva)
+            {
+                <NavLink class="@($"ed-mi-cuenta__step{(paso.Primary ? " ed-mi-cuenta__step--primary" : "")}")"
+                         href="@paso.Route">
+                    <span class="ed-mi-cuenta__step-num">@paso.Numero</span>
+                    <span class="ed-mi-cuenta__step-body">
+                        <span class="ed-mi-cuenta__step-title">@paso.Title</span>
+                        <span class="ed-mi-cuenta__step-desc">@paso.Description</span>
+                        @if (!string.IsNullOrWhiteSpace(paso.Meta))
+                        {
+                            <span class="ed-mi-cuenta__step-meta">@paso.Meta</span>
+                        }
+                    </span>
+                    <span class="ed-mi-cuenta__step-arrow" aria-hidden="true">→</span>
+                </NavLink>
+            }
+        </div>
+    </section>
+
+    <section class="mb-4" aria-labelledby="accesos-rapidos-title">
+        <h2 id="accesos-rapidos-title" class="ed-sol-section-title">Accesos rápidos</h2>
+        <div class="ed-sol-module-grid">
+            @foreach (var acc in AccesosGestion)
+            {
+                <NavLink class="ed-sol-module-card" href="@acc.Route">
+                    <span class="ed-sol-module-card__icon" aria-hidden="true">@acc.Icon</span>
+                    <span class="ed-sol-module-card__title">@acc.Title</span>
+                    <span class="ed-sol-module-card__desc">@acc.Description</span>
+                    @if (!string.IsNullOrWhiteSpace(acc.Badge))
+                    {
+                        <span class="ed-mi-cuenta__card-badge">@acc.Badge</span>
+                    }
+                    <span class="ed-sol-module-card__cta">Abrir →</span>
+                </NavLink>
+            }
+        </div>
+    </section>
+
+    <section class="ed-sol-panel" aria-labelledby="mis-reservas-recientes-title">
+        <div class="ed-sol-panel__head">
+            <h2 id="mis-reservas-recientes-title" class="ed-sol-section-title mb-0">Mis reservas recientes</h2>
+            <NavLink class="ed-sol-panel__link" href="@AppConstants.BlazorRoutes.MisReservas">Ver todas</NavLink>
+        </div>
+
+        @if (ListService.Reservas is null)
+        {
+            <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando reservas"></div>
+        }
+        else if (ListService.Reservas.Count == 0)
+        {
+            <div class="ed-sol-placeholder mb-0">
+                <p class="mb-2 fw-medium">Aún no tienes reservas</p>
+                <p class="small text-muted mb-3">Empieza explorando los ambientes disponibles.</p>
+                <NavLink class="btn btn-ed-accent btn-sm text-white me-2" href="@AppConstants.BlazorRoutes.AmbientesReservables">
+                    Ver ambientes
+                </NavLink>
+                <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Reservar">
+                    Ir a reservar
+                </NavLink>
+            </div>
+        }
+        else
+        {
+            <ul class="ed-sol-activity-list list-unstyled mb-0">
+                @foreach (var r in ListService.Reservas.Take(5))
+                {
+                    <li class="ed-sol-activity-item">
+                        <div>
+                            <span class="ed-sol-activity-item__title">@r.AmbienteNombre</span>
+                            <span class="ed-sol-activity-item__meta">
+                                @ReservaEstadoLabels.FormatearFechas(r) · @ReservaEstadoLabels.FormatearHorario(r)
+                            </span>
+                        </div>
+                        <span class="ed-sol-badge ed-sol-badge--@ReservaEstadoBadgeCss(r.Estado)">
+                            @ReservaEstadoLabels.Formatear(r.Estado)
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+</RoleGuard>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    private string? displayName;
+    private string? displayEmail;
+    private int? totalAmbientes;
+    private bool cerrandoSesion;
+
+    private IReadOnlyList<PasoReservaItem> PasosReserva =>
+    [
+        new(1, "Explorar ambientes",
+            "Consulta salas, laboratorios y aforo de cada espacio.",
+            AppConstants.BlazorRoutes.AmbientesReservables,
+            MetaAmbientes(),
+            false),
+        new(2, "Consultar horario",
+            "Verifica el horario de reserva configurado por el administrador.",
+            AppConstants.BlazorRoutes.ConsultarDisponibilidad,
+            "Antes de reservar",
+            false),
+        new(3, "Crear reserva",
+            "Elige fecha, horario y envía tu solicitud de aprobación.",
+            AppConstants.BlazorRoutes.Reservar,
+            "Solicitud pendiente de aprobación",
+            true)
+    ];
+
+    private IReadOnlyList<AccesoGestionItem> AccesosGestion =>
+    [
+        new("Mis reservas", "Historial, estados y cancelación de solicitudes pendientes.",
+            AppConstants.BlazorRoutes.MisReservas, "≡", BadgeReservas()),
+        new("Nueva reserva", "Acceso directo al formulario de solicitud.",
+            AppConstants.BlazorRoutes.Reservar, "+", null),
+        new("Disponibilidad", "Consulta horarios por ambiente y fecha.",
+            AppConstants.BlazorRoutes.ConsultarDisponibilidad, "◷", null),
+        new("Ambientes", "Catálogo completo con búsqueda y filtros.",
+            AppConstants.BlazorRoutes.AmbientesReservables, "▦", MetaAmbientes())
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListService.Subscribe(StateHasChanged);
+        await ListService.InitializeAsync();
+
+        if (AuthStateTask is not null)
+        {
+            var authState = await AuthStateTask;
+            displayName = UserClaims.GetDisplayName(authState.User);
+            displayEmail = UserClaims.GetDisplayEmail(authState.User);
+        }
+
+        try
+        {
+            totalAmbientes = (await ReservaApi.ListAmbientesReservablesAsync()).Count;
+        }
+        catch
+        {
+            totalAmbientes = null;
+        }
+    }
+
+    private string? MetaAmbientes() =>
+        totalAmbientes is null ? null : $"{totalAmbientes} disponibles";
+
+    private string? BadgeReservas()
+    {
+        if (ListService.Reservas is null)
+            return null;
+
+        var total = ListService.Reservas.Count;
+        if (total == 0)
+            return "Sin reservas";
+
+        return ListService.PendientesCount > 0
+            ? $"{ListService.PendientesCount} pendiente(s)"
+            : $"{total} en total";
+    }
+
+    private async Task LogoutAsync()
+    {
+        cerrandoSesion = true;
+        await AuthSession.SignOutAsync();
+    }
+
+    private static string ReservaEstadoBadgeCss(string estado) =>
+        estado.Equals(ReservaEstados.Aprobada, StringComparison.OrdinalIgnoreCase) ? "ok"
+        : estado.Equals(ReservaEstados.Rechazada, StringComparison.OrdinalIgnoreCase) ? "rejected"
+        : "pending";
+
+    public void Dispose() { }
+
+    private sealed record PasoReservaItem(
+        int Numero,
+        string Title,
+        string Description,
+        string Route,
+        string? Meta,
+        bool Primary);
+
+    private sealed record AccesoGestionItem(
+        string Title,
+        string Description,
+        string Route,
+        string Icon,
+        string? Badge);
+}

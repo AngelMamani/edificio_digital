@@ -1,3 +1,4 @@
+using edificio_digital.Models.Auditoria;
 using edificio_digital.Models.Estructura.Dependencias;
 
 namespace edificio_digital.Service.Estructura.Dependencias;
@@ -17,18 +18,21 @@ public interface IDependenciaService
     // Alta: sede activa, tipo válido, código único en la sede.
     Task<DependenciaOperationResultDto> CreateAsync(
         CrearDependenciaRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Actualiza sede, código, nombre, tipo y activo.
     Task<DependenciaOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarDependenciaRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Activa o desactiva sin borrar (baja lógica).
     Task<DependenciaOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     Task<DependenciaOperationResultDto> DeletePermanentlyAsync(

@@ -70,6 +70,10 @@ public class PostgreSqlTipoEquipoRepository(AppDbContext dbContext)
 
         entity.Codigo = tipo.Codigo;
         entity.Nombre = tipo.Nombre;
+        entity.CreadoEn = tipo.CreadoEn;
+        entity.CreadoPorUsuarioId = tipo.CreadoPorUsuarioId;
+        entity.ModificadoEn = tipo.ModificadoEn;
+        entity.ModificadoPorUsuarioId = tipo.ModificadoPorUsuarioId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -102,13 +106,21 @@ public class PostgreSqlTipoEquipoRepository(AppDbContext dbContext)
     {
         Id = x.Id,
         Codigo = x.Codigo,
-        Nombre = x.Nombre
+        Nombre = x.Nombre,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     private static EntityTipo MapToEntity(DomainTipo x) => new()
     {
         Id = x.Id,
         Codigo = x.Codigo,
-        Nombre = x.Nombre
+        Nombre = x.Nombre,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 }

@@ -1,0 +1,15 @@
+<nav class="ed-hero-pro__chips" aria-label="Accesos rápidos">
+    @foreach (var chip in Enlaces)
+    {
+        <a class="ed-hero-pro__chip" href="@chip.Href">
+            <span class="ed-hero-pro__chip-icon" aria-hidden="true">@chip.Icono</span>
+            <span class="ed-hero-pro__chip-label">@chip.Etiqueta</span>
+        </a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<EnlaceRapido> Enlaces { get; set; } = [];
+
+    public sealed record EnlaceRapido(string Icono, string Etiqueta, string Href);
+}

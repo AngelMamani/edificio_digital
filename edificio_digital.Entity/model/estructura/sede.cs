@@ -24,6 +24,18 @@ public class Sede
     [Column("activo")]
     public bool Activo { get; set; } = true;
 
+    [Column("creado_en")]
+    public DateTime? CreadoEn { get; set; }
+
+    [Column("creado_por_usuario_id")]
+    public Guid? CreadoPorUsuarioId { get; set; }
+
+    [Column("modificado_en")]
+    public DateTime? ModificadoEn { get; set; }
+
+    [Column("modificado_por_usuario_id")]
+    public Guid? ModificadoPorUsuarioId { get; set; }
+
     public virtual ICollection<Edificio> Edificios { get; set; } = [];
     public virtual ICollection<Dependencia> Dependencias { get; set; } = [];
 }

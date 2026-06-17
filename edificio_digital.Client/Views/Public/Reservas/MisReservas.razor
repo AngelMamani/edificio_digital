@@ -1,0 +1,153 @@
+@page "/mis-reservas"
+@page "/solicitante/mis-reservas"
+@implements IDisposable
+@inject SolicitanteReservaListService ListService
+
+<PageTitle>Mis reservas · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta">
+    <PageHeader Title="Mis reservas"
+                Eyebrow="SEGUIMIENTO"
+                Subtitle="Consulta el estado de tus solicitudes y cancela las que sigan pendientes." />
+    <p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="ed-mi-cuenta__filtros" role="tablist" aria-label="Filtrar reservas">
+            @foreach (var filtro in Filtros)
+            {
+                <button type="button"
+                        class="ed-mi-cuenta__filtro @(filtroEstado == filtro.Codigo ? "ed-mi-cuenta__filtro--activo" : null)"
+                        @onclick="() => filtroEstado = filtro.Codigo">
+                    @filtro.Etiqueta
+                    @if (filtro.Conteo is not null)
+                    {
+                        <span class="ed-mi-cuenta__filtro-count">@filtro.Conteo</span>
+                    }
+                </button>
+            }
+        </div>
+        <NavLink class="btn btn-sm btn-ed-accent text-white" href="@AppConstants.BlazorRoutes.Reservar">
+            + Nueva reserva
+        </NavLink>
+    </div>
+
+    @if (ListService.Reservas is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando reservas"></div>
+    }
+    else if (ListService.Reservas.Count == 0)
+    {
+        <div class="ed-sol-placeholder">
+            <p class="mb-2 fw-medium">Aún no tienes reservas</p>
+            <p class="small mb-3">Explora ambientes, revisa el horario y crea tu primera solicitud.</p>
+            <NavLink class="btn btn-ed-accent btn-sm text-white me-2" href="@AppConstants.BlazorRoutes.AmbientesReservables">
+                Ver ambientes
+            </NavLink>
+            <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Reservar">
+                Reservar ahora
+            </NavLink>
+        </div>
+    }
+    else if (ReservasFiltradas.Count == 0)
+    {
+        <div class="ed-sol-placeholder">
+            <p class="mb-2 fw-medium">Sin reservas en este filtro</p>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => filtroEstado = FiltroTodas">
+                Ver todas
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive card ed-card-glass border-0 shadow-sm">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Ambiente</th>
+                        <th>Fecha</th>
+                        <th>Horario</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in ReservasFiltradas)
+                    {
+                        <tr>
+                            <td class="fw-medium">@r.AmbienteNombre</td>
+                            <td>@ReservaEstadoLabels.FormatearFechas(r)</td>
+                            <td>@ReservaEstadoLabels.FormatearHorario(r)</td>
+                            <td>
+                                <span class="badge text-bg-@ReservaEstadoLabels.BadgeCss(r.Estado)">
+                                    @ReservaEstadoLabels.Formatear(r.Estado)
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                @if (r.Estado.Equals(ReservaEstados.Pendiente, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <button type="button" class="btn btn-outline-danger btn-sm"
+                                            @onclick="() => ListService.TryCancelarAsync(r)">
+                                        Cancelar
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="small text-secondary">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+</RoleGuard>
+
+@code {
+    private const string FiltroTodas = "todas";
+    private string filtroEstado = FiltroTodas;
+
+    private IEnumerable<FiltroItem> Filtros
+    {
+        get
+        {
+            var reservas = ListService.Reservas ?? [];
+            return
+            [
+                new("Todas", FiltroTodas, reservas.Count),
+                new("Pendientes", ReservaEstados.Pendiente, Contar(ReservaEstados.Pendiente)),
+                new("Aprobadas", ReservaEstados.Aprobada, Contar(ReservaEstados.Aprobada)),
+                new("Rechazadas", ReservaEstados.Rechazada, Contar(ReservaEstados.Rechazada))
+            ];
+        }
+    }
+
+    private IReadOnlyList<ReservaListItemDto> ReservasFiltradas
+    {
+        get
+        {
+            var reservas = ListService.Reservas ?? [];
+            if (filtroEstado == FiltroTodas)
+                return reservas;
+
+            return reservas
+                .Where(r => r.Estado.Equals(filtroEstado, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListService.Subscribe(StateHasChanged);
+        await ListService.InitializeAsync();
+    }
+
+    private int Contar(string estado) =>
+        ListService.Reservas?.Count(r => r.Estado.Equals(estado, StringComparison.OrdinalIgnoreCase)) ?? 0;
+
+    public void Dispose() { }
+
+    private sealed record FiltroItem(string Etiqueta, string Codigo, int? Conteo);
+}

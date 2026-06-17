@@ -1,0 +1,12 @@
+<PageHeader Title="@Title" Eyebrow="@Eyebrow" Subtitle="@Subtitle" />
+
+<div class="ed-sol-placeholder" role="status">
+    <p class="mb-2 fw-medium text-body">Sección en preparación</p>
+    <p class="mb-0 small">Próximamente podrás explorar el catálogo completo de ambientes reservables.</p>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string Eyebrow { get; set; } = "CONSULTA";
+}

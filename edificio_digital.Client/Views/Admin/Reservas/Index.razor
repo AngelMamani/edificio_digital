@@ -1,7 +1,123 @@
+@* Gestión de reservas: aprobar/rechazar solicitudes por dependencia. *@
 @page "/admin/reservas"
+@implements IDisposable
+@inject ReservaListAdminService ListAdmin
 
 <PageTitle>Reservas · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Reservas"
-                       Eyebrow="OPERACIÓN"
-                       Subtitle="Gestión de solicitudes, calendario y ocupación de ambientes." />
+<div class="ed-admin-reservas-page">
+    <AdminModuleHero Title="Reservas" Eyebrow="OPERACIÓN">
+        <Actions>
+            <span class="badge text-bg-warning">Pendientes: @ListAdmin.PendientesCount</span>
+        </Actions>
+    </AdminModuleHero>
+
+    <div class="ed-admin-module-toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Total <strong>@(ListAdmin.Reservas?.Count ?? 0)</strong>
+            </span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <label class="small text-secondary mb-0" for="filtro-estado-reservas">Estado</label>
+            <select id="filtro-estado-reservas" class="form-select form-select-sm" style="width:auto;"
+                    @bind="filtroEstado" @bind:after="OnFiltroChanged">
+                <option value="">Todas</option>
+                <option value="@ReservaEstados.Pendiente">Pendientes</option>
+                <option value="@ReservaEstados.Aprobada">Aprobadas</option>
+                <option value="@ReservaEstados.Rechazada">Rechazadas</option>
+                <option value="@ReservaEstados.Cancelada">Canceladas</option>
+            </select>
+        </div>
+    </div>
+
+    @if (ListAdmin.Reservas is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando reservas"></div>
+    }
+    else if (ListAdmin.Reservas.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-1">Sin reservas</p>
+            <p class="small mb-0">Cuando los solicitantes creen solicitudes, aparecerán aquí para su revisión.</p>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Ambiente</th>
+                            <th>Solicitante</th>
+                            <th>Fecha</th>
+                            <th>Horario</th>
+                            <th>Motivo</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in ListAdmin.Reservas)
+                        {
+                            <tr>
+                                <td class="fw-medium">@r.AmbienteNombre</td>
+                                <td>
+                                    <div>@r.SolicitanteNombre</div>
+                                    <div class="small text-secondary">@r.SolicitanteEmail</div>
+                                </td>
+                                <td>@ReservaEstadoLabels.FormatearFechas(r)</td>
+                                <td>@ReservaEstadoLabels.FormatearHorario(r)</td>
+                                <td class="small">@r.Motivo</td>
+                                <td>
+                                    <span class="badge text-bg-@ReservaEstadoLabels.BadgeCss(r.Estado)">
+                                        @ReservaEstadoLabels.Formatear(r.Estado)
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    @if (r.Estado.Equals(ReservaEstados.Pendiente, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <div class="ed-admin-table-actions">
+                                            <button type="button" class="btn btn-outline-success btn-sm"
+                                                    @onclick="() => ListAdmin.TryAprobarAsync(r)">
+                                                Aprobar
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryRechazarAsync(r)">
+                                                Rechazar
+                                            </button>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-secondary">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string filtroEstado = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListAdmin.Subscribe(StateHasChanged);
+        ListAdmin.FiltroEstado = string.IsNullOrWhiteSpace(filtroEstado) ? null : filtroEstado;
+        await ListAdmin.InitializeAsync();
+    }
+
+    private async Task OnFiltroChanged()
+    {
+        ListAdmin.FiltroEstado = string.IsNullOrWhiteSpace(filtroEstado) ? null : filtroEstado;
+        await ListAdmin.ReloadAsync();
+    }
+
+    public void Dispose() { }
+}

@@ -41,6 +41,18 @@ public class Ambiente
     [MaxLength(500)]
     public string? Observacion { get; set; }
 
+    [Column("creado_en")]
+    public DateTime? CreadoEn { get; set; }
+
+    [Column("creado_por_usuario_id")]
+    public Guid? CreadoPorUsuarioId { get; set; }
+
+    [Column("modificado_en")]
+    public DateTime? ModificadoEn { get; set; }
+
+    [Column("modificado_por_usuario_id")]
+    public Guid? ModificadoPorUsuarioId { get; set; }
+
     public virtual Piso Piso { get; set; } = null!;
     public virtual Dependencia Dependencia { get; set; } = null!;
     public virtual ICollection<AmbienteEquipamiento> InventarioEquipamiento { get; set; } = [];

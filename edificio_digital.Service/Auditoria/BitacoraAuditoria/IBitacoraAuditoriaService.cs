@@ -8,8 +8,14 @@ public interface IBitacoraAuditoriaService
     Task<IReadOnlyList<BitacoraAuditoriaListItemDto>> ListAsync(
         string? tabla = null,
         Guid? actorUsuarioId = null,
+        Guid? dependenciaAmbitoId = null,
         DateTime? desde = null,
         DateTime? hasta = null,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> PerteneceADependenciaAsync(
+        Guid id,
+        Guid dependenciaId,
         CancellationToken cancellationToken = default);
 
     Task<BitacoraAuditoriaDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

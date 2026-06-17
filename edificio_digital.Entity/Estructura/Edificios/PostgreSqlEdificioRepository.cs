@@ -103,6 +103,10 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         entity.Nombre = edificio.Nombre;
         entity.TotalPisos = edificio.TotalPisos;
         entity.Activo = edificio.Activo;
+        entity.CreadoEn = edificio.CreadoEn;
+        entity.CreadoPorUsuarioId = edificio.CreadoPorUsuarioId;
+        entity.ModificadoEn = edificio.ModificadoEn;
+        entity.ModificadoPorUsuarioId = edificio.ModificadoPorUsuarioId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -157,7 +161,11 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         TotalPisos = x.TotalPisos,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     private static EntityEdificio MapToEntity(DomainEdificio x) => new()
@@ -167,6 +175,10 @@ public class PostgreSqlEdificioRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         TotalPisos = x.TotalPisos,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 }

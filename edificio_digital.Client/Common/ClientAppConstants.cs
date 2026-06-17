@@ -35,6 +35,13 @@ public static class ClientAppConstants
             public const string AmbientesNuevo = "/admin/ambientes/nuevo";
             public static string AmbientesEditar(Guid id) => $"/admin/ambientes/{id}";
             public const string Reservas = "/admin/reservas";
+            public const string Configuracion = "/admin/configuracion";
+            public const string ConfiguracionApariencia = "/admin/configuracion/apariencia";
+            public const string ConfiguracionFranjasHorarias = "/admin/configuracion/franjas-horarias";
+            public const string ConfiguracionFranjasHorariasNuevo = "/admin/configuracion/franjas-horarias/nuevo";
+            public static string ConfiguracionFranjasHorariasEditar(Guid id) =>
+                $"/admin/configuracion/franjas-horarias/{id}";
+            public const string ConfiguracionPrioridadesReserva = "/admin/configuracion/prioridades-reserva";
         }
 
         public static class Auth
@@ -43,13 +50,20 @@ public static class ClientAppConstants
             public const string AccessDenied = "/access-denied";
         }
 
-        public static class Solicitante
+        /// <summary>Portal público: reservas autenticadas (rol solicitante). API sin cambios.</summary>
+        public static class Reservas
         {
-            public const string Home = "/solicitante";
-            public const string NuevaReserva = "/solicitante/nueva-reserva";
-            public const string MisReservas = "/solicitante/mis-reservas";
-            public const string Ambientes = "/solicitante/ambientes";
-            public const string Disponibilidad = "/solicitante/disponibilidad";
+            public const string MiCuenta = "/mi-cuenta";
+            public const string Reservar = "/reservar";
+            public const string MisReservas = "/mis-reservas";
+            public const string Disponibilidad = "/disponibilidad";
+            public const string Ambientes = "/ambientes";
+
+            public static string DisponibilidadPara(Guid ambienteId) =>
+                $"{Disponibilidad}?ambiente={ambienteId}";
+
+            public static string ReservarPara(Guid ambienteId) =>
+                $"{Reservar}?ambiente={ambienteId}";
         }
 
         public const string Home = "/";
@@ -66,10 +80,12 @@ public static class ClientAppConstants
         public const string AdminAmbientes = Admin.Ambientes;
         public const string AdminReservas = Admin.Reservas;
         public const string AdminAuditoria = Admin.Auditoria;
-        public const string SolicitanteHome = Solicitante.Home;
-        public const string SolicitanteNuevaReserva = Solicitante.NuevaReserva;
-        public const string SolicitanteMisReservas = Solicitante.MisReservas;
-        public const string SolicitanteAmbientes = Solicitante.Ambientes;
-        public const string SolicitanteDisponibilidad = Solicitante.Disponibilidad;
+        public const string AdminConfiguracion = Admin.Configuracion;
+
+        public const string Reservar = Reservas.Reservar;
+        public const string MiCuenta = Reservas.MiCuenta;
+        public const string MisReservas = Reservas.MisReservas;
+        public const string ConsultarDisponibilidad = Reservas.Disponibilidad;
+        public const string AmbientesReservables = Reservas.Ambientes;
     }
 }

@@ -1,3 +1,4 @@
+using edificio_digital.Models.Auditoria;
 using edificio_digital.Models.Estructura.Pisos;
 
 namespace edificio_digital.Service.Estructura.Pisos;
@@ -17,18 +18,21 @@ public interface IPisoService
     // Alta: edificio activo, datos válidos y número único dentro del edificio.
     Task<PisoOperationResultDto> CreateAsync(
         CrearPisoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Actualiza edificio, número, nombre y activo.
     Task<PisoOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarPisoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     // Activa o desactiva sin borrar (baja lógica).
     Task<PisoOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default);
 
     Task<PisoOperationResultDto> DeletePermanentlyAsync(

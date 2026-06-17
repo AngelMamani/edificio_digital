@@ -1,10 +1,12 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.Ambientes;
 
 /// <summary>
 /// Ambiente físico (RF02, RF04, RF06 — salones, oficinas, aforo, disponibilidad).
 /// Tabla DER: <c>ambientes</c>. Índice único: (piso_id, codigo).
 /// </summary>
-public class Ambiente
+public class Ambiente : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public Guid PisoId { get; set; }
@@ -16,6 +18,10 @@ public class Ambiente
     public string Estado { get; set; } = AmbienteEstados.Activo;
     public bool Publicable { get; set; }
     public string? Observacion { get; set; }
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();

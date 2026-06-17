@@ -1,0 +1,81 @@
+@page "/admin/configuracion/franjas-horarias/nuevo"
+@inject NavigationManager Nav
+@inject UiAlertService Alerts
+@inject IFranjaHorariaApiClient FranjaApi
+@inject FranjaHorariaListRefreshNotifier RefreshNotifier
+
+<PageTitle>@HorarioReservasUiLabels.NuevoTitulo · Configuración</PageTitle>
+
+<RoleGuard AllowedRoles="@(new[] { Core.Roles.SuperAdmin })">
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorarias" Label="@HorarioReservasUiLabels.Regresar" />
+    <AdminModuleHero Title="@HorarioReservasUiLabels.NuevoTitulo" Eyebrow="RESERVAS" />
+
+    <div class="card border-0 shadow-sm ed-admin-form-card">
+        <div class="card-body p-4 p-md-5">
+            <FranjaHorariaFormFields @bind-DiaSemana="diaSemana"
+                                     @bind-HoraInicioTexto="horaInicioTexto"
+                                     @bind-HoraFinTexto="horaFinTexto"
+                                     @ref="formFields" />
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                <button type="button" class="btn btn-primary px-4" @onclick="GuardarAsync">
+                    @HorarioReservasUiLabels.CrearBoton
+                </button>
+                <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorarias">
+                    Cancelar
+                </NavLink>
+            </div>
+        </div>
+    </div>
+</RoleGuard>
+
+@code {
+    private FranjaHorariaFormFields? formFields;
+    private int diaSemana = 1;
+    private string horaInicioTexto = "08:00";
+    private string horaFinTexto = "18:00";
+
+    private Task GuardarAsync()
+    {
+        if (formFields is null || !formFields.TryValidar(out _))
+            return Task.CompletedTask;
+
+        var payload = new CrearFranjaHorariaRequestDto
+        {
+            DiaSemana = diaSemana,
+            HoraInicio = FranjaHorariaHoras.Normalizar(horaInicioTexto),
+            HoraFin = FranjaHorariaHoras.Normalizar(horaFinTexto)
+        };
+
+        var optimista = FranjaHorariaListItemMapper.FromCreate(payload);
+        var clave = FranjaHorariaListItemMapper.Clave(optimista);
+
+        RefreshNotifier.QueuePendingAdd(optimista);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorarias, replace: true);
+        _ = Alerts.ToastSuccessAsync(HorarioReservasUiLabels.Guardado);
+        _ = PersistirCreacionAsync(payload, clave);
+        return Task.CompletedTask;
+    }
+
+    private async Task PersistirCreacionAsync(CrearFranjaHorariaRequestDto payload, string clave)
+    {
+        try
+        {
+            var result = await FranjaApi.CreateAsync(payload);
+            if (result.IsSuccess)
+            {
+                if (result.FranjaHorariaId is Guid id)
+                    RefreshNotifier.CommitCreatedId(clave, id);
+                return;
+            }
+
+            RefreshNotifier.RequestRollback(clave);
+            await Alerts.ToastErrorAsync(result.Message);
+        }
+        catch (Exception ex)
+        {
+            RefreshNotifier.RequestRollback(clave);
+            await Alerts.ToastErrorAsync(ex.Message);
+        }
+    }
+}

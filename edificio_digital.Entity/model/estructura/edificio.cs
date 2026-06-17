@@ -26,6 +26,18 @@ public class Edificio
     [Column("total_pisos")]
     public int TotalPisos { get; set; } = 1;
 
+    [Column("creado_en")]
+    public DateTime? CreadoEn { get; set; }
+
+    [Column("creado_por_usuario_id")]
+    public Guid? CreadoPorUsuarioId { get; set; }
+
+    [Column("modificado_en")]
+    public DateTime? ModificadoEn { get; set; }
+
+    [Column("modificado_por_usuario_id")]
+    public Guid? ModificadoPorUsuarioId { get; set; }
+
     public virtual Sede Sede { get; set; } = null!;
     public virtual ICollection<Piso> Pisos { get; set; } = [];
 }

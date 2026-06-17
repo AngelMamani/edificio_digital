@@ -1,7 +1,340 @@
+@* Trazabilidad: catálogo (creado/modificado), reservas y accesos (RF12, RNF03). *@
 @page "/admin/auditoria"
+@implements IDisposable
+@inject AuditoriaListAdminService ListAdmin
 
 <PageTitle>Auditoría · Admin</PageTitle>
 
-<AdminSectionPlaceholder Title="Auditoría"
-                       Eyebrow="SEGURIDAD"
-                       Subtitle="Historial de acciones, accesos y cambios en el sistema." />
+<div class="ed-admin-auditoria-page">
+    <AdminModuleHero Title="Auditoría" Eyebrow="SEGURIDAD" />
+
+    <div class="alert alert-light border small mb-3" role="status">
+        El <strong>catálogo institucional</strong> registra quién creó y modificó sedes, edificios, dependencias, tipos y ambientes.
+        Las <strong>reservas</strong> usan bitácora de eventos; los <strong>accesos</strong> registran intentos de login.
+    </div>
+
+    <ul class="nav nav-tabs ed-admin-tabs mb-3">
+        <li class="nav-item">
+            <button type="button"
+                    class="nav-link @(ListAdmin.VistaActiva == "catalogo" ? "active" : "")"
+                    @onclick='() => CambiarVistaAsync("catalogo")'>
+                Catálogo institucional
+            </button>
+        </li>
+        <li class="nav-item">
+            <button type="button"
+                    class="nav-link @(ListAdmin.VistaActiva == "bitacora" ? "active" : "")"
+                    @onclick='() => CambiarVistaAsync("bitacora")'>
+                Reservas
+            </button>
+        </li>
+        <li class="nav-item">
+            <button type="button"
+                    class="nav-link @(ListAdmin.VistaActiva == "login" ? "active" : "")"
+                    @onclick='() => CambiarVistaAsync("login")'>
+                Accesos (login)
+            </button>
+        </li>
+    </ul>
+
+    @if (ListAdmin.VistaActiva == "catalogo")
+    {
+        <div class="ed-admin-module-toolbar">
+            <div class="ed-admin-module-stats">
+                <span class="ed-admin-module-stat">
+                    Registros <strong>@(ListAdmin.Catalogo?.Count ?? 0)</strong>
+                </span>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnRecargarAsync">
+                Actualizar
+            </button>
+        </div>
+
+        @if (ListAdmin.Catalogo is null)
+        {
+            <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando catálogo"></div>
+        }
+        else if (ListAdmin.Catalogo.Count == 0)
+        {
+            <div class="ed-admin-empty-state">
+                <p class="ed-admin-empty-state__title mb-1">Sin trazabilidad aún</p>
+                <p class="small mb-0">Crea o edita un registro del catálogo (sede, ambiente, etc.) para ver quién y cuándo lo hizo.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ed-admin-table-wrap">
+                <div class="table-responsive">
+                    <table class="table ed-admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Entidad</th>
+                                <th>Registro</th>
+                                <th>Creado</th>
+                                <th>Última modificación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in ListAdmin.Catalogo)
+                            {
+                                <tr>
+                                    <td>@AuditoriaCatalogoLabels.FormatearEntidad(c.Entidad)</td>
+                                    <td>
+                                        <div class="fw-medium">@c.RegistroNombre</div>
+                                        @if (!string.IsNullOrWhiteSpace(c.RegistroCodigo))
+                                        {
+                                            <div class="small text-secondary">@c.RegistroCodigo</div>
+                                        }
+                                    </td>
+                                    <td class="small">
+                                        @if (c.CreadoEn is DateTime creado)
+                                        {
+                                            <div>@AuditoriaAccionLabels.FormatearFechaHora(creado)</div>
+                                            <div class="text-secondary">@(c.CreadoPorNombre ?? "—")</div>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="small">
+                                        @if (c.ModificadoEn is DateTime modificado)
+                                        {
+                                            <div>@AuditoriaAccionLabels.FormatearFechaHora(modificado)</div>
+                                            <div class="text-secondary">@(c.ModificadoPorNombre ?? "—")</div>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+    else if (ListAdmin.VistaActiva == "bitacora")
+    {
+        <div class="ed-admin-module-toolbar">
+            <div class="ed-admin-module-stats">
+                <span class="ed-admin-module-stat">
+                    Eventos <strong>@(ListAdmin.Bitacora?.Count ?? 0)</strong>
+                </span>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OnRecargarAsync">
+                Actualizar
+            </button>
+        </div>
+
+        @if (ListAdmin.Bitacora is null)
+        {
+            <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando reservas"></div>
+        }
+        else if (ListAdmin.Bitacora.Count == 0)
+        {
+            <div class="ed-admin-empty-state">
+                <p class="ed-admin-empty-state__title mb-1">Sin eventos de reservas</p>
+                <p class="small mb-0">Crear, aprobar/rechazar o cancelar reservas genera eventos aquí.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ed-admin-table-wrap">
+                <div class="table-responsive">
+                    <table class="table ed-admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Acción</th>
+                                <th>Actor</th>
+                                <th class="text-end">Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in ListAdmin.Bitacora)
+                            {
+                                <tr>
+                                    <td class="small">@AuditoriaAccionLabels.FormatearFechaHora(e.FechaHora)</td>
+                                    <td>
+                                        <span class="badge text-bg-@AuditoriaAccionLabels.BadgeCssAccion(e.Accion)">
+                                            @AuditoriaAccionLabels.FormatearAccion(e.Accion)
+                                        </span>
+                                    </td>
+                                    <td class="small">@(string.IsNullOrWhiteSpace(e.ActorNombre) ? "—" : e.ActorNombre)</td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                @onclick="() => ListAdmin.VerBitacoraAsync(e.Id)">
+                                            Ver
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="ed-admin-module-toolbar">
+            <div class="ed-admin-module-stats">
+                <span class="ed-admin-module-stat">
+                    Intentos <strong>@(ListAdmin.HistorialLogin?.Count ?? 0)</strong>
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <label class="small text-secondary mb-0" for="filtro-login-exitoso">Resultado</label>
+                <select id="filtro-login-exitoso" class="form-select form-select-sm" style="width:auto;"
+                        @bind="filtroLoginExitoso" @bind:after="OnFiltroLoginChanged">
+                    <option value="">Todos</option>
+                    <option value="true">Exitosos</option>
+                    <option value="false">Fallidos</option>
+                </select>
+            </div>
+        </div>
+
+        @if (ListAdmin.HistorialLogin is null)
+        {
+            <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando accesos"></div>
+        }
+        else if (ListAdmin.HistorialLogin.Count == 0)
+        {
+            <div class="ed-admin-empty-state">
+                <p class="ed-admin-empty-state__title mb-1">Sin intentos de acceso</p>
+                <p class="small mb-0">Los inicios de sesión quedan registrados aquí.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ed-admin-table-wrap">
+                <div class="table-responsive">
+                    <table class="table ed-admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Usuario</th>
+                                <th>Resultado</th>
+                                <th>Causa</th>
+                                <th class="text-end">Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in ListAdmin.HistorialLogin)
+                            {
+                                <tr>
+                                    <td class="small">@AuditoriaAccionLabels.FormatearFechaHora(l.FechaHora)</td>
+                                    <td>@l.UsuarioIntentado</td>
+                                    <td>
+                                        <span class="badge text-bg-@(l.Exitoso ? "success" : "danger")">
+                                            @(l.Exitoso ? "Exitoso" : "Fallido")
+                                        </span>
+                                    </td>
+                                    <td class="small text-secondary">@(l.Causa ?? "—")</td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                @onclick="() => ListAdmin.VerLoginAsync(l.Id)">
+                                            Ver
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+
+    @if (ListAdmin.BitacoraDetalle is not null)
+    {
+        <div class="card mt-4 border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Detalle del evento (reserva)</strong>
+                <button type="button" class="btn-close" aria-label="Cerrar" @onclick="ListAdmin.CerrarDetalle"></button>
+            </div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Fecha</dt>
+                    <dd class="col-sm-9">@AuditoriaAccionLabels.FormatearFechaHora(ListAdmin.BitacoraDetalle.FechaHora)</dd>
+                    <dt class="col-sm-3">Registro</dt>
+                    <dd class="col-sm-9"><code>@ListAdmin.BitacoraDetalle.RegistroId</code></dd>
+                    <dt class="col-sm-3">Acción</dt>
+                    <dd class="col-sm-9">@AuditoriaAccionLabels.FormatearAccion(ListAdmin.BitacoraDetalle.Accion)</dd>
+                    <dt class="col-sm-3">Actor</dt>
+                    <dd class="col-sm-9">@(ListAdmin.BitacoraDetalle.ActorNombre ?? "—")</dd>
+                    @if (!string.IsNullOrWhiteSpace(ListAdmin.BitacoraDetalle.ValoresAnterioresJson))
+                    {
+                        <dt class="col-sm-3">Antes</dt>
+                        <dd class="col-sm-9"><pre class="mb-0 small bg-light p-2 rounded">@ListAdmin.BitacoraDetalle.ValoresAnterioresJson</pre></dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(ListAdmin.BitacoraDetalle.ValoresNuevosJson))
+                    {
+                        <dt class="col-sm-3">Después</dt>
+                        <dd class="col-sm-9"><pre class="mb-0 small bg-light p-2 rounded">@ListAdmin.BitacoraDetalle.ValoresNuevosJson</pre></dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    }
+
+    @if (ListAdmin.LoginDetalle is not null)
+    {
+        <div class="card mt-4 border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Detalle del acceso</strong>
+                <button type="button" class="btn-close" aria-label="Cerrar" @onclick="ListAdmin.CerrarDetalle"></button>
+            </div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Fecha</dt>
+                    <dd class="col-sm-9">@AuditoriaAccionLabels.FormatearFechaHora(ListAdmin.LoginDetalle.FechaHora)</dd>
+                    <dt class="col-sm-3">Usuario</dt>
+                    <dd class="col-sm-9">@ListAdmin.LoginDetalle.UsuarioIntentado</dd>
+                    <dt class="col-sm-3">Resultado</dt>
+                    <dd class="col-sm-9">@(ListAdmin.LoginDetalle.Exitoso ? "Exitoso" : "Fallido")</dd>
+                    <dt class="col-sm-3">Causa</dt>
+                    <dd class="col-sm-9">@(ListAdmin.LoginDetalle.Causa ?? "—")</dd>
+                    <dt class="col-sm-3">IP</dt>
+                    <dd class="col-sm-9">@(ListAdmin.LoginDetalle.DireccionIp ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string filtroLoginExitoso = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ListAdmin.Subscribe(StateHasChanged);
+        AplicarFiltros();
+        await ListAdmin.InitializeAsync();
+    }
+
+    private async Task CambiarVistaAsync(string vista) => await ListAdmin.CambiarVistaAsync(vista);
+
+    private async Task OnRecargarAsync() => await ListAdmin.ReloadAsync();
+
+    private async Task OnFiltroLoginChanged()
+    {
+        AplicarFiltros();
+        await ListAdmin.ReloadAsync();
+    }
+
+    private void AplicarFiltros()
+    {
+        ListAdmin.FiltroLoginExitoso = filtroLoginExitoso switch
+        {
+            "true" => true,
+            "false" => false,
+            _ => null
+        };
+    }
+
+    public void Dispose() { }
+}

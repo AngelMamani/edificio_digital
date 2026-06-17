@@ -1,0 +1,55 @@
+<div class="ed-public-nav-actions @(EnMovil ? "ed-public-nav-actions--mobile" : "ed-public-nav-actions--desktop")">
+    <AuthorizeView>
+        <NotAuthorized>
+            <a class="btn btn-ed-nav-link btn-sm ed-public-nav-actions__link"
+               href="@AppConstants.BlazorRoutes.Login"
+               @onclick="NotificarNavegacion">
+                Iniciar sesión
+            </a>
+            <a class="btn btn-ed-accent btn-sm text-white ed-public-nav-actions__cta"
+               href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.Reservar)"
+               @onclick="NotificarNavegacion">
+                <span>Reservar</span>
+                <span class="ed-public-nav-actions__cta-icon" aria-hidden="true">→</span>
+            </a>
+        </NotAuthorized>
+        <Authorized Context="authState">
+            @if (RoleNavigation.IsSolicitante(authState.User))
+            {
+                <NavLink class="btn btn-ed-account btn-sm ed-public-nav-actions__account"
+                         href="@AppConstants.BlazorRoutes.MiCuenta"
+                         @onclick="NotificarNavegacion">
+                    <UserAccountIcon Class="ed-icon-user--sm" />
+                    <span>Mi cuenta</span>
+                </NavLink>
+                <NavLink class="btn btn-ed-accent btn-sm text-white ed-public-nav-actions__cta"
+                         href="@AppConstants.BlazorRoutes.Reservar"
+                         @onclick="NotificarNavegacion">
+                    <span>Reservar</span>
+                    <span class="ed-public-nav-actions__cta-icon" aria-hidden="true">→</span>
+                </NavLink>
+            }
+            @if (RoleNavigation.IsAdmin(authState.User))
+            {
+                <NavLink class="btn btn-ed-account btn-sm ed-public-nav-actions__account"
+                         href="@AppConstants.BlazorRoutes.AdminHome"
+                         @onclick="NotificarNavegacion">
+                    <UserAccountIcon Class="ed-icon-user--sm" />
+                    <span>Administración</span>
+                </NavLink>
+            }
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    [Parameter] public bool EnMovil { get; set; }
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private Task NotificarNavegacion()
+    {
+        if (OnNavigate.HasDelegate)
+            return OnNavigate.InvokeAsync();
+        return Task.CompletedTask;
+    }
+}

@@ -1,5 +1,6 @@
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.Pisos;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.Pisos;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -40,7 +41,8 @@ public class PisosController(IPisoService pisoService) : ControllerBase
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await pisoService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await pisoService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -72,7 +74,8 @@ public class PisosController(IPisoService pisoService) : ControllerBase
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await pisoService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await pisoService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Piso no encontrado.")
@@ -88,7 +91,8 @@ public class PisosController(IPisoService pisoService) : ControllerBase
     [Authorize(Policy = AppConstants.Policies.SuperAdminOnly)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken cancellationToken)
     {
-        var result = await pisoService.SetActivoAsync(id, activo: false, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await pisoService.SetActivoAsync(id, activo: false, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Piso no encontrado.")

@@ -6,4 +6,6 @@ public interface IFranjaHorariaCommandRepository
     Task AddAsync(FranjaHoraria franja, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(FranjaHoraria franja, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 }

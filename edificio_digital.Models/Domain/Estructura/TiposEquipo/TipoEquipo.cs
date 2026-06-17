@@ -1,11 +1,17 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.TiposEquipo;
 
 /// <summary>Catálogo de tipos de equipamiento (proyector, silla, etc.).</summary>
-public class TipoEquipo
+public class TipoEquipo : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public string Codigo { get; set; } = string.Empty;
     public string Nombre { get; set; } = string.Empty;
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();

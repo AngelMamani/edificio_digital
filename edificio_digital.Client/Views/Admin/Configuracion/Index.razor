@@ -1,0 +1,46 @@
+@* Hub configuración — solo módulos en uso *@
+@page "/admin/configuracion"
+@using AppConstants = edificio_digital.Client.Common.ClientAppConstants
+@using edificio_digital.Client.Services.Disponibilidad.FranjasHorarias
+
+<PageTitle>Configuración · Admin</PageTitle>
+
+<RoleGuard AllowedRoles="@(new[] { Core.Roles.SuperAdmin })">
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Home" Label="Regresar al panel" />
+    <AdminModuleHero Title="Configuración del sistema" Eyebrow="SISTEMA" />
+
+    <div class="ed-admin-module-grid">
+        @foreach (var mod in Modulos)
+        {
+            <a class="ed-admin-module-card" href="@mod.Route">
+                <span class="ed-admin-module-card__icon" aria-hidden="true">@((MarkupString)mod.IconSvg)</span>
+                <span class="ed-admin-module-card__title">@mod.Titulo</span>
+                <span class="ed-admin-module-card__desc">@mod.Descripcion</span>
+                <span class="ed-admin-module-card__cta">Abrir →</span>
+            </a>
+        }
+    </div>
+</RoleGuard>
+
+@code {
+    private sealed record ModuloItem(string Titulo, string Descripcion, string Route, string IconSvg);
+
+    private static readonly ModuloItem[] Modulos =
+    [
+        new(
+            "Apariencia",
+            "Modo oscuro, colores de botones y tablas del panel admin.",
+            AppConstants.BlazorRoutes.Admin.ConfiguracionApariencia,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>"""),
+        new(
+            HorarioReservasUiLabels.Modulo,
+            HorarioReservasUiLabels.DescripcionModulo,
+            AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorarias,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>"""),
+        new(
+            "Prioridades de reserva",
+            "Antelación mínima y nivel de prioridad por perfil.",
+            AppConstants.BlazorRoutes.Admin.ConfiguracionPrioridadesReserva,
+            """<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z"/></svg>""")
+    ];
+}

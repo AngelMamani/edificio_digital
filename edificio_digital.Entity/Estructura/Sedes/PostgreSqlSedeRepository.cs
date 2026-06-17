@@ -67,6 +67,10 @@ public class PostgreSqlSedeRepository(AppDbContext dbContext)
         entity.Nombre = sede.Nombre;
         entity.Direccion = sede.Direccion;
         entity.Activo = sede.Activo;
+        entity.CreadoEn = sede.CreadoEn;
+        entity.CreadoPorUsuarioId = sede.CreadoPorUsuarioId;
+        entity.ModificadoEn = sede.ModificadoEn;
+        entity.ModificadoPorUsuarioId = sede.ModificadoPorUsuarioId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -105,7 +109,11 @@ public class PostgreSqlSedeRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         Direccion = x.Direccion,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     // Convierte entidad de dominio a fila EF para insertar.
@@ -115,7 +123,11 @@ public class PostgreSqlSedeRepository(AppDbContext dbContext)
         Codigo = x.Codigo,
         Nombre = x.Nombre,
         Direccion = x.Direccion,
-        Activo = x.Activo
+        Activo = x.Activo,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     private static bool EsViolacionForeignKey(DbUpdateException ex)

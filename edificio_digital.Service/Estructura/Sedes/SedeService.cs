@@ -1,6 +1,10 @@
+using edificio_digital.Models.Auditoria;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.Edificios;
 using edificio_digital.Models.Domain.Estructura.Sedes;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Sedes;
+using edificio_digital.Service.Auditoria;
 
 namespace edificio_digital.Service.Estructura.Sedes;
 
@@ -9,7 +13,8 @@ public class SedeService(
     ISedeRepository sedeRepository,
     ISedeQueryRepository sedeQueryRepository,
     ISedeCommandRepository sedeCommandRepository,
-    IEdificioQueryRepository edificioQueryRepository) : ISedeService
+    IEdificioQueryRepository edificioQueryRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : ISedeService
 {
     // Lista sedes y mapea a DTO de fila.
     public async Task<IReadOnlyList<SedeListItemDto>> ListAsync(
@@ -25,12 +30,24 @@ public class SedeService(
     public async Task<SedeDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var sede = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
-        return sede is null ? null : ToDetailDto(sede);
+        if (sede is null)
+            return null;
+
+        return new SedeDetailDto
+        {
+            Id = sede.Id,
+            Codigo = sede.Codigo,
+            Nombre = sede.Nombre,
+            Direccion = sede.Direccion,
+            Activo = sede.Activo,
+            Trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(sede, usuarioQueryRepository, cancellationToken)
+        };
     }
 
     // Alta de sede con validación de código único.
     public async Task<SedeOperationResultDto> CreateAsync(
         CrearSedeRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var sede = new Sede
@@ -41,6 +58,7 @@ public class SedeService(
             Direccion = string.IsNullOrWhiteSpace(request.Direccion) ? null : request.Direccion.Trim(),
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.MarcarCreacion(sede, auditoria);
 
         var validationError = sede.ValidarDatosBasicos();
         if (validationError is not null)
@@ -63,6 +81,7 @@ public class SedeService(
     public async Task<SedeOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarSedeRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
@@ -77,6 +96,8 @@ public class SedeService(
             Direccion = string.IsNullOrWhiteSpace(request.Direccion) ? null : request.Direccion.Trim(),
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.PreservarCreacion(sede, existing);
+        RegistroAuditableAplicar.MarcarModificacion(sede, auditoria);
 
         var validationError = sede.ValidarDatosBasicos();
         if (validationError is not null)
@@ -99,13 +120,25 @@ public class SedeService(
     public async Task<SedeOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await sedeQueryRepository.GetByIdAsync(id, cancellationToken);
         if (existing is null)
             return Fail("Sede no encontrada.");
 
-        await sedeCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+        var sede = new Sede
+        {
+            Id = id,
+            Codigo = existing.Codigo,
+            Nombre = existing.Nombre,
+            Direccion = existing.Direccion,
+            Activo = activo
+        };
+        RegistroAuditableAplicar.PreservarCreacion(sede, existing);
+        RegistroAuditableAplicar.MarcarModificacion(sede, auditoria);
+
+        await sedeCommandRepository.UpdateAsync(sede, cancellationToken);
 
         return new SedeOperationResultDto
         {
@@ -152,16 +185,6 @@ public class SedeService(
         Direccion = s.Direccion,
         Activo = s.Activo,
         TieneEdificios = tieneEdificios
-    };
-
-    // DTO detalle.
-    private static SedeDetailDto ToDetailDto(Sede s) => new()
-    {
-        Id = s.Id,
-        Codigo = s.Codigo,
-        Nombre = s.Nombre,
-        Direccion = s.Direccion,
-        Activo = s.Activo
     };
 
     // Operación fallida con mensaje.

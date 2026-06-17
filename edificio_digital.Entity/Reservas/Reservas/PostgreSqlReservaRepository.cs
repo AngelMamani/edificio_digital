@@ -12,6 +12,7 @@ public class PostgreSqlReservaRepository(AppDbContext dbContext)
     public async Task<IReadOnlyList<DomainReserva>> ListAsync(
         Guid? ambienteId = null,
         Guid? solicitanteId = null,
+        Guid? dependenciaAmbienteId = null,
         string? estado = null,
         DateOnly? desde = null,
         DateOnly? hasta = null,
@@ -25,6 +26,13 @@ public class PostgreSqlReservaRepository(AppDbContext dbContext)
         if (solicitanteId.HasValue)
             query = query.Where(x => x.SolicitanteId == solicitanteId.Value);
 
+        if (dependenciaAmbienteId.HasValue)
+        {
+            var depId = dependenciaAmbienteId.Value;
+            query = query.Where(r =>
+                dbContext.Ambientes.Any(a => a.Id == r.AmbienteId && a.DependenciaId == depId));
+        }
+
         if (!string.IsNullOrWhiteSpace(estado))
             query = query.Where(x => x.Estado == estado);
 
@@ -36,6 +44,35 @@ public class PostgreSqlReservaRepository(AppDbContext dbContext)
 
         return await query
             .OrderByDescending(x => x.FechaInicio)
+            .ThenByDescending(x => x.HoraInicio)
+            .Select(x => MapToDomain(x))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<DomainReserva>> ListBloqueantesEnRangoAsync(
+        Guid ambienteId,
+        DateOnly fechaInicio,
+        DateOnly fechaFin,
+        Guid? excluirReservaId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var estadosBloqueantes = new[]
+        {
+            ReservaEstados.Pendiente,
+            ReservaEstados.Aprobada,
+            ReservaEstados.EnUso
+        };
+
+        var query = dbContext.Reservas.AsNoTracking()
+            .Where(r => r.AmbienteId == ambienteId
+                && estadosBloqueantes.Contains(r.Estado)
+                && r.FechaFin >= fechaInicio
+                && r.FechaInicio <= fechaFin);
+
+        if (excluirReservaId.HasValue)
+            query = query.Where(r => r.Id != excluirReservaId.Value);
+
+        return await query
             .Select(x => MapToDomain(x))
             .ToListAsync(cancellationToken);
     }

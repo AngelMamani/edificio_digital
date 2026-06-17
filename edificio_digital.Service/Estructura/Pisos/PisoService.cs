@@ -1,7 +1,11 @@
+using edificio_digital.Models.Auditoria;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.Edificios;
 using DomainEdificio = edificio_digital.Models.Domain.Estructura.Edificios.Edificio;
 using edificio_digital.Models.Domain.Estructura.Pisos;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Pisos;
+using edificio_digital.Service.Auditoria;
 
 namespace edificio_digital.Service.Estructura.Pisos;
 
@@ -11,7 +15,8 @@ public class PisoService(
     IPisoQueryRepository pisoQueryRepository,
     IPisoCommandRepository pisoCommandRepository,
     IEdificioQueryRepository edificioQueryRepository,
-    IEdificioCommandRepository edificioCommandRepository) : IPisoService
+    IEdificioCommandRepository edificioCommandRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : IPisoService
 {
     // Lista pisos y mapea a DTO de fila.
     public async Task<IReadOnlyList<PisoListItemDto>> ListAsync(
@@ -28,12 +33,24 @@ public class PisoService(
     public async Task<PisoDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var piso = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
-        return piso is null ? null : ToDetailDto(piso);
+        if (piso is null)
+            return null;
+
+        return new PisoDetailDto
+        {
+            Id = piso.Id,
+            EdificioId = piso.EdificioId,
+            Numero = piso.Numero,
+            Nombre = piso.Nombre,
+            Activo = piso.Activo,
+            Trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(piso, usuarioQueryRepository, cancellationToken)
+        };
     }
 
     // Alta de piso con validación de edificio y número único en el edificio.
     public async Task<PisoOperationResultDto> CreateAsync(
         CrearPisoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var edificioError = await ValidarEdificioActivoAsync(request.EdificioId, cancellationToken);
@@ -48,6 +65,7 @@ public class PisoService(
             Nombre = Piso.NormalizarNombre(request.Nombre),
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.MarcarCreacion(piso, auditoria);
 
         var validationError = piso.ValidarDatosBasicos();
         if (validationError is not null)
@@ -71,6 +89,7 @@ public class PisoService(
     public async Task<PisoOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarPisoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
@@ -89,6 +108,8 @@ public class PisoService(
             Nombre = Piso.NormalizarNombre(request.Nombre),
             Activo = request.Activo
         };
+        RegistroAuditableAplicar.PreservarCreacion(piso, existing);
+        RegistroAuditableAplicar.MarcarModificacion(piso, auditoria);
 
         var validationError = piso.ValidarDatosBasicos();
         if (validationError is not null)
@@ -112,13 +133,25 @@ public class PisoService(
     public async Task<PisoOperationResultDto> SetActivoAsync(
         Guid id,
         bool activo,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await pisoQueryRepository.GetByIdAsync(id, cancellationToken);
         if (existing is null)
             return Fail("Piso no encontrado.");
 
-        await pisoCommandRepository.SetActivoAsync(id, activo, cancellationToken);
+        var piso = new Piso
+        {
+            Id = id,
+            EdificioId = existing.EdificioId,
+            Numero = existing.Numero,
+            Nombre = existing.Nombre,
+            Activo = activo
+        };
+        RegistroAuditableAplicar.PreservarCreacion(piso, existing);
+        RegistroAuditableAplicar.MarcarModificacion(piso, auditoria);
+
+        await pisoCommandRepository.UpdateAsync(piso, cancellationToken);
 
         return new PisoOperationResultDto
         {
@@ -239,16 +272,6 @@ public class PisoService(
         Nombre = p.Nombre,
         Activo = p.Activo,
         TieneAmbientes = tieneAmbientes
-    };
-
-    // DTO detalle.
-    private static PisoDetailDto ToDetailDto(Piso p) => new()
-    {
-        Id = p.Id,
-        EdificioId = p.EdificioId,
-        Numero = p.Numero,
-        Nombre = p.Nombre,
-        Activo = p.Activo
     };
 
     // Operación fallida con mensaje.

@@ -2,6 +2,8 @@ using edificio_digital.Entity.Model;
 using edificio_digital.Entity.Model.Seguridad;
 using edificio_digital.Entity.Model.Usuario;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Linq.Expressions;
 
 namespace edificio_digital.Entity.Data;
 
@@ -35,6 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<HistorialLogin> HistorialLogin => Set<HistorialLogin>();
     public DbSet<HistorialConfiguracion> HistorialConfiguracion => Set<HistorialConfiguracion>();
     public DbSet<HistorialMovimientoGlobal> HistorialMovimientoGlobal => Set<HistorialMovimientoGlobal>();
+    public DbSet<ConfiguracionAparienciaInstitucionalEntity> ConfiguracionApariencia => Set<ConfiguracionAparienciaInstitucionalEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +65,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
             entity.Property(x => x.Direccion).HasColumnName("direccion");
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => x.Codigo).IsUnique();
         });
 
@@ -75,6 +79,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
             entity.Property(x => x.TotalPisos).HasColumnName("total_pisos").HasDefaultValue(1).IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => new { x.SedeId, x.Codigo }).IsUnique();
             entity.HasOne(x => x.Sede).WithMany(x => x.Edificios).HasForeignKey(x => x.SedeId);
         });
@@ -88,6 +93,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Numero).HasColumnName("numero").IsRequired();
             entity.Property(x => x.Nombre).HasColumnName("nombre");
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => new { x.EdificioId, x.Numero }).IsUnique();
             entity.HasOne(x => x.Edificio).WithMany(x => x.Pisos).HasForeignKey(x => x.EdificioId);
         });
@@ -102,6 +108,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
             entity.Property(x => x.Tipo).HasColumnName("tipo").IsRequired();
             entity.Property(x => x.Activo).HasColumnName("activo").HasDefaultValue(true).IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => new { x.SedeId, x.Codigo }).IsUnique();
             entity.HasOne(x => x.Sede).WithMany(x => x.Dependencias).HasForeignKey(x => x.SedeId);
         });
@@ -113,6 +120,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.Codigo).HasColumnName("codigo").IsRequired();
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => x.Codigo).IsUnique();
             entity.HasIndex(x => x.Nombre).IsUnique();
         });
@@ -124,6 +132,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Id).HasColumnName("id");
             entity.Property(x => x.Codigo).HasColumnName("codigo").IsRequired();
             entity.Property(x => x.Nombre).HasColumnName("nombre").IsRequired();
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => x.Codigo).IsUnique();
             entity.HasIndex(x => x.Nombre).IsUnique();
         });
@@ -155,6 +164,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Estado).HasColumnName("estado").IsRequired();
             entity.Property(x => x.Publicable).HasColumnName("publicable").HasDefaultValue(false).IsRequired();
             entity.Property(x => x.Observacion).HasColumnName("observacion");
+            ConfigurarAuditoriaTrazabilidad(entity, x => x.CreadoEn, x => x.CreadoPorUsuarioId, x => x.ModificadoEn, x => x.ModificadoPorUsuarioId);
             entity.HasIndex(x => new { x.PisoId, x.Codigo }).IsUnique();
             entity.HasOne(x => x.Piso).WithMany(x => x.Ambientes).HasForeignKey(x => x.PisoId);
             entity.HasOne(x => x.Dependencia).WithMany(x => x.Ambientes).HasForeignKey(x => x.DependenciaId);
@@ -450,6 +460,43 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.Property(x => x.Motivo).HasColumnName("motivo");
             entity.Property(x => x.DetalleJson).HasColumnName("detalle_json").HasColumnType("jsonb");
         });
+
+        modelBuilder.Entity<ConfiguracionAparienciaInstitucionalEntity>(entity =>
+        {
+            entity.ToTable("configuracion_apariencia", "sistema");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).HasColumnName("id");
+            entity.Property(x => x.ModoOscuro).HasColumnName("modo_oscuro").IsRequired();
+            entity.Property(x => x.BotonPrimario).HasColumnName("boton_primario").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.BotonHover).HasColumnName("boton_hover").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.TablaEncabezadoFondo).HasColumnName("tabla_encabezado_fondo").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.TablaEncabezadoTexto).HasColumnName("tabla_encabezado_texto").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.TablaFilaAlterna).HasColumnName("tabla_fila_alterna").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.TablaFilaHover).HasColumnName("tabla_fila_hover").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.FondoSuperficie).HasColumnName("fondo_superficie").HasMaxLength(7).IsRequired();
+            entity.Property(x => x.ModificadoEn).HasColumnName("modificado_en");
+            entity.Property(x => x.ModificadoPorUsuarioId).HasColumnName("modificado_por_usuario_id");
+            entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.ModificadoPorUsuarioId).OnDelete(DeleteBehavior.SetNull);
+        });
+    }
+
+    private static void ConfigurarAuditoriaTrazabilidad<TEntity>(
+        EntityTypeBuilder<TEntity> entity,
+        Expression<Func<TEntity, DateTime?>> creadoEn,
+        Expression<Func<TEntity, Guid?>> creadoPorUsuarioId,
+        Expression<Func<TEntity, DateTime?>> modificadoEn,
+        Expression<Func<TEntity, Guid?>> modificadoPorUsuarioId)
+        where TEntity : class
+    {
+        entity.Property(creadoEn).HasColumnName("creado_en");
+        entity.Property(creadoPorUsuarioId).HasColumnName("creado_por_usuario_id");
+        entity.Property(modificadoEn).HasColumnName("modificado_en");
+        entity.Property(modificadoPorUsuarioId).HasColumnName("modificado_por_usuario_id");
+
+        var creadoPorProp = ((MemberExpression)creadoPorUsuarioId.Body).Member.Name;
+        var modificadoPorProp = ((MemberExpression)modificadoPorUsuarioId.Body).Member.Name;
+        entity.HasOne<Usuario>().WithMany().HasForeignKey(creadoPorProp).OnDelete(DeleteBehavior.SetNull);
+        entity.HasOne<Usuario>().WithMany().HasForeignKey(modificadoPorProp).OnDelete(DeleteBehavior.SetNull);
     }
 }
 

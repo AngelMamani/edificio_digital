@@ -27,6 +27,29 @@
   --ed-rose-400:  oklch(0.72 0.16 18);
   --ed-green-400: oklch(0.78 0.14 155);
 
+  /* paleta logo EDDI · UNAMAD (Edificio Digital) */
+  --ed-eddi-red: #c62828;
+  --ed-eddi-red-dark: #8e0000;
+  --ed-eddi-orange: #ff9800;
+  --ed-eddi-teal: #00897b;
+  --ed-eddi-cyan: #00bcd4;
+  --ed-eddi-magenta: #ad1457;
+  --ed-eddi-pink: #ec407a;
+  --ed-eddi-blue: #1565c0;
+  --ed-eddi-blue-dark: #0d47a1;
+  --ed-eddi-gold: #ffc107;
+  --ed-eddi-cream: #faf7f2;
+  --ed-eddi-cream-2: #f0ebe3;
+  --ed-eddi-gradient-fire: linear-gradient(115deg, var(--ed-eddi-red) 0%, var(--ed-eddi-orange) 100%);
+  --ed-eddi-gradient-eddi: linear-gradient(115deg, var(--ed-eddi-teal) 0%, var(--ed-eddi-cyan) 100%);
+  --ed-eddi-gradient-unamad: linear-gradient(115deg, var(--ed-eddi-magenta) 0%, var(--ed-eddi-pink) 100%);
+  --ed-eddi-gradient-hero-text: linear-gradient(
+    120deg,
+    var(--ed-eddi-red) 0%,
+    var(--ed-eddi-teal) 42%,
+    var(--ed-eddi-magenta) 100%
+  );
+
   /* neutros con matiz frío */
   --ed-paper:    oklch(0.992 0.004 290);
   --ed-paper-2:  oklch(0.975 0.006 290);
@@ -66,7 +89,21 @@
   --bs-border-radius-xl: 20px;
 }
 
-/* dark mode opcional */
+/* dark mode opcional — activado con html[data-ed-theme="dark"] desde Configuración */
+html[data-ed-theme="dark"] {
+  --ed-paper:    oklch(0.16 0.02 285);
+  --ed-paper-2:  oklch(0.20 0.02 285);
+  --ed-paper-3:  oklch(0.24 0.025 285);
+  --ed-line:     oklch(0.30 0.02 285);
+  --ed-line-2:   oklch(0.38 0.025 285);
+  --ed-ink:      oklch(0.97 0.01 290);
+  --ed-ink-2:    oklch(0.85 0.012 290);
+  --ed-ink-muted:oklch(0.70 0.012 290);
+  --bs-body-bg: oklch(0.16 0.02 285);
+  --bs-body-color: oklch(0.97 0.01 290);
+  --bs-border-color: oklch(0.30 0.02 285);
+}
+
 [data-theme="dark"] {
   --ed-paper:    oklch(0.16 0.02 285);
   --ed-paper-2:  oklch(0.20 0.02 285);
@@ -126,6 +163,20 @@ body {
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid color-mix(in oklch, var(--ed-line) 70%, transparent);
   box-shadow: var(--ed-shadow-glass);
+}
+
+html[data-ed-theme="dark"] .ed-card-glass {
+  background: color-mix(in oklch, #1e293b 92%, transparent);
+  border-color: color-mix(in oklch, #334155 85%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+html[data-ed-theme="dark"] .ed-eyebrow {
+  background: #243044;
+  border-color: #334155;
+  color: #94a3b8;
 }
 
 /* fondo con blobs atmosféricos para landing/login */

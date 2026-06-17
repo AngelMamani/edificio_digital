@@ -50,7 +50,8 @@ public class DependenciasController(IDependenciaService dependenciaService) : Co
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await dependenciaService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await dependenciaService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -67,7 +68,8 @@ public class DependenciasController(IDependenciaService dependenciaService) : Co
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await dependenciaService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await dependenciaService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Dependencia no encontrada.")

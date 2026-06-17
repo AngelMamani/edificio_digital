@@ -9,6 +9,11 @@ using edificio_digital.Client.Services.Estructura.Pisos;
 using edificio_digital.Client.Services.Estructura.Sedes;
 using edificio_digital.Client.Services.Estructura.TiposAmbiente;
 using edificio_digital.Client.Services.Estructura.TiposEquipo;
+using edificio_digital.Client.Services.Auditoria;
+using edificio_digital.Client.Services.Configuracion.Apariencia;
+using edificio_digital.Client.Services.Disponibilidad.FranjasHorarias;
+using edificio_digital.Client.Services.Disponibilidad.HorarioReserva;
+using edificio_digital.Client.Services.Reservas;
 using edificio_digital.Client.Services.Usuarios;
 using edificio_digital.Client.Ui;
 using Microsoft.Extensions.Logging;
@@ -25,6 +30,7 @@ builder.Services.AddScoped<AuthenticationStateProvider>(sp =>
     sp.GetRequiredService<JwtAuthenticationStateProvider>());
 builder.Services.AddScoped<AuthSession>();
 builder.Services.AddScoped<UiAlertService>();
+builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<SedeListRefreshNotifier>();
 builder.Services.AddScoped<ISedeApiClient, SedeApiClient>();
 builder.Services.AddScoped<SedeListAdminService>();
@@ -49,6 +55,16 @@ builder.Services.AddScoped<AmbienteListAdminService>();
 builder.Services.AddScoped<UsuarioListRefreshNotifier>();
 builder.Services.AddScoped<IUsuarioApiClient, UsuarioApiClient>();
 builder.Services.AddScoped<UsuarioListAdminService>();
+builder.Services.AddScoped<IReservaApiClient, ReservaApiClient>();
+builder.Services.AddScoped<ReservaListAdminService>();
+builder.Services.AddScoped<SolicitanteReservaListService>();
+builder.Services.AddScoped<IAuditoriaApiClient, AuditoriaApiClient>();
+builder.Services.AddScoped<AuditoriaListAdminService>();
+builder.Services.AddScoped<IConfiguracionAparienciaApiClient, ConfiguracionAparienciaApiClient>();
+builder.Services.AddScoped<IFranjaHorariaApiClient, FranjaHorariaApiClient>();
+builder.Services.AddScoped<FranjaHorariaListRefreshNotifier>();
+builder.Services.AddScoped<FranjaHorariaListAdminService>();
+builder.Services.AddScoped<IHorarioReservaApiClient, HorarioReservaApiClient>();
 
 builder.Services.AddTransient<AuthorizationMessageHandler>();
 

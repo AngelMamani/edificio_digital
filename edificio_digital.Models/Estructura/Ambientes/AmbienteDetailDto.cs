@@ -1,3 +1,5 @@
+using edificio_digital.Models.Auditoria;
+
 namespace edificio_digital.Models.Estructura.Ambientes;
 
 public class AmbienteDetailDto
@@ -15,4 +17,5 @@ public class AmbienteDetailDto
     public bool Publicable { get; set; }
     public string? Observacion { get; set; }
     public List<AmbienteEquipamientoItemDto> Equipamiento { get; set; } = [];
+    public AuditoriaTrazabilidadDto? Trazabilidad { get; set; }
 }

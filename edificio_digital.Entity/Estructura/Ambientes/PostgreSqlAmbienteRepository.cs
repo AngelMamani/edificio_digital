@@ -90,6 +90,10 @@ public class PostgreSqlAmbienteRepository(AppDbContext dbContext)
         entity.Estado = ambiente.Estado;
         entity.Publicable = ambiente.Publicable;
         entity.Observacion = ambiente.Observacion;
+        entity.CreadoEn = ambiente.CreadoEn;
+        entity.CreadoPorUsuarioId = ambiente.CreadoPorUsuarioId;
+        entity.ModificadoEn = ambiente.ModificadoEn;
+        entity.ModificadoPorUsuarioId = ambiente.ModificadoPorUsuarioId;
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -139,7 +143,11 @@ public class PostgreSqlAmbienteRepository(AppDbContext dbContext)
         AforoMaximo = x.AforoMaximo,
         Estado = x.Estado,
         Publicable = x.Publicable,
-        Observacion = x.Observacion
+        Observacion = x.Observacion,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 
     private static EntityAmbiente MapToEntity(DomainAmbiente x) => new()
@@ -153,6 +161,10 @@ public class PostgreSqlAmbienteRepository(AppDbContext dbContext)
         AforoMaximo = x.AforoMaximo,
         Estado = x.Estado,
         Publicable = x.Publicable,
-        Observacion = x.Observacion
+        Observacion = x.Observacion,
+        CreadoEn = x.CreadoEn,
+        CreadoPorUsuarioId = x.CreadoPorUsuarioId,
+        ModificadoEn = x.ModificadoEn,
+        ModificadoPorUsuarioId = x.ModificadoPorUsuarioId
     };
 }

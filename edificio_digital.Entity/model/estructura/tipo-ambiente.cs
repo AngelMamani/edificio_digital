@@ -16,4 +16,16 @@ public class TipoAmbiente
     [Column("nombre")]
     [MaxLength(100)]
     public string Nombre { get; set; } = string.Empty;
+
+    [Column("creado_en")]
+    public DateTime? CreadoEn { get; set; }
+
+    [Column("creado_por_usuario_id")]
+    public Guid? CreadoPorUsuarioId { get; set; }
+
+    [Column("modificado_en")]
+    public DateTime? ModificadoEn { get; set; }
+
+    [Column("modificado_por_usuario_id")]
+    public Guid? ModificadoPorUsuarioId { get; set; }
 }

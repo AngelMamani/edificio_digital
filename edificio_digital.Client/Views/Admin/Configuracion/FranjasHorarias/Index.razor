@@ -1,0 +1,99 @@
+@page "/admin/configuracion/franjas-horarias"
+@implements IDisposable
+@inject FranjaHorariaListAdminService ListAdmin
+
+<PageTitle>@HorarioReservasUiLabels.Modulo · Configuración</PageTitle>
+
+<RoleGuard AllowedRoles="@(new[] { Core.Roles.SuperAdmin })">
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Configuracion" Label="Regresar a configuración" />
+    <AdminModuleHero Title="@HorarioReservasUiLabels.Modulo" Eyebrow="RESERVAS">
+        <Actions>
+            <NavLink class="btn btn-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorariasNuevo">
+                @HorarioReservasUiLabels.NuevoBoton
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <p class="small text-muted mb-3">@HorarioReservasUiLabels.DescripcionModulo</p>
+
+    <div class="ed-admin-module-toolbar mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <label class="form-label mb-0 small fw-semibold" for="ed-filtro-dia">Día</label>
+            <select id="ed-filtro-dia" class="form-select form-select-sm" style="max-width: 11rem;"
+                    @bind="ListAdmin.FiltroDia">
+                <option value="0">Todos</option>
+                @foreach (var (valor, nombre) in FranjaHorariaDiasSemana.Opciones())
+                {
+                    <option value="@valor">@nombre</option>
+                }
+            </select>
+            <span class="small text-muted">
+                <strong>@(ListAdmin.FranjasVisibles?.Count ?? 0)</strong>
+            </span>
+        </div>
+    </div>
+
+    @if (ListAdmin.CargandoInicial && ListAdmin.FranjasVisibles is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando"></div>
+    }
+    else if (ListAdmin.FranjasVisibles is null || ListAdmin.FranjasVisibles.Count == 0)
+    {
+        <div class="ed-admin-empty-state">
+            <p class="ed-admin-empty-state__title mb-2">@HorarioReservasUiLabels.SinRegistros</p>
+            <NavLink class="btn btn-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorariasNuevo">
+                @HorarioReservasUiLabels.CrearBoton
+            </NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="ed-admin-table-wrap">
+            <div class="table-responsive">
+                <table class="table ed-admin-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Día</th>
+                            <th>Horario</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var f in ListAdmin.FranjasVisibles)
+                        {
+                            <tr>
+                                <td class="fw-medium">@FranjaHorariaDisplayLabels.Dia(f.DiaSemana)</td>
+                                <td>@FranjaHorariaDisplayLabels.Horario(f.HoraInicio, f.HoraFin)</td>
+                                <td class="text-end">
+                                    <div class="ed-admin-table-actions">
+                                        <NavLink class="btn btn-outline-primary btn-sm"
+                                                 href="@AppConstants.BlazorRoutes.Admin.ConfiguracionFranjasHorariasEditar(f.Id)">
+                                            Editar
+                                        </NavLink>
+                                        @if (!f.TieneDisponibilidades)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-outline-danger btn-sm"
+                                                    @onclick="() => ListAdmin.TryEliminarAsync(f)">
+                                                Eliminar
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</RoleGuard>
+
+@code {
+    protected override void OnInitialized() =>
+        ListAdmin.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => ListAdmin.InitializeAsync();
+
+    public void Dispose() => ListAdmin.Dispose();
+}

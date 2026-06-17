@@ -1,125 +1,245 @@
 @page "/"
+@implements IAsyncDisposable
 
 <PageTitle>Edificio Digital · Gestión de ambientes</PageTitle>
 
 @if (redirigiendo)
 {
-    <div class="text-center py-5 text-secondary small">Redirigiendo a tu panel…</div>
+    <div class="text-center py-5 text-secondary small">Redirigiendo…</div>
 }
 else
 {
-    <section class="ed-bg-aurora ed-public-hero" id="inicio">
-        <div class="container">
-            <div class="ed-public-hero__grid">
-                <div class="ed-public-hero__copy">
-                    <span class="ed-eyebrow d-inline-flex"><i class="dot"></i> UNAMAD · GESTIÓN DE AMBIENTES</span>
-                    <h1 class="display-4 fw-medium ed-h1-gradient mt-3">
-                        Gestiona y reserva<br />ambientes <em>inteligentes.</em>
-                    </h1>
-                    <p class="lead text-secondary mt-3">
-                        Plataforma del Centro de Formación Académica: consulta disponibilidad,
-                        reserva salas y optimiza el uso de espacios en tiempo real.
-                    </p>
-                    <div class="mt-4 d-flex gap-2 flex-wrap">
-                        <a class="btn btn-ed-accent btn-lg text-white" href="@AppConstants.BlazorRoutes.Login">
-                            Ver disponibilidad <span aria-hidden="true">→</span>
-                        </a>
-                        <a class="btn btn-ed-accent-outline btn-lg" href="#ambientes">Explorar ambientes</a>
-                    </div>
-                    <div class="ed-public-hero__meta" role="note" aria-label="Indicadores referenciales">
-                        <span><span class="ok">●</span> 47 / 64 ambientes libres ahora</span>
-                        <span class="sep" aria-hidden="true"></span>
-                        <span>Autenticación institucional</span>
-                        <span class="sep" aria-hidden="true"></span>
-                        <span>Información referencial del sistema</span>
-                    </div>
-                </div>
+    <div id="ed-public-home" @ref="_homeRoot">
+        <HomeBannerSection PasosSectionId="@PasosSectionId" />
 
-                <EdificioModelo3d />
+        <div class="ed-home-marquee" aria-label="Información institucional">
+            <div class="ed-home-marquee__track">
+                @foreach (var aviso in AvisosMarquee)
+                {
+                    <span class="ed-home-marquee__item">@aviso</span>
+                }
+                @foreach (var aviso in AvisosMarquee)
+                {
+                    <span class="ed-home-marquee__item" aria-hidden="true">@aviso</span>
+                }
             </div>
         </div>
-    </section>
 
-    <section class="ed-public-section" id="ambientes">
-        <div class="container">
-            <span class="ed-eyebrow d-inline-flex mb-3"><i class="dot"></i> AMBIENTES</span>
-            <h2 class="h2 fw-medium" style="letter-spacing:-0.025em;">Todo lo que tu edificio necesita</h2>
-            <p class="text-secondary mt-2 mb-4" style="max-width:56ch;">
-                Salas, laboratorios y auditorios con inventario de equipamiento y estados de ocupación claros.
-            </p>
-            <div class="row g-3">
-                @foreach (var f in Caracteristicas)
-                {
-                    <div class="col-md-6 col-lg-4">
-                        <article class="ed-feature-card">
+        <section class="ed-home-stats ed-public-section ed-public-section--compact" aria-label="Indicadores del campus">
+            <div class="container">
+                <div class="row g-3">
+                    @foreach (var stat in Estadisticas)
+                    {
+                        <div class="col-6 col-lg-3">
+                            <article class="ed-home-stat-card ed-reveal">
+                                <p class="ed-home-stat-card__value ed-tabular">
+                                    <span data-ed-count="@stat.Valor">0</span>@stat.Sufijo
+                                </p>
+                                <p class="ed-home-stat-card__label">@stat.Etiqueta</p>
+                            </article>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="ed-public-section" id="@PasosSectionId" aria-labelledby="pasos-reserva-home-title">
+            <div class="container">
+                <span class="ed-eyebrow d-inline-flex mb-3 ed-reveal"><i class="dot"></i> CÓMO RESERVAR</span>
+                <h2 id="pasos-reserva-home-title" class="h2 fw-medium ed-reveal" style="letter-spacing:-0.025em;">
+                    Tres pasos, fáciles de seguir
+                </h2>
+                <p class="text-secondary mt-2 mb-4 ed-reveal" style="max-width:56ch;">
+                    Inspirado en la experiencia clara del portal institucional: primero exploras, luego confirmas horario y envías tu solicitud.
+                </p>
+                <div class="ed-home-steps">
+                    @foreach (var paso in PasosReserva)
+                    {
+                        <a class="ed-home-step-card ed-reveal @(paso.Destacado ? "ed-home-step-card--accent" : null)" href="@paso.Enlace">
+                            <span class="ed-home-step-card__badge">PASO @paso.Numero</span>
+                            <h3 class="ed-home-step-card__title">@paso.Titulo</h3>
+                            <p class="ed-home-step-card__desc">@paso.Descripcion</p>
+                            <span class="ed-home-step-card__cta">@paso.Cta <span aria-hidden="true">→</span></span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="ed-public-section ed-public-section--alt" id="ambientes" aria-labelledby="features-home-title">
+            <div class="container">
+                <span class="ed-eyebrow d-inline-flex mb-3 ed-reveal"><i class="dot"></i> PLATAFORMA</span>
+                <h2 id="features-home-title" class="h2 fw-medium ed-reveal" style="letter-spacing:-0.025em;">Todo lo que tu edificio necesita</h2>
+                <p class="text-secondary mt-2 mb-4 ed-reveal" style="max-width:56ch;">
+                    Desliza para conocer las capacidades del sistema de gestión de ambientes.
+                </p>
+                <div class="ed-home-carousel ed-reveal" tabindex="0" role="region" aria-label="Características del sistema">
+                    @foreach (var f in Caracteristicas)
+                    {
+                        <article class="ed-home-carousel__card ed-feature-card">
                             <span class="ed-feature-card__code">@f.Codigo</span>
                             <h3 class="h6 fw-medium mt-2 mb-2">@f.Titulo</h3>
                             <p class="text-secondary small mb-0">@f.Descripcion</p>
                         </article>
-                    </div>
-                }
+                    }
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="ed-public-section ed-public-section--alt" id="disponibilidad">
-        <div class="container">
-            <div class="row align-items-center g-4">
-                <div class="col-lg-6">
-                    <span class="ed-eyebrow d-inline-flex mb-3"><i class="dot"></i> DISPONIBILIDAD</span>
-                    <h2 class="h2 fw-medium" style="letter-spacing:-0.025em;">Agenda sincronizada en tiempo real</h2>
-                    <p class="text-secondary mt-2">
-                        Visualiza ocupación por día y por ambiente. Los equipos administrativos y los solicitantes
-                        trabajan sobre la misma fuente de verdad.
-                    </p>
-                    <a class="btn btn-ed-accent text-white mt-2" href="@AppConstants.BlazorRoutes.Login">Iniciar sesión para reservar</a>
-                </div>
-                <div class="col-lg-6">
-                    <div class="ed-card-glass ed-card-glass--accent p-4 rounded-4">
-                        <p class="ed-mono text-secondary small text-uppercase mb-2">Estado actual</p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <span class="ed-status ed-status--free"><i></i> 47 libres</span>
-                            <span class="ed-status ed-status--soon"><i></i> 8 próximos</span>
-                            <span class="ed-status ed-status--busy"><i></i> 9 ocupados</span>
-                        </div>
-                        <p class="text-secondary small mt-3 mb-0">
-                            Datos de demostración en la landing. El panel autenticado consume la API institucional.
+        <section class="ed-public-section" id="disponibilidad" aria-labelledby="disp-home-title">
+            <div class="container">
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-6 ed-reveal">
+                        <span class="ed-eyebrow d-inline-flex mb-3"><i class="dot"></i> DISPONIBILIDAD</span>
+                        <h2 id="disp-home-title" class="h2 fw-medium" style="letter-spacing:-0.025em;">Horarios alineados con administración</h2>
+                        <p class="text-secondary mt-2">
+                            Visualiza ventanas de reserva por ambiente y fecha. Para solicitar un espacio debes autenticarte con tu cuenta institucional.
                         </p>
+                        <a class="btn btn-ed-accent text-white mt-2 ed-home-btn-pill" href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.ConsultarDisponibilidad)">
+                            Consultar horarios
+                        </a>
+                    </div>
+                    <div class="col-lg-6 ed-reveal ed-reveal--delay-1">
+                        <div class="ed-card-glass ed-card-glass--accent p-4 rounded-4 ed-home-live-card">
+                            <p class="ed-mono text-secondary small text-uppercase mb-2">Estado referencial</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="ed-status ed-status--free"><i></i> <span data-ed-count="47">0</span> libres</span>
+                                <span class="ed-status ed-status--soon"><i></i> <span data-ed-count="8">0</span> próximos</span>
+                                <span class="ed-status ed-status--busy"><i></i> <span data-ed-count="9">0</span> ocupados</span>
+                            </div>
+                            <p class="text-secondary small mt-3 mb-0">
+                                Los datos en vivo se muestran tras iniciar sesión. El administrador configura el horario de reserva por ambiente.
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+
+        <section class="ed-home-cta-band ed-reveal" aria-label="Llamado a la acción">
+            <div class="container">
+                <div class="ed-home-cta-band__inner">
+                    <div>
+                        <p class="ed-home-cta-band__eyebrow mb-2">UNAMAD · EDIFICIO DIGITAL</p>
+                        <h2 class="h3 fw-medium mb-2">¿Listo para reservar tu ambiente?</h2>
+                        <p class="mb-0 text-secondary">Accede con tu cuenta y gestiona todo desde Mi cuenta.</p>
+                    </div>
+                    <AuthorizeView>
+                        <NotAuthorized>
+                            <a class="btn btn-ed-accent btn-lg text-white ed-home-btn-pill" href="@LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.MiCuenta)">
+                                Entrar al portal
+                            </a>
+                        </NotAuthorized>
+                        <Authorized Context="authState">
+                            @if (RoleNavigation.IsSolicitante(authState.User))
+                            {
+                                <NavLink class="btn btn-ed-accent btn-lg text-white ed-home-btn-pill" href="@AppConstants.BlazorRoutes.MiCuenta">
+                                    Ir a Mi cuenta
+                                </NavLink>
+                            }
+                        </Authorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+        </section>
+    </div>
 }
 
 @code {
     [Inject] private NavigationManager Nav { get; set; } = default!;
     [Inject] private JwtAuthenticationStateProvider AuthState { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
 
+    private const string PasosSectionId = "como-reservar";
     private bool redirigiendo;
+    private bool esSolicitanteAutenticado;
+    private ElementReference _homeRoot;
+
+    private static readonly string[] AvisosMarquee =
+    [
+        "● Reservas con aprobación del administrador",
+        "● Horario de reserva sincronizado campus",
+        "● Consulta disponibilidad antes de solicitar",
+        "● Centro de Formación Académica UNAMAD",
+        "● Acceso institucional verificado"
+    ];
+
+    private static readonly StatItem[] Estadisticas =
+    [
+        new(64, "", "Ambientes registrados"),
+        new(47, "", "Disponibles hoy"),
+        new(12, "", "Tipos de ambiente"),
+        new(24, "h", "Respuesta promedio")
+    ];
+
+    private IEnumerable<PasoItem> PasosReserva =>
+        esSolicitanteAutenticado
+            ?
+            [
+                new(1, "Explorar ambientes", "Conoce salas, laboratorios y aforo de cada espacio del campus.",
+                    AppConstants.BlazorRoutes.AmbientesReservables, "Ver catálogo", false),
+                new(2, "Consultar horario", "Revisa el horario configurado para el día que necesitas reservar.",
+                    AppConstants.BlazorRoutes.ConsultarDisponibilidad, "Ver horarios", false),
+                new(3, "Crear reserva", "Envía tu solicitud con fecha y franja horaria. Quedará pendiente de aprobación.",
+                    AppConstants.BlazorRoutes.Reservar, "Reservar ahora", true)
+            ]
+            :
+            [
+                new(1, "Explorar ambientes", "Conoce salas, laboratorios y aforo de cada espacio del campus.",
+                    LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.AmbientesReservables), "Ver catálogo", false),
+                new(2, "Consultar horario", "Revisa el horario configurado para el día que necesitas reservar.",
+                    LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.ConsultarDisponibilidad), "Ver horarios", false),
+                new(3, "Crear reserva", "Envía tu solicitud con fecha y franja horaria. Quedará pendiente de aprobación.",
+                    LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.Reservar), "Reservar ahora", true)
+            ];
 
     private static readonly CaracteristicaItem[] Caracteristicas =
     [
-        new("01", "Reserva en segundos", "Selecciona ambiente, hora y equipamiento con confirmación inmediata."),
-        new("02", "Calendario en vivo", "Disponibilidad sincronizada por edificio, piso y tipo de ambiente."),
-        new("03", "Gestión de equipamiento", "Inventario por sala: proyectores, audio, mobiliario e incidencias."),
-        new("04", "Consulta pública", "Información abierta para la comunidad sin exponer paneles internos."),
-        new("05", "Panel administrativo", "Roles, auditoría y configuración reservada solo para administradores."),
-        new("06", "Portal solicitante", "Reservas y seguimiento sin acceso a funciones de administración.")
+        new("01", "Reserva guiada", "Flujo en tres pasos: ambiente, horario y solicitud."),
+        new("02", "Calendario en vivo", "Disponibilidad sincronizada por edificio, piso y tipo."),
+        new("03", "Equipamiento", "Inventario por sala: proyectores, audio y mobiliario."),
+        new("04", "Acceso seguro", "Autenticación institucional y roles verificados."),
+        new("05", "Panel admin", "Configuración, auditoría y aprobación de reservas."),
+        new("06", "Mi cuenta", "Seguimiento de solicitudes pendientes, aprobadas o rechazadas.")
     ];
 
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthState.GetAuthenticationStateAsync();
-        var destino = RoleNavigation.ResolveHomeRoute(authState.User);
+        var user = authState.User;
+        esSolicitanteAutenticado = RoleNavigation.IsSolicitante(user);
 
-        if (destino == AppConstants.BlazorRoutes.Home
-            || destino == AppConstants.BlazorRoutes.Login)
-            return;
+        if (RoleNavigation.IsAdmin(user))
+        {
+            redirigiendo = true;
+            Nav.NavigateTo(AppConstants.BlazorRoutes.AdminHome, replace: true);
+        }
+    }
 
-        redirigiendo = true;
-        Nav.NavigateTo(destino, replace: true);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || redirigiendo) return;
+
+        try
+        {
+            await Js.InvokeVoidAsync("EdificioDigital.initPublicHome", _homeRoot);
+        }
+        catch
+        {
+            /* CSS fallback sin JS */
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("EdificioDigital.disposePublicHome", _homeRoot);
+        }
+        catch { }
     }
 
     private sealed record CaracteristicaItem(string Codigo, string Titulo, string Descripcion);
+    private sealed record StatItem(int Valor, string Sufijo, string Etiqueta);
+    private sealed record PasoItem(int Numero, string Titulo, string Descripcion, string Enlace, string Cta, bool Destacado);
 }

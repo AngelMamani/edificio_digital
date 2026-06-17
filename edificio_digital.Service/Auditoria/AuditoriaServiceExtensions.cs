@@ -15,6 +15,7 @@ public static class AuditoriaServiceExtensions
         services.AddScoped<IHistorialLoginService, HistorialLoginService>();
         services.AddScoped<IHistorialConfiguracionService, HistorialConfiguracionService>();
         services.AddScoped<IHistorialMovimientoGlobalService, HistorialMovimientoGlobalService>();
+        services.AddScoped<IAuditoriaCatalogoService, AuditoriaCatalogoService>();
         return services;
     }
 }

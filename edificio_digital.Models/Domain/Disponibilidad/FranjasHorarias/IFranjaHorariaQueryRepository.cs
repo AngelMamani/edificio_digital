@@ -11,4 +11,6 @@ public interface IFranjaHorariaQueryRepository
         TimeOnly horaFin,
         Guid? excludeFranjaId = null,
         CancellationToken cancellationToken = default);
+
+    Task<bool> TieneDisponibilidadesVinculadasAsync(Guid franjaHorariaId, CancellationToken cancellationToken = default);
 }

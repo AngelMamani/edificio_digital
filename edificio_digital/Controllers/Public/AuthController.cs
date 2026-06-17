@@ -1,6 +1,9 @@
 using System.Security.Claims;
+using edificio_digital.Models.Auditoria.HistorialLogin;
 using edificio_digital.Models.Auth;
 using edificio_digital.Models.Common;
+using edificio_digital.Security;
+using edificio_digital.Service.Auditoria.HistorialLogin;
 using edificio_digital.Service.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +13,10 @@ namespace edificio_digital.Controllers.Public;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(IAuthService authService, IOptions<JwtSettings> jwtOptions) : ControllerBase
+public class AuthController(
+    IAuthService authService,
+    IHistorialLoginService historialLoginService,
+    IOptions<JwtSettings> jwtOptions) : ControllerBase
 {
     private readonly JwtSettings _jwt = jwtOptions.Value;
 
@@ -22,6 +28,8 @@ public class AuthController(IAuthService authService, IOptions<JwtSettings> jwtO
             return ValidationProblem(ModelState);
 
         var result = await authService.LoginAsync(request);
+        await RegistrarIntentoLoginAsync(request.Email, result.Response.IsSuccess, result.Response.Message);
+
         if (!result.Response.IsSuccess)
             return Unauthorized(result.Response);
 
@@ -78,6 +86,27 @@ public class AuthController(IAuthService authService, IOptions<JwtSettings> jwtO
             NombreCompleto = User.FindFirst(AppConstants.Claims.NombreCompleto)?.Value,
             Roles = roles
         });
+    }
+
+    private async Task RegistrarIntentoLoginAsync(string email, bool exitoso, string? mensaje)
+    {
+        try
+        {
+            var auditoria = HttpContext.CrearContextoAuditoria(User);
+            await historialLoginService.RegistrarAsync(new RegistrarHistorialLoginRequestDto
+            {
+                UsuarioIntentado = email,
+                Exitoso = exitoso,
+                Causa = exitoso ? "Login exitoso" : "Credenciales inválidas",
+                DetalleError = exitoso ? null : mensaje,
+                DireccionIp = auditoria.DireccionIp,
+                AgenteUsuario = auditoria.AgenteUsuario
+            });
+        }
+        catch
+        {
+            // El login no debe fallar por un error de auditoría.
+        }
     }
 
     private void SetRefreshCookie(string value, DateTime expires) =>

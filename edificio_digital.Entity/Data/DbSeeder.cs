@@ -1,5 +1,7 @@
+using edificio_digital.Entity.Model;
 using edificio_digital.Entity.Model.Usuario;
 using edificio_digital.Models.Domain.Auth;
+using edificio_digital.Models.Domain.Configuracion.Apariencia;
 using edificio_digital.Models.Domain.Usuarios;
 using RolNombresSistema = edificio_digital.Models.Domain.Seguridad.Roles.RolNombresSistema;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +54,8 @@ public static class DbSeeder
 
         await AsegurarSuperAdminSinDependenciaAsync(db, ct);
         await RevocarRolLegacyDelSuperAdminAsync(db, rolAdmin.Id, ct);
+
+        await EnsureConfiguracionAparienciaAsync(db, ct);
 
         await EnsureUsuarioConRolAsync(
             db,
@@ -194,6 +198,30 @@ public static class DbSeeder
             return;
 
         superAdmin.DependenciaId = null;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static async Task EnsureConfiguracionAparienciaAsync(AppDbContext db, CancellationToken ct)
+    {
+        var id = ConfiguracionAparienciaInstitucional.IdInstitucional;
+        var existe = await db.ConfiguracionApariencia.AnyAsync(c => c.Id == id, ct);
+        if (existe)
+            return;
+
+        var defaults = ConfiguracionAparienciaInstitucional.CrearPorDefecto();
+        db.ConfiguracionApariencia.Add(new ConfiguracionAparienciaInstitucionalEntity
+        {
+            Id = defaults.Id,
+            ModoOscuro = defaults.DarkMode,
+            BotonPrimario = defaults.ButtonPrimary,
+            BotonHover = defaults.ButtonHover,
+            TablaEncabezadoFondo = defaults.TableHeaderBg,
+            TablaEncabezadoTexto = defaults.TableHeaderText,
+            TablaFilaAlterna = defaults.TableRowStripe,
+            TablaFilaHover = defaults.TableRowHover,
+            FondoSuperficie = defaults.SurfaceBg,
+            ModificadoEn = DateTime.UtcNow
+        });
         await db.SaveChangesAsync(ct);
     }
 }

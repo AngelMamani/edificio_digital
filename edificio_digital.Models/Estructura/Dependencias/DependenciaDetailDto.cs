@@ -1,3 +1,5 @@
+using edificio_digital.Models.Auditoria;
+
 namespace edificio_digital.Models.Estructura.Dependencias;
 
 public class DependenciaDetailDto
@@ -8,4 +10,5 @@ public class DependenciaDetailDto
     public string Nombre { get; set; } = string.Empty;
     public string Tipo { get; set; } = string.Empty;
     public bool Activo { get; set; }
+    public AuditoriaTrazabilidadDto? Trazabilidad { get; set; }
 }

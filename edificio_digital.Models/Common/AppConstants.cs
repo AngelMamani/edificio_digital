@@ -57,6 +57,12 @@ public static class AppConstants
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
             }
+
+            public static class Catalogo
+            {
+                public const string Group = ApiBase + "/admin/auditoria/catalogo";
+                public const string List = Group;
+            }
         }
 
         public static class Seguridad
@@ -200,6 +206,11 @@ public static class AppConstants
                 public const string List = Group;
                 public const string ById = Group + "/{id:guid}";
             }
+
+            public static class HorarioReserva
+            {
+                public const string Consulta = ApiBase + "/admin/disponibilidad/horario-reserva";
+            }
         }
 
         public static class Recursos
@@ -240,6 +251,38 @@ public static class AppConstants
             public static class Ambientes
             {
                 public const string Disponibilidad = ApiBase + "/publico/ambientes/disponibilidad";
+            }
+
+            public static class Configuracion
+            {
+                public const string Apariencia = ApiBase + "/publico/configuracion/apariencia";
+            }
+        }
+
+        public static class Configuracion
+        {
+            public static class Apariencia
+            {
+                public const string Group = ApiBase + "/admin/configuracion/apariencia";
+            }
+        }
+
+        public static class Solicitante
+        {
+            public static class Reservas
+            {
+                public const string Group = ApiBase + "/solicitante/reservas";
+                public const string List = Group;
+                public const string ById = Group + "/{id:guid}";
+                public static string Cancelar(Guid id) => $"{Group}/{id}/cancelar";
+            }
+
+            public static class Ambientes
+            {
+                public const string Group = ApiBase + "/solicitante/ambientes";
+                public const string List = Group;
+                public static string HorarioReserva(Guid ambienteId) =>
+                    $"{Group}/{ambienteId}/horario-reserva";
             }
         }
     }

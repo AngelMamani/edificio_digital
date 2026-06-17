@@ -1,5 +1,6 @@
 using edificio_digital.Models.Common;
 using edificio_digital.Models.Estructura.TiposAmbiente;
+using edificio_digital.Security;
 using edificio_digital.Service.Estructura.TiposAmbiente;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +38,8 @@ public class TiposAmbienteController(ITipoAmbienteService tipoAmbienteService) :
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await tipoAmbienteService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await tipoAmbienteService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -54,7 +56,8 @@ public class TiposAmbienteController(ITipoAmbienteService tipoAmbienteService) :
         if (!ModelState.IsValid)
             return ValidationProblem(ModelState);
 
-        var result = await tipoAmbienteService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await tipoAmbienteService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Tipo de ambiente no encontrado.")

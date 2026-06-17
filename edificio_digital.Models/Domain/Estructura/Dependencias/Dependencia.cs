@@ -1,10 +1,12 @@
+using edificio_digital.Models.Domain.Common;
+
 namespace edificio_digital.Models.Domain.Estructura.Dependencias;
 
 /// <summary>
 /// Dependencia institucional por sede (RF05 — asignación de ambientes).
 /// Tabla DER: <c>dependencias</c>. Índice único: (sede_id, codigo).
 /// </summary>
-public class Dependencia
+public class Dependencia : IRegistroAuditable
 {
     public Guid Id { get; set; }
     public Guid SedeId { get; set; }
@@ -12,6 +14,10 @@ public class Dependencia
     public string Nombre { get; set; } = string.Empty;
     public string Tipo { get; set; } = DependenciaTipos.AreaAdministrativa;
     public bool Activo { get; set; } = true;
+    public DateTime? CreadoEn { get; set; }
+    public Guid? CreadoPorUsuarioId { get; set; }
+    public DateTime? ModificadoEn { get; set; }
+    public Guid? ModificadoPorUsuarioId { get; set; }
 
     public static string NormalizarCodigo(string codigo) =>
         codigo.Trim().ToUpperInvariant();

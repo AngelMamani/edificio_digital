@@ -12,6 +12,7 @@ public class PostgreSqlHistorialLoginRepository(AppDbContext dbContext)
     public async Task<IReadOnlyList<DomainHistorial>> ListAsync(
         string? usuarioIntentado = null,
         bool? exitoso = null,
+        Guid? dependenciaAmbitoId = null,
         DateTime? desde = null,
         DateTime? hasta = null,
         CancellationToken cancellationToken = default)
@@ -23,6 +24,15 @@ public class PostgreSqlHistorialLoginRepository(AppDbContext dbContext)
 
         if (exitoso.HasValue)
             query = query.Where(x => x.Exitoso == exitoso.Value);
+
+        if (dependenciaAmbitoId.HasValue)
+        {
+            var emailsDependencia = dbContext.Usuarios
+                .Where(u => u.DependenciaId == dependenciaAmbitoId.Value)
+                .Select(u => u.Email.ToLower());
+
+            query = query.Where(x => emailsDependencia.Contains(x.UsuarioIntentado.ToLower()));
+        }
 
         if (desde.HasValue)
             query = query.Where(x => x.FechaHora >= desde.Value);

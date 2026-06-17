@@ -1,0 +1,445 @@
+@page "/reservar"
+@page "/solicitante/nueva-reserva"
+@inject IReservaApiClient ReservaApi
+@inject IHorarioReservaApiClient HorarioReservaApi
+@inject UiAlertService Alerts
+@inject NavigationManager Nav
+@using edificio_digital.Models.Disponibilidad.HorarioReserva
+@using DomainReserva = edificio_digital.Models.Domain.Reservas.Reservas
+
+<PageTitle>Reservar ambiente · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta">
+<PageHeader Title="Nueva reserva"
+            Eyebrow="PASO 3 · SOLICITUD"
+            Subtitle="@subtituloPagina" />
+<p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
+
+<div class="ed-reserva-pasos mb-4" aria-label="Pasos para reservar">
+    <NavLink class="ed-reserva-paso" href="@AppConstants.BlazorRoutes.AmbientesReservables">1. Ambientes</NavLink>
+    <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+    <NavLink class="ed-reserva-paso" href="@UrlDisponibilidad">2. Horario</NavLink>
+    <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+    <span class="ed-reserva-paso ed-reserva-paso--activo">3. Reservar</span>
+</div>
+
+@if (cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando formulario"></div>
+}
+else if (ambientes.Count == 0)
+{
+    <Alert Visible="true" Variant="warning">No hay ambientes disponibles para reservar en este momento.</Alert>
+}
+else
+{
+    <div class="card ed-card-glass border-0 shadow-sm">
+        <div class="card-body p-4 p-md-5">
+            <EditForm Model="model" OnSubmit="EnviarAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger small mb-3" />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Ambiente</label>
+                        <InputSelect class="form-select" @bind-Value="model.AmbienteId" @bind-Value:after="OnFiltrosCambiados">
+                            <option value="@Guid.Empty">— Selecciona —</option>
+                            @foreach (var a in ambientes)
+                            {
+                                <option value="@a.Id">@a.Nombre · @a.EdificioEtiqueta (piso @a.PisoNumero)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="@(() => model.AmbienteId)" class="small text-danger" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha inicio</label>
+                        <InputDate class="form-control" @bind-Value="fechaInicio"
+                                   Min="@fechaMinima" Max="@fechaMaxima"
+                                   @bind-Value:after="OnFiltrosCambiados" />
+                        <p class="small text-muted mb-0 mt-1">Hasta @fechaMaximaLabel</p>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha fin</label>
+                        <InputDate class="form-control" @bind-Value="fechaFin"
+                                   Min="@fechaMinima" Max="@fechaMaxima"
+                                   @bind-Value:after="OnFechaFinCambiada" />
+                    </div>
+
+                    @if (model.AmbienteId != Guid.Empty && fechaInicio is not null)
+                    {
+                        <div class="col-12">
+                            @if (cargandoHorario)
+                            {
+                                <p class="small text-muted mb-0">Consultando horario de reserva…</p>
+                            }
+                            else if (horarioConsulta is null)
+                            {
+                                <Alert Visible="true" Variant="warning">
+                                    No se pudo consultar el horario de reserva. Intenta de nuevo.
+                                </Alert>
+                            }
+                            else if (!horarioConsulta.TieneHorario)
+                            {
+                                <Alert Visible="true" Variant="warning">
+                                    Este ambiente no tiene horario de reserva para
+                                    <strong>@horarioConsulta.DiaSemanaNombre</strong>.
+                                    Elige otra fecha o contacta al administrador.
+                                </Alert>
+                            }
+                            else
+                            {
+                                <div class="alert alert-light border small mb-0">
+                                    <strong>Horario de reserva (@horarioConsulta.DiaSemanaNombre):</strong>
+                                    @HorarioReservaConsultaHelper.FormatearVentanas(horarioConsulta.Ventanas)
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div class="col-12">
+                        <label class="form-label d-block">Tipo de reserva</label>
+                        <div class="d-flex flex-wrap gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="franja-reserva" id="franja-horario"
+                                       checked="@esHorarioEspecifico" @onchange="@(() => SeleccionarFranja(especifico: true))" />
+                                <label class="form-check-label" for="franja-horario">Horario específico</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="franja-reserva" id="franja-dia"
+                                       checked="@(!esHorarioEspecifico)" @onchange="@(() => SeleccionarFranja(especifico: false))" />
+                                <label class="form-check-label" for="franja-dia">Todo el día</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (esHorarioEspecifico)
+                    {
+                        <div class="col-md-3">
+                            <label class="form-label">Hora inicio</label>
+                            <input type="time" class="form-control" value="@horaInicioTexto"
+                                   min="@horaMinima" max="@horaMaxima"
+                                   @onchange="e => horaInicioTexto = e.Value?.ToString() ?? horaInicioTexto" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Hora fin</label>
+                            <input type="time" class="form-control" value="@horaFinTexto"
+                                   min="@horaMinima" max="@horaMaxima"
+                                   @onchange="e => horaFinTexto = e.Value?.ToString() ?? horaFinTexto" />
+                        </div>
+                    }
+                    else if (horarioConsulta?.TieneHorario == true)
+                    {
+                        <div class="col-12">
+                            <div class="alert alert-info border small mb-0 py-2">
+                                @if (EsRangoMultidia)
+                                {
+                                    <strong>Todo el día</strong>
+                                    <span> en cada fecha del rango, según el horario de reserva de ese día.</span>
+                                }
+                                else
+                                {
+                                    <strong>Todo el día equivale a:</strong>
+                                    <span class="fw-semibold"> @TextoTodoElDia</span>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <div class="col-12">
+                        <label class="form-label">Motivo de la reserva</label>
+                        <InputTextArea class="form-control" rows="3" @bind-Value="model.Motivo" />
+                        <ValidationMessage For="@(() => model.Motivo)" class="small text-danger" />
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                    <button type="submit" class="btn btn-ed-accent text-white px-4"
+                            disabled="@(enviando || !PuedeEnviar)">
+                        @(enviando ? "Enviando…" : "Solicitar reserva")
+                    </button>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.MisReservas">Cancelar</NavLink>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string subtituloPagina =
+        $"Reserva con hasta {DomainReserva.ReservaPlazos.MaxAnticipacionDias} días de anticipación, dentro del horario configurado.";
+
+    private CrearReservaRequestDto model = new();
+    private List<AmbienteListItemDto> ambientes = [];
+    private HorarioReservaConsultaDto? horarioConsulta;
+    private DateTime? fechaInicio = DateTime.Today;
+    private DateTime? fechaFin = DateTime.Today;
+    private readonly DateTime fechaMinima = DateTime.Today;
+    private readonly DateTime fechaMaxima = DateTime.Today.AddDays(DomainReserva.ReservaPlazos.MaxAnticipacionDias);
+    private readonly string fechaMaximaLabel = DateTime.Today
+        .AddDays(DomainReserva.ReservaPlazos.MaxAnticipacionDias)
+        .ToString("dd/MM/yyyy");
+    private string horaInicioTexto = "08:00";
+    private string horaFinTexto = "10:00";
+    private string? horaMinima;
+    private string? horaMaxima;
+    private bool esHorarioEspecifico = true;
+    private bool cargando = true;
+    private bool cargandoHorario;
+    private bool enviando;
+
+    private string UrlDisponibilidad => model.AmbienteId == Guid.Empty
+        ? AppConstants.BlazorRoutes.ConsultarDisponibilidad
+        : AppConstants.BlazorRoutes.Reservas.DisponibilidadPara(model.AmbienteId);
+
+    private bool EsRangoMultidia =>
+        fechaInicio is not null && fechaFin is not null
+        && DateOnly.FromDateTime(fechaFin.Value) > DateOnly.FromDateTime(fechaInicio.Value);
+
+    private string TextoTodoElDia =>
+        horarioConsulta?.Ventanas is { Count: > 0 } ventanas
+            ? HorarioReservaConsultaHelper.FormatearVentanas(ventanas)
+            : "—";
+
+    private bool PuedeEnviar =>
+        model.AmbienteId != Guid.Empty
+        && horarioConsulta?.TieneHorario == true
+        && FechasEnPlazo()
+        && (esHorarioEspecifico
+            ? HorarioCabeEnVentanas(horaInicioTexto, horaFinTexto)
+            : horarioConsulta.Ventanas.Count > 0);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ambientes = (await ReservaApi.ListAmbientesReservablesAsync()).ToList();
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar los ambientes.");
+        }
+        finally
+        {
+            cargando = false;
+        }
+
+        if (NavigationQuery.TryGetAmbienteId(Nav, out var preseleccionado)
+            && ambientes.Any(a => a.Id == preseleccionado))
+        {
+            model.AmbienteId = preseleccionado;
+            await OnFiltrosCambiados();
+        }
+    }
+
+    private bool FechasEnPlazo()
+    {
+        if (fechaInicio is null || fechaFin is null)
+            return false;
+
+        var inicio = DateOnly.FromDateTime(fechaInicio.Value);
+        var fin = DateOnly.FromDateTime(fechaFin.Value);
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
+        return DomainReserva.ReservaPlazos.ValidarRangoFechas(inicio, fin, hoy) is null;
+    }
+
+    private async Task OnFiltrosCambiados()
+    {
+        if (fechaInicio is not null)
+        {
+            if (fechaInicio < fechaMinima)
+                fechaInicio = fechaMinima;
+            if (fechaInicio > fechaMaxima)
+                fechaInicio = fechaMaxima;
+
+            if (fechaFin is null || fechaFin < fechaInicio)
+                fechaFin = fechaInicio;
+            if (fechaFin > fechaMaxima)
+                fechaFin = fechaMaxima;
+        }
+
+        await CargarHorarioAsync();
+    }
+
+    private Task OnFechaFinCambiada()
+    {
+        if (fechaInicio is not null && fechaFin is not null && fechaFin < fechaInicio)
+            fechaFin = fechaInicio;
+
+        if (fechaFin > fechaMaxima)
+            fechaFin = fechaMaxima;
+
+        return Task.CompletedTask;
+    }
+
+    private async Task CargarHorarioAsync()
+    {
+        horarioConsulta = null;
+        horaMinima = null;
+        horaMaxima = null;
+
+        if (model.AmbienteId == Guid.Empty || fechaInicio is null)
+            return;
+
+        cargandoHorario = true;
+        try
+        {
+            var fecha = DateOnly.FromDateTime(fechaInicio.Value);
+            horarioConsulta = await HorarioReservaApi.ConsultarSolicitanteAsync(model.AmbienteId, fecha);
+
+            if (horarioConsulta?.TieneHorario == true)
+            {
+                var primera = horarioConsulta.Ventanas[0];
+                horaInicioTexto = primera.HoraInicio;
+                horaFinTexto = horarioConsulta.Ventanas.Count == 1
+                    ? primera.HoraFin
+                    : SumarDosHoras(primera.HoraInicio, primera.HoraFin);
+
+                horaMinima = horarioConsulta.Ventanas.Min(v => v.HoraInicio);
+                horaMaxima = horarioConsulta.Ventanas.Max(v => v.HoraFin);
+            }
+        }
+        catch
+        {
+            horarioConsulta = null;
+        }
+        finally
+        {
+            cargandoHorario = false;
+        }
+    }
+
+    private static string SumarDosHoras(string inicio, string finLimite)
+    {
+        if (!TimeOnly.TryParse(inicio, out var hi) || !TimeOnly.TryParse(finLimite, out var limite))
+            return inicio;
+
+        var sugerida = hi.AddHours(2);
+        return (sugerida <= limite ? sugerida : limite).ToString("HH:mm");
+    }
+
+    private bool HorarioCabeEnVentanas(string inicio, string fin)
+    {
+        if (horarioConsulta?.Ventanas is null || horarioConsulta.Ventanas.Count == 0)
+            return false;
+
+        if (!TimeOnly.TryParse(inicio, out var hi) || !TimeOnly.TryParse(fin, out var hf) || hf <= hi)
+            return false;
+
+        return horarioConsulta.Ventanas.Any(v =>
+            TimeOnly.TryParse(v.HoraInicio, out var vi)
+            && TimeOnly.TryParse(v.HoraFin, out var vf)
+            && hi >= vi
+            && hf <= vf);
+    }
+
+    private void SeleccionarFranja(bool especifico)
+    {
+        esHorarioEspecifico = especifico;
+        model.TipoFranja = especifico
+            ? ReservaTiposFranja.HorarioEspecifico
+            : ReservaTiposFranja.TodoElDia;
+    }
+
+    private async Task EnviarAsync(EditContext editContext)
+    {
+        if (model.AmbienteId == Guid.Empty)
+        {
+            await Alerts.ShowErrorAsync("Ambiente", "Selecciona un ambiente.");
+            return;
+        }
+
+        if (fechaInicio is null || fechaFin is null)
+        {
+            await Alerts.ShowErrorAsync("Fechas", "Indica fecha de inicio y fin.");
+            return;
+        }
+
+        model.FechaInicio = DateOnly.FromDateTime(fechaInicio.Value);
+        model.FechaFin = DateOnly.FromDateTime(fechaFin.Value);
+
+        var plazoError = DomainReserva.ReservaPlazos.ValidarRangoFechas(
+            model.FechaInicio, model.FechaFin, DateOnly.FromDateTime(DateTime.Today));
+        if (plazoError is not null)
+        {
+            await Alerts.ShowErrorAsync("Fechas", plazoError);
+            return;
+        }
+
+        if (horarioConsulta?.TieneHorario != true)
+        {
+            await Alerts.ShowErrorAsync("Horario", "No hay horario de reserva configurado para la fecha de inicio.");
+            return;
+        }
+
+        model.TipoReserva = ReservaTipos.Puntual;
+        model.TipoFranja = esHorarioEspecifico
+            ? ReservaTiposFranja.HorarioEspecifico
+            : ReservaTiposFranja.TodoElDia;
+
+        if (esHorarioEspecifico)
+        {
+            if (!HorarioCabeEnVentanas(horaInicioTexto, horaFinTexto))
+            {
+                await Alerts.ShowErrorAsync("Horario",
+                    "El horario elegido no está dentro del horario de reserva permitido.");
+                return;
+            }
+
+            if (!TimeOnly.TryParse(horaInicioTexto, out var hi) || !TimeOnly.TryParse(horaFinTexto, out var hf))
+            {
+                await Alerts.ShowErrorAsync("Horario", "Indica hora de inicio y fin válidas.");
+                return;
+            }
+
+            model.HoraInicio = hi;
+            model.HoraFin = hf;
+        }
+        else if (!EsRangoMultidia)
+        {
+            var rango = HorarioReservaConsultaHelper.RangoTodoElDia(horarioConsulta.Ventanas);
+            if (rango is null)
+            {
+                await Alerts.ShowErrorAsync("Horario", "No se pudo determinar el horario de todo el día.");
+                return;
+            }
+
+            model.TipoFranja = ReservaTiposFranja.HorarioEspecifico;
+            model.HoraInicio = rango.Value.Inicio;
+            model.HoraFin = rango.Value.Fin;
+        }
+        else
+        {
+            model.HoraInicio = null;
+            model.HoraFin = null;
+        }
+
+        if (!editContext.Validate())
+        {
+            await Alerts.ShowErrorAsync("Formulario incompleto", "Revisa los campos marcados.");
+            return;
+        }
+
+        enviando = true;
+        try
+        {
+            var result = await ReservaApi.CrearAsync(model);
+            if (!result.IsSuccess)
+            {
+                await Alerts.ShowErrorAsync("No se pudo crear", result.Message);
+                return;
+            }
+
+            await Alerts.ToastSuccessAsync("Solicitud enviada. Quedará pendiente de aprobación.");
+            Nav.NavigateTo(AppConstants.BlazorRoutes.MisReservas);
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+}
+</div>
+</RoleGuard>

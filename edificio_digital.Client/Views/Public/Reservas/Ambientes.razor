@@ -1,0 +1,163 @@
+@page "/ambientes"
+@page "/solicitante/ambientes"
+@inject IReservaApiClient ReservaApi
+@inject UiAlertService Alerts
+
+<PageTitle>Ambientes · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta">
+    <PageHeader Title="Ambientes disponibles"
+                Eyebrow="PASO 1 · CONSULTA"
+                Subtitle="Explora salas y espacios reservables. Luego consulta el horario o crea tu solicitud." />
+    <p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
+
+    <div class="ed-reserva-pasos mb-4" aria-label="Pasos para reservar">
+        <span class="ed-reserva-paso ed-reserva-paso--activo">1. Ambientes</span>
+        <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+        <span class="ed-reserva-paso">2. Horario</span>
+        <span class="ed-reserva-paso__sep" aria-hidden="true">→</span>
+        <span class="ed-reserva-paso">3. Reservar</span>
+    </div>
+
+    @if (cargando)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando ambientes"></div>
+    }
+    else if (ambientes.Count == 0)
+    {
+        <div class="ed-sol-placeholder">
+            <p class="mb-2 fw-medium">No hay ambientes disponibles</p>
+            <p class="small mb-0">El administrador aún no publicó espacios reservables para tu dependencia.</p>
+        </div>
+    }
+    else
+    {
+        <div class="ed-amb-catalog__toolbar card ed-card-glass border-0 shadow-sm mb-4">
+            <div class="card-body p-3 p-md-4">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label small mb-1" for="buscar-amb">Buscar</label>
+                        <input id="buscar-amb" type="search" class="form-control form-control-sm"
+                               placeholder="Nombre o código…" @bind="textoBusqueda" @bind:event="oninput" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1" for="tipo-amb">Tipo</label>
+                        <select id="tipo-amb" class="form-select form-select-sm" @bind="tipoFiltro">
+                            <option value="">Todos los tipos</option>
+                            @foreach (var tipo in tiposDisponibles)
+                            {
+                                <option value="@tipo">@tipo</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="small text-muted mb-0">
+                            <strong>@AmbientesFiltrados.Count</strong> de @ambientes.Count ambientes
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (AmbientesFiltrados.Count == 0)
+        {
+            <div class="ed-sol-placeholder">
+                <p class="mb-2 fw-medium">Sin resultados</p>
+                <p class="small mb-3">Prueba otro nombre, código o tipo de ambiente.</p>
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LimpiarFiltros">
+                    Limpiar filtros
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="ed-amb-catalog__grid">
+                @foreach (var a in AmbientesFiltrados)
+                {
+                    <article class="ed-amb-card">
+                        <div class="ed-amb-card__head">
+                            <div>
+                                <p class="ed-amb-card__code mb-1">@a.Codigo</p>
+                                <h3 class="ed-amb-card__title mb-0">@a.Nombre</h3>
+                            </div>
+                            <span class="badge text-bg-light border">@a.Tipo</span>
+                        </div>
+                        <ul class="ed-amb-card__meta list-unstyled mb-0">
+                            <li>@AmbienteUbicacionHelper.FormatearUbicacion(a)</li>
+                            <li>Aforo: <strong>@a.AforoMaximo</strong> personas</li>
+                        </ul>
+                        <div class="ed-amb-card__actions">
+                            <NavLink class="btn btn-outline-secondary btn-sm"
+                                     href="@AppConstants.BlazorRoutes.Reservas.DisponibilidadPara(a.Id)">
+                                Ver horario
+                            </NavLink>
+                            <NavLink class="btn btn-ed-accent btn-sm text-white"
+                                     href="@AppConstants.BlazorRoutes.Reservas.ReservarPara(a.Id)">
+                                Reservar
+                            </NavLink>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    }
+</div>
+</RoleGuard>
+
+@code {
+    private List<AmbienteListItemDto> ambientes = [];
+    private string textoBusqueda = string.Empty;
+    private string tipoFiltro = string.Empty;
+    private bool cargando = true;
+
+    private IReadOnlyList<string> tiposDisponibles =>
+        ambientes.Select(a => a.Tipo).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(t => t, StringComparer.OrdinalIgnoreCase).ToList();
+
+    private List<AmbienteListItemDto> AmbientesFiltrados =>
+        ambientes
+            .Where(PasaFiltro)
+            .OrderBy(a => a.EdificioEtiqueta, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(a => a.PisoNumero)
+            .ThenBy(a => a.Nombre, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ambientes = (await ReservaApi.ListAmbientesReservablesAsync()).ToList();
+        }
+        catch
+        {
+            await Alerts.ShowErrorAsync("Error", "No se pudieron cargar los ambientes.");
+            ambientes = [];
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private bool PasaFiltro(AmbienteListItemDto a)
+    {
+        if (!string.IsNullOrWhiteSpace(tipoFiltro)
+            && !a.Tipo.Equals(tipoFiltro, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (string.IsNullOrWhiteSpace(textoBusqueda))
+            return true;
+
+        var q = textoBusqueda.Trim();
+        return a.Nombre.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.Codigo.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || a.EdificioEtiqueta.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void LimpiarFiltros()
+    {
+        textoBusqueda = string.Empty;
+        tipoFiltro = string.Empty;
+    }
+}

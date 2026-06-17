@@ -1,0 +1,106 @@
+@inject JwtAuthenticationStateProvider AuthState
+
+<section class="ed-hero-pro ed-bg-aurora" id="inicio" data-ed-hero aria-label="Presentación">
+    @* ── Capas decorativas ── *@
+    <div class="ed-hero-pro__grid" aria-hidden="true"></div>
+    <div class="ed-hero-pro__noise" aria-hidden="true"></div>
+    <div class="ed-hero-pro__mesh" data-ed-hero-mesh aria-hidden="true">
+        @for (var i = 0; i < 10; i++)
+        {
+            <span class="ed-hero-pro__particle" style="--i: @i"></span>
+        }
+        <span class="ed-home-aurora__blob ed-home-aurora__blob--1"></span>
+        <span class="ed-home-aurora__blob ed-home-aurora__blob--2"></span>
+        <span class="ed-home-aurora__blob ed-home-aurora__blob--3"></span>
+    </div>
+    <div class="ed-hero-pro__orb ed-hero-pro__orb--gold" aria-hidden="true"></div>
+    <div class="ed-hero-pro__spotlight" data-ed-hero-spotlight aria-hidden="true"></div>
+    <div class="ed-hero-pro__beams" aria-hidden="true">
+        <span class="ed-hero-pro__beam ed-hero-pro__beam--1"></span>
+        <span class="ed-hero-pro__beam ed-hero-pro__beam--2"></span>
+    </div>
+
+    @* ── Contenido principal ── *@
+    <div class="container ed-hero-pro__inner">
+        <div class="ed-hero-pro__layout">
+            <div class="ed-hero-pro__copy">
+                <div class="ed-hero-pro__badge ed-hero-reveal">
+                    <span class="ed-hero-pro__pulse" aria-hidden="true"></span>
+                    <span class="ed-hero-pro__badge-text">Plataforma activa · UNAMAD</span>
+                </div>
+
+                <h1 class="ed-hero-pro__title">
+                    <span class="ed-hero-pro__title-line ed-hero-reveal ed-hero-reveal--1">
+                        Reserva ambientes del campus
+                    </span>
+                    <span class="ed-hero-pro__title-accent ed-hero-reveal ed-hero-reveal--2">
+                        con <em>precisión</em> institucional
+                    </span>
+                </h1>
+
+                <p class="ed-hero-pro__lead ed-hero-reveal ed-hero-reveal--3">
+                    Horarios en vivo, catálogo de salas y solicitudes en un solo portal.
+                    La misma fuente que utiliza el administrador del edificio.
+                </p>
+
+                <div class="ed-hero-pro__toolbar ed-hero-reveal ed-hero-reveal--4">
+                    <HomeHeroActions PasosSectionId="@PasosSectionId" />
+                    <HomeHeroQuickLinks Enlaces="@AccesosRapidos" />
+                </div>
+
+                <div class="ed-hero-pro__metrics ed-hero-reveal ed-hero-reveal--6" role="list" aria-label="Indicadores del campus">
+                    @foreach (var m in MetricasHero)
+                    {
+                        <div class="ed-hero-pro__metric" role="listitem">
+                            <span class="ed-hero-pro__metric-value ed-tabular">
+                                <span data-ed-count="@m.Valor">0</span>@m.Sufijo
+                            </span>
+                            <span class="ed-hero-pro__metric-label">@m.Etiqueta</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <HomeHeroShowcase />
+        </div>
+    </div>
+
+    <a class="ed-hero-pro__scroll" href="#@PasosSectionId" aria-label="Ir a cómo reservar">
+        <span class="ed-hero-pro__scroll-text">Explorar</span>
+        <span class="ed-hero-pro__scroll-chevron" aria-hidden="true"></span>
+    </a>
+</section>
+
+@code {
+    [Parameter] public string PasosSectionId { get; set; } = "como-reservar";
+
+    private bool esSolicitante;
+
+    private IEnumerable<HomeHeroQuickLinks.EnlaceRapido> AccesosRapidos =>
+    [
+        new("◷", "Horarios", esSolicitante
+            ? AppConstants.BlazorRoutes.ConsultarDisponibilidad
+            : LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.ConsultarDisponibilidad)),
+        new("▦", "Ambientes", esSolicitante
+            ? AppConstants.BlazorRoutes.AmbientesReservables
+            : LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.AmbientesReservables)),
+        new("+", "Reservar", esSolicitante
+            ? AppConstants.BlazorRoutes.Reservar
+            : LoginReturnUrl.ToLogin(AppConstants.BlazorRoutes.Reservar))
+    ];
+
+    private static readonly MetricaHero[] MetricasHero =
+    [
+        new(64, "", "Ambientes"),
+        new(12, "", "Tipos"),
+        new(24, "h", "Respuesta")
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        esSolicitante = RoleNavigation.IsSolicitante(authState.User);
+    }
+
+    private sealed record MetricaHero(int Valor, string Sufijo, string Etiqueta);
+}

@@ -1,0 +1,109 @@
+@using edificio_digital.Client.Common
+
+<header class="ed-public-nav-wrap @(MenuAbierto ? "ed-public-nav-wrap--open" : null)" data-ed-public-nav>
+    <nav class="ed-public-nav" aria-label="Navegación principal">
+        <div class="ed-public-nav__inner">
+            <div class="ed-public-nav__brand-zone">
+                <a class="ed-public-nav__brand"
+                   href="@AppConstants.BlazorRoutes.Home"
+                   aria-label="@BrandingAssets.LogoEddiAlt">
+                    <PublicBrandMark />
+                </a>
+            </div>
+
+            <ul class="ed-public-nav__menu ed-public-nav__menu--desktop" role="list">
+                @foreach (var item in EnlacesMenu)
+                {
+                    <li class="nav-item">
+                        @RenderEnlace(item, "nav-link")
+                    </li>
+                }
+            </ul>
+
+            <div class="ed-public-nav__actions-zone">
+                <span class="ed-public-nav__divider" aria-hidden="true"></span>
+                <div class="ed-public-nav__actions">
+                    <PublicNavActions />
+                    <button type="button"
+                            class="ed-public-nav__toggle"
+                            aria-expanded="@MenuAbierto"
+                            aria-controls="ed-public-nav-drawer"
+                            aria-label="@(MenuAbierto ? "Cerrar menú" : "Abrir menú")"
+                            @onclick="AlternarMenu">
+                        <span class="ed-public-nav__toggle-bar" aria-hidden="true"></span>
+                        <span class="ed-public-nav__toggle-bar" aria-hidden="true"></span>
+                        <span class="ed-public-nav__toggle-bar" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="ed-public-nav-drawer"
+         class="ed-public-nav__drawer"
+         hidden="@(!MenuAbierto)">
+        <ul class="ed-public-nav__drawer-menu" role="list">
+            @foreach (var item in EnlacesMenu)
+            {
+                <li>
+                    @RenderEnlace(item, "ed-public-nav__drawer-link", CerrarMenu)
+                </li>
+            }
+        </ul>
+        <div class="ed-public-nav__drawer-actions">
+            <PublicNavActions EnMovil="true" OnNavigate="CerrarMenu" />
+        </div>
+    </div>
+</header>
+
+@code {
+    private bool MenuAbierto;
+
+    private IEnumerable<EnlaceMenu> EnlacesMenu =>
+    [
+        EnlaceMenu.Ruta("Inicio", AppConstants.BlazorRoutes.Home, NavLinkMatch.All),
+        EnlaceMenu.Ruta("Espacios", AppConstants.BlazorRoutes.AmbientesReservables, NavLinkMatch.Prefix),
+        EnlaceMenu.Ruta("Horarios", AppConstants.BlazorRoutes.ConsultarDisponibilidad, NavLinkMatch.Prefix),
+        EnlaceMenu.Ancla("Contacto", "#contacto")
+    ];
+
+    private void AlternarMenu() => MenuAbierto = !MenuAbierto;
+
+    private void CerrarMenu() => MenuAbierto = false;
+
+    private RenderFragment RenderEnlace(EnlaceMenu item, string cssClass, Action? onNavigate = null) => builder =>
+    {
+        if (item.EsAncla)
+        {
+            builder.OpenElement(0, "a");
+            builder.AddAttribute(1, "class", $"{cssClass} ed-public-nav__anchor");
+            builder.AddAttribute(2, "href", item.Href);
+            if (onNavigate is not null)
+                builder.AddAttribute(3, "onclick", EventCallback.Factory.Create(this, onNavigate));
+            builder.AddContent(4, item.Etiqueta);
+            builder.CloseElement();
+            return;
+        }
+
+        builder.OpenComponent<NavLink>(0);
+        builder.AddAttribute(1, "class", cssClass);
+        builder.AddAttribute(2, "href", item.Href);
+        builder.AddAttribute(3, "Match", item.Match);
+        if (onNavigate is not null)
+            builder.AddAttribute(4, "onclick", EventCallback.Factory.Create(this, onNavigate));
+        builder.AddAttribute(5, "ChildContent", (RenderFragment)(b =>
+        {
+            b.AddContent(0, item.Etiqueta);
+        }));
+        builder.CloseComponent();
+    };
+
+    private sealed record EnlaceMenu(string Etiqueta, string Href, NavLinkMatch Match, bool EsAncla)
+    {
+        public static EnlaceMenu Ruta(string etiqueta, string href, NavLinkMatch match) =>
+            new(etiqueta, href, match, false);
+
+        public static EnlaceMenu Ancla(string etiqueta, string href) =>
+            new(etiqueta, href, NavLinkMatch.All, true);
+    }
+}

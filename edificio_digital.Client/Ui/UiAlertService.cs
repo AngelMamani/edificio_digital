@@ -16,6 +16,16 @@ public class UiAlertService(IJSRuntime jsRuntime)
             icon = "warning"
         }).AsTask();
 
+    public Task<bool> ConfirmAsync(string title, string? text = null, string confirmText = "Confirmar") =>
+        jsRuntime.InvokeAsync<bool>("edSweetAlert.confirm", new
+        {
+            title,
+            text = text ?? string.Empty,
+            confirmText,
+            cancelText = "Cancelar",
+            icon = "question"
+        }).AsTask();
+
     public Task<bool> ConfirmEliminarPermanenteAsync(string itemLabel) =>
         jsRuntime.InvokeAsync<bool>("edSweetAlert.confirm", new
         {

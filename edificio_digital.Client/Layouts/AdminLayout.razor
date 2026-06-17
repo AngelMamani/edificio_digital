@@ -73,6 +73,16 @@
                         <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
                         Auditoría
                     </NavLink>
+
+                    <AuthorizeView Roles="@Core.Roles.SuperAdmin">
+                        <Authorized>
+                            <span class="ed-admin-sidebar__section-label">Sistema</span>
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminConfiguracion" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                                Configuración
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
                 </nav>
             </div>
 
@@ -116,6 +126,7 @@
 @code {
     [Inject] private AuthSession AuthSession { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
+    [Inject] private ThemeService Theme { get; set; } = default!;
     [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
 
     private bool busy;
@@ -127,6 +138,7 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         UpdateTopbarTitle(Nav.Uri);
+        await Theme.InitializeAsync();
 
         if (AuthStateTask is not null)
         {
@@ -173,6 +185,13 @@
             _ when path.StartsWith("/admin/ambientes/", StringComparison.Ordinal) && path != "/admin/ambientes/nuevo" => "Editar ambiente",
             "/admin/reservas" => "Reservas",
             "/admin/auditoria" => "Auditoría",
+            "/admin/configuracion" => "Configuración",
+            "/admin/configuracion/apariencia" => "Apariencia",
+            "/admin/configuracion/franjas-horarias" => "Horario de reservas",
+            "/admin/configuracion/franjas-horarias/nuevo" => "Nuevo horario de reserva",
+            _ when path.StartsWith("/admin/configuracion/franjas-horarias/", StringComparison.Ordinal)
+                && path != "/admin/configuracion/franjas-horarias/nuevo" => "Editar horario de reserva",
+            "/admin/configuracion/prioridades-reserva" => "Prioridades de reserva",
             _ => "Panel administrador"
         };
     }

@@ -6,8 +6,7 @@
     <div class="container ed-login-page__inner">
         <header class="ed-login-page__header text-center">
             <a class="ed-login-page__brand" href="@AppConstants.BlazorRoutes.Home" aria-label="Volver al inicio">
-                <PublicBrandMark />
-                <span class="ed-login-page__brand-name">Edificio Digital</span>
+                <PublicBrandMark Size="login" />
             </a>
             <span class="ed-eyebrow d-inline-flex mt-4"><i class="dot"></i> Acceso institucional</span>
             <h1 class="ed-login-page__title mt-3">Iniciar sesión</h1>
@@ -68,6 +67,13 @@
         if (string.IsNullOrWhiteSpace(token)) return;
 
         var authState = await AuthState.GetAuthenticationStateAsync();
+        if (LoginReturnUrl.TryParse(Nav, out var returnPath)
+            && LoginReturnUrl.CanAccess(authState.User, returnPath))
+        {
+            Nav.NavigateTo(returnPath, replace: true);
+            return;
+        }
+
         var destino = RoleNavigation.ResolveHomeRoute(authState.User);
         if (destino == AppConstants.BlazorRoutes.Home) return;
 
@@ -98,7 +104,7 @@
             AuthState.NotifyUserChanged();
 
             var destino = await ResolveDestinoTrasLoginAsync(data);
-            if (destino == AppConstants.BlazorRoutes.Home)
+            if (destino == AppConstants.BlazorRoutes.Home && !TieneRolAsignado(data))
             {
                 await TokenStorage.RemoveAccessTokenAsync();
                 AuthState.NotifySignedOut();
@@ -120,15 +126,23 @@
 
     private async Task<string> ResolveDestinoTrasLoginAsync(LoginResponseDto data)
     {
+        var authState = await AuthState.GetAuthenticationStateAsync();
+        if (LoginReturnUrl.TryParse(Nav, out var returnPath)
+            && LoginReturnUrl.CanAccess(authState.User, returnPath))
+            return returnPath;
+
         var roles = data.Roles.Count > 0
             ? data.Roles
             : string.IsNullOrWhiteSpace(data.Rol) ? [] : [data.Rol];
 
-        var destino = RoleNavigation.ResolveHomeRoute(roles);
-        if (destino != AppConstants.BlazorRoutes.Home)
-            return destino;
+        return RoleNavigation.ResolveHomeRoute(roles);
+    }
 
-        var authState = await AuthState.GetAuthenticationStateAsync();
-        return RoleNavigation.ResolveHomeRoute(authState.User);
+    private static bool TieneRolAsignado(LoginResponseDto data)
+    {
+        if (data.Roles.Count > 0)
+            return true;
+
+        return !string.IsNullOrWhiteSpace(data.Rol);
     }
 }

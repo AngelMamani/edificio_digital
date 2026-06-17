@@ -39,6 +39,14 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
                     b.Property<Guid>("DependenciaId")
                         .HasColumnType("uuid")
                         .HasColumnName("dependencia_id");
@@ -48,6 +56,14 @@ namespace edificio_digital.Entity.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("estado");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -78,7 +94,11 @@ namespace edificio_digital.Entity.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreadoPorUsuarioId");
+
                     b.HasIndex("DependenciaId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("PisoId", "Codigo")
                         .IsUnique();
@@ -228,6 +248,74 @@ namespace edificio_digital.Entity.Migrations
                     b.ToTable("bloqueos_ambiente", "recursos");
                 });
 
+            modelBuilder.Entity("edificio_digital.Entity.Model.ConfiguracionAparienciaInstitucionalEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BotonHover")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("boton_hover");
+
+                    b.Property<string>("BotonPrimario")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("boton_primario");
+
+                    b.Property<string>("FondoSuperficie")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("fondo_superficie");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
+
+                    b.Property<bool>("ModoOscuro")
+                        .HasColumnType("boolean")
+                        .HasColumnName("modo_oscuro");
+
+                    b.Property<string>("TablaEncabezadoFondo")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("tabla_encabezado_fondo");
+
+                    b.Property<string>("TablaEncabezadoTexto")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("tabla_encabezado_texto");
+
+                    b.Property<string>("TablaFilaAlterna")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("tabla_fila_alterna");
+
+                    b.Property<string>("TablaFilaHover")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("tabla_fila_hover");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
+
+                    b.ToTable("configuracion_apariencia", "sistema");
+                });
+
             modelBuilder.Entity("edificio_digital.Entity.Model.Dependencia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -247,6 +335,22 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -264,6 +368,10 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnName("tipo");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("SedeId", "Codigo")
                         .IsUnique();
@@ -328,6 +436,22 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -345,6 +469,10 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnName("total_pisos");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("SedeId", "Codigo")
                         .IsUnique();
@@ -767,9 +895,25 @@ namespace edificio_digital.Entity.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("activo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
                     b.Property<Guid>("EdificioId")
                         .HasColumnType("uuid")
                         .HasColumnName("edificio_id");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
 
                     b.Property<string>("Nombre")
                         .HasMaxLength(100)
@@ -781,6 +925,10 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnName("numero");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("EdificioId", "Numero")
                         .IsUnique();
@@ -988,10 +1136,26 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
                     b.Property<string>("Direccion")
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)")
                         .HasColumnName("direccion");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -1003,6 +1167,10 @@ namespace edificio_digital.Entity.Migrations
 
                     b.HasIndex("Codigo")
                         .IsUnique();
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.ToTable("sedes", "estructura");
                 });
@@ -1063,6 +1231,22 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1073,6 +1257,10 @@ namespace edificio_digital.Entity.Migrations
 
                     b.HasIndex("Codigo")
                         .IsUnique();
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("Nombre")
                         .IsUnique();
@@ -1093,6 +1281,22 @@ namespace edificio_digital.Entity.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("codigo");
 
+                    b.Property<DateTime?>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<Guid?>("CreadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creado_por_usuario_id");
+
+                    b.Property<DateTime?>("ModificadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modificado_en");
+
+                    b.Property<Guid?>("ModificadoPorUsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modificado_por_usuario_id");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1103,6 +1307,10 @@ namespace edificio_digital.Entity.Migrations
 
                     b.HasIndex("Codigo")
                         .IsUnique();
+
+                    b.HasIndex("CreadoPorUsuarioId");
+
+                    b.HasIndex("ModificadoPorUsuarioId");
 
                     b.HasIndex("Nombre")
                         .IsUnique();
@@ -1230,11 +1438,21 @@ namespace edificio_digital.Entity.Migrations
 
             modelBuilder.Entity("edificio_digital.Entity.Model.Ambiente", b =>
                 {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("edificio_digital.Entity.Model.Dependencia", "Dependencia")
                         .WithMany("Ambientes")
                         .HasForeignKey("DependenciaId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("edificio_digital.Entity.Model.Piso", "Piso")
                         .WithMany("Ambientes")
@@ -1302,8 +1520,26 @@ namespace edificio_digital.Entity.Migrations
                     b.Navigation("DesbloqueadoPorUsuario");
                 });
 
+            modelBuilder.Entity("edificio_digital.Entity.Model.ConfiguracionAparienciaInstitucionalEntity", b =>
+                {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("edificio_digital.Entity.Model.Dependencia", b =>
                 {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("edificio_digital.Entity.Model.Sede", "Sede")
                         .WithMany("Dependencias")
                         .HasForeignKey("SedeId")
@@ -1334,6 +1570,16 @@ namespace edificio_digital.Entity.Migrations
 
             modelBuilder.Entity("edificio_digital.Entity.Model.Edificio", b =>
                 {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("edificio_digital.Entity.Model.Sede", "Sede")
                         .WithMany("Edificios")
                         .HasForeignKey("SedeId")
@@ -1426,11 +1672,21 @@ namespace edificio_digital.Entity.Migrations
 
             modelBuilder.Entity("edificio_digital.Entity.Model.Piso", b =>
                 {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("edificio_digital.Entity.Model.Edificio", "Edificio")
                         .WithMany("Pisos")
                         .HasForeignKey("EdificioId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Edificio");
                 });
@@ -1499,6 +1755,45 @@ namespace edificio_digital.Entity.Migrations
                     b.Navigation("Permiso");
 
                     b.Navigation("Rol");
+                });
+
+            modelBuilder.Entity("edificio_digital.Entity.Model.Sede", b =>
+                {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("edificio_digital.Entity.Model.TipoAmbiente", b =>
+                {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("edificio_digital.Entity.Model.TipoEquipo", b =>
+                {
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("edificio_digital.Entity.Model.Usuario.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ModificadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("edificio_digital.Entity.Model.Usuario.Usuario", b =>

@@ -60,7 +60,8 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
             request.DependenciaId = scope.DependenciaId.Value;
         }
 
-        var result = await ambienteService.CreateAsync(request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await ambienteService.CreateAsync(request, auditoria, cancellationToken);
         if (!result.IsSuccess)
             return BadRequest(result);
 
@@ -87,7 +88,8 @@ public class AmbientesController(IAmbienteService ambienteService) : ControllerB
         if (!scope.IsSuperAdmin && scope.DependenciaId.HasValue)
             request.DependenciaId = scope.DependenciaId.Value;
 
-        var result = await ambienteService.UpdateAsync(id, request, cancellationToken);
+        var auditoria = HttpContext.CrearContextoAuditoria(User);
+        var result = await ambienteService.UpdateAsync(id, request, auditoria, cancellationToken);
         if (!result.IsSuccess)
         {
             if (result.Message == "Ambiente no encontrado.")

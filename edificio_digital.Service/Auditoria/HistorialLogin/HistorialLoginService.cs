@@ -13,6 +13,7 @@ public class HistorialLoginService(
     public async Task<IReadOnlyList<HistorialLoginListItemDto>> ListAsync(
         string? usuarioIntentado = null,
         bool? exitoso = null,
+        Guid? dependenciaAmbitoId = null,
         DateTime? desde = null,
         DateTime? hasta = null,
         CancellationToken cancellationToken = default)
@@ -22,8 +23,20 @@ public class HistorialLoginService(
             : HistorialLoginRegistro.NormalizarUsuarioIntentado(usuarioIntentado);
 
         var items = await historialRepository.ListAsync(
-            usuarioFiltro, exitoso, desde, hasta, cancellationToken);
+            usuarioFiltro, exitoso, dependenciaAmbitoId, desde, hasta, cancellationToken);
         return items.Select(ToListItemDto).ToList();
+    }
+
+    public async Task<bool> PerteneceADependenciaAsync(
+        Guid id,
+        Guid dependenciaId,
+        CancellationToken cancellationToken = default)
+    {
+        var filtrados = await historialRepository.ListAsync(
+            dependenciaAmbitoId: dependenciaId,
+            cancellationToken: cancellationToken);
+
+        return filtrados.Any(x => x.Id == id);
     }
 
     public async Task<HistorialLoginDetailDto?> GetByIdAsync(

@@ -1,12 +1,17 @@
+using edificio_digital.Models.Auditoria;
+using edificio_digital.Models.Domain.Common;
 using edificio_digital.Models.Domain.Estructura.TiposEquipo;
+using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.TiposEquipo;
+using edificio_digital.Service.Auditoria;
 
 namespace edificio_digital.Service.Estructura.TiposEquipo;
 
 public class TipoEquipoService(
     ITipoEquipoRepository tipoEquipoRepository,
     ITipoEquipoQueryRepository tipoEquipoQueryRepository,
-    ITipoEquipoCommandRepository tipoEquipoCommandRepository) : ITipoEquipoService
+    ITipoEquipoCommandRepository tipoEquipoCommandRepository,
+    IUsuarioQueryRepository usuarioQueryRepository) : ITipoEquipoService
 {
     public async Task<IReadOnlyList<TipoEquipoListItemDto>> ListAsync(
         CancellationToken cancellationToken = default)
@@ -26,11 +31,21 @@ public class TipoEquipoService(
     public async Task<TipoEquipoDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         var tipo = await tipoEquipoQueryRepository.GetByIdAsync(id, cancellationToken);
-        return tipo is null ? null : ToDetailDto(tipo);
+        if (tipo is null)
+            return null;
+
+        return new TipoEquipoDetailDto
+        {
+            Id = tipo.Id,
+            Codigo = tipo.Codigo,
+            Nombre = tipo.Nombre,
+            Trazabilidad = await AuditoriaTrazabilidadMapper.ToDtoAsync(tipo, usuarioQueryRepository, cancellationToken)
+        };
     }
 
     public async Task<TipoEquipoOperationResultDto> CreateAsync(
         CrearTipoEquipoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var tipo = new TipoEquipo
@@ -39,6 +54,7 @@ public class TipoEquipoService(
             Codigo = TipoEquipo.NormalizarCodigo(request.Codigo),
             Nombre = TipoEquipo.NormalizarNombre(request.Nombre)
         };
+        RegistroAuditableAplicar.MarcarCreacion(tipo, auditoria);
 
         var validationError = tipo.ValidarDatosBasicos();
         if (validationError is not null)
@@ -63,6 +79,7 @@ public class TipoEquipoService(
     public async Task<TipoEquipoOperationResultDto> UpdateAsync(
         Guid id,
         ActualizarTipoEquipoRequestDto request,
+        AuditoriaRegistroContexto? auditoria = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await tipoEquipoQueryRepository.GetByIdAsync(id, cancellationToken);
@@ -89,6 +106,8 @@ public class TipoEquipoService(
             Codigo = codigoNuevo,
             Nombre = nombreNuevo
         };
+        RegistroAuditableAplicar.PreservarCreacion(tipo, existing);
+        RegistroAuditableAplicar.MarcarModificacion(tipo, auditoria);
 
         var validationError = tipo.ValidarDatosBasicos();
         if (validationError is not null)
@@ -138,13 +157,6 @@ public class TipoEquipoService(
         Codigo = t.Codigo,
         Nombre = t.Nombre,
         TieneAmbientes = enUso
-    };
-
-    private static TipoEquipoDetailDto ToDetailDto(TipoEquipo t) => new()
-    {
-        Id = t.Id,
-        Codigo = t.Codigo,
-        Nombre = t.Nombre
     };
 
     private static TipoEquipoOperationResultDto Fail(string message) => new()

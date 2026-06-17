@@ -66,6 +66,21 @@ public class PostgreSqlFranjaHorariaRepository(AppDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var entity = await dbContext.FranjasHorarias.FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
+            ?? throw new InvalidOperationException("Franja horaria no encontrada.");
+
+        dbContext.FranjasHorarias.Remove(entity);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<bool> TieneDisponibilidadesVinculadasAsync(
+        Guid franjaHorariaId,
+        CancellationToken cancellationToken = default) =>
+        dbContext.DisponibilidadesAmbiente.AsNoTracking()
+            .AnyAsync(d => d.FranjaHorariaId == franjaHorariaId, cancellationToken);
+
     private static DomainFranja MapToDomain(EntityFranja x) => new()
     {
         Id = x.Id,
