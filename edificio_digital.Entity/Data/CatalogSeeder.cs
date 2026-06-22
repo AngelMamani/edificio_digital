@@ -25,7 +25,8 @@ public static class CatalogSeeder
     {
         await EnsureTiposAmbienteAsync(db, ct);
         await EnsureTiposEquipoAsync(db, ct);
-        await EnsureFranjaLaboralAsync(db, ct);
+        await EnsureFranjasLaboralesSemanaAsync(db, ct);
+        await EnsureDisponibilidadAmbientesPublicablesAsync(db, ct);
         await EnsurePrioridadAdminAsync(db, rolAdminId, ct);
     }
 
@@ -84,27 +85,61 @@ public static class CatalogSeeder
         await db.SaveChangesAsync(ct);
     }
 
-    private static async Task<FranjaHoraria> EnsureFranjaLaboralAsync(AppDbContext db, CancellationToken ct)
+    private static async Task EnsureFranjasLaboralesSemanaAsync(AppDbContext db, CancellationToken ct)
     {
-        const int diaLunes = 1;
         var ini = new TimeOnly(8, 0);
-        var fin = new TimeOnly(20, 0);
+        var fin = new TimeOnly(19, 0);
+        var finLegacy = new TimeOnly(20, 0);
 
-        var f = await db.FranjasHorarias.FirstOrDefaultAsync(
-            x => x.DiaSemana == diaLunes && x.HoraInicio == ini && x.HoraFin == fin,
-            ct);
-        if (f is not null) return f;
-
-        f = new FranjaHoraria
+        for (var dia = 1; dia <= 5; dia++)
         {
-            Id = Guid.NewGuid(),
-            DiaSemana = diaLunes,
-            HoraInicio = ini,
-            HoraFin = fin
-        };
-        db.FranjasHorarias.Add(f);
-        await db.SaveChangesAsync(ct);
-        return f;
+            var existe = await db.FranjasHorarias.AnyAsync(
+                x => x.DiaSemana == dia && x.HoraInicio == ini && x.HoraFin == fin,
+                ct);
+
+            if (existe)
+                continue;
+
+            var legacy = await db.FranjasHorarias.FirstOrDefaultAsync(
+                x => x.DiaSemana == dia && x.HoraInicio == ini && x.HoraFin == finLegacy,
+                ct);
+
+            if (legacy is not null)
+            {
+                legacy.HoraFin = fin;
+                await db.SaveChangesAsync(ct);
+                continue;
+            }
+
+            db.FranjasHorarias.Add(new FranjaHoraria
+            {
+                Id = Guid.NewGuid(),
+                DiaSemana = dia,
+                HoraInicio = ini,
+                HoraFin = fin
+            });
+
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private static async Task EnsureDisponibilidadAmbientesPublicablesAsync(AppDbContext db, CancellationToken ct)
+    {
+        var franjas = await db.FranjasHorarias.AsNoTracking().Select(x => x.Id).ToListAsync(ct);
+        if (franjas.Count == 0)
+            return;
+
+        var ambientes = await db.Ambientes
+            .AsNoTracking()
+            .Where(x => x.Publicable && x.Estado == AmbienteEstadoDemo)
+            .Select(x => x.Id)
+            .ToListAsync(ct);
+
+        foreach (var ambienteId in ambientes)
+        {
+            foreach (var franjaId in franjas)
+                await EnsureDisponibilidadAsync(db, ambienteId, franjaId, ct);
+        }
     }
 
     private static async Task<Edificio> EnsureEdificioAsync(AppDbContext db, Guid sedeId, CancellationToken ct)

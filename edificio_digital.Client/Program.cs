@@ -11,6 +11,7 @@ using edificio_digital.Client.Services.Estructura.TiposAmbiente;
 using edificio_digital.Client.Services.Estructura.TiposEquipo;
 using edificio_digital.Client.Services.Auditoria;
 using edificio_digital.Client.Services.Configuracion.Apariencia;
+using edificio_digital.Client.Services.Disponibilidad.DisponibilidadesAmbiente;
 using edificio_digital.Client.Services.Disponibilidad.FranjasHorarias;
 using edificio_digital.Client.Services.Disponibilidad.HorarioReserva;
 using edificio_digital.Client.Services.Reservas;
@@ -65,6 +66,8 @@ builder.Services.AddScoped<IFranjaHorariaApiClient, FranjaHorariaApiClient>();
 builder.Services.AddScoped<FranjaHorariaListRefreshNotifier>();
 builder.Services.AddScoped<FranjaHorariaListAdminService>();
 builder.Services.AddScoped<IHorarioReservaApiClient, HorarioReservaApiClient>();
+builder.Services.AddScoped<IDisponibilidadAmbienteApiClient, DisponibilidadAmbienteApiClient>();
+builder.Services.AddScoped<DisponibilidadAmbienteHorarioAdminService>();
 
 builder.Services.AddTransient<AuthorizationMessageHandler>();
 

@@ -1,0 +1,257 @@
+@page "/admin/ambientes/{AmbienteId:guid}/horario"
+@inject DisponibilidadAmbienteHorarioAdminService PageService
+@using edificio_digital.Client.Services.Disponibilidad.DisponibilidadesAmbiente
+@using edificio_digital.Client.Services.Disponibilidad.FranjasHorarias
+@using edificio_digital.Models.Domain.Estructura.Ambientes
+
+<PageTitle>Horario de reserva · Admin</PageTitle>
+
+@if (PageService.Cargando)
+{
+    <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando horario"></div>
+}
+else if (PageService.NoEncontrado)
+{
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Ambientes" Label="Regresar a ambientes" />
+    <Alert Visible="true" Variant="warning">Ambiente no encontrado.</Alert>
+}
+else
+{
+    <AdminBackLink Href="@AppConstants.BlazorRoutes.Admin.Ambientes" Label="Regresar a ambientes" />
+
+    <AdminModuleHero Title="Horario de reserva"
+                     Eyebrow="DISPONIBILIDAD"
+                     Badge="@EstructuraDisplayLabels.Ambiente(PageService.Ambiente!.Codigo, PageService.Ambiente.Nombre)">
+        <Actions>
+            @if (PageService.EsReservable)
+            {
+                <button type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        disabled="@PageService.Guardando"
+                        @onclick="PageService.VincularCatalogoAsync">
+                    Vincular catálogo completo
+                </button>
+            }
+            <NavLink class="btn btn-outline-secondary btn-sm"
+                     href="@AppConstants.BlazorRoutes.Admin.AmbientesEditar(PageService.AmbienteId)">
+                Editar ambiente
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    @if (!PageService.EsReservable)
+    {
+        <Alert Visible="true" Variant="warning" Class="mb-4">
+            Este ambiente no es reservable. Actívalo y márcalo como publicable en
+            <NavLink href="@AppConstants.BlazorRoutes.Admin.AmbientesEditar(PageService.AmbienteId)">editar ambiente</NavLink>.
+        </Alert>
+    }
+    else
+    {
+        <p class="small text-muted mb-4">
+            Asigna franjas del catálogo global a este ambiente. Los solicitantes solo podrán reservar en los horarios activos y vigentes.
+        </p>
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-7">
+                <section class="card ed-card-glass border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <h2 class="h6 mb-3">@(PageService.EdicionId is null ? "Vincular franja" : "Editar disponibilidad")</h2>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small" for="franja-select">Franja horaria</label>
+                                <select id="franja-select" class="form-select form-select-sm"
+                                        disabled="@(PageService.EdicionId is not null)"
+                                        @bind="PageService.FranjaSeleccionadaId">
+                                    <option value="@Guid.Empty">— Seleccionar —</option>
+                                    @foreach (var f in PageService.EdicionId is null ? PageService.FranjasParaAgregar : PageService.FranjasCatalogo ?? [])
+                                    {
+                                        <option value="@f.Id">@FranjaHorariaDisplayLabels.Resumen(f)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small" for="vigencia-desde">Vigencia desde</label>
+                                <input id="vigencia-desde" type="date" class="form-control form-control-sm"
+                                       @bind="VigenciaDesdeInput" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small" for="vigencia-hasta">Vigencia hasta</label>
+                                <input id="vigencia-hasta" type="date" class="form-control form-control-sm"
+                                       @bind="VigenciaHastaInput" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="disponible-check"
+                                           @bind="PageService.DisponibleAlCrear" />
+                                    <label class="form-check-label small" for="disponible-check">
+                                        Disponible para reservas
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12 d-flex flex-wrap gap-2">
+                                <button type="button"
+                                        class="btn btn-ed-accent btn-sm text-white"
+                                        disabled="@PageService.Guardando"
+                                        @onclick="PageService.GuardarAsync">
+                                    @(PageService.EdicionId is null ? "Vincular franja" : "Guardar cambios")
+                                </button>
+                                @if (PageService.EdicionId is not null)
+                                {
+                                    <button type="button"
+                                            class="btn btn-outline-secondary btn-sm"
+                                            @onclick="PageService.CancelarEdicion">
+                                        Cancelar
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-5">
+                <section class="card ed-card-glass border-0 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <h2 class="h6 mb-3">Vista previa por fecha</h2>
+                        <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                            <div>
+                                <label class="form-label small mb-1" for="fecha-preview">Fecha</label>
+                                <input id="fecha-preview" type="date" class="form-control form-control-sm"
+                                       @bind="FechaPreviewInput" @bind:after="OnFechaPreviewChanged" />
+                            </div>
+                        </div>
+                        @if (PageService.VistaPrevia is null)
+                        {
+                            <p class="small text-muted mb-0">Consultando horario…</p>
+                        }
+                        else if (!PageService.VistaPrevia.TieneHorario)
+                        {
+                            <p class="small text-muted mb-0">Sin horario disponible para esta fecha.</p>
+                        }
+                        else
+                        {
+                            <p class="small mb-2">
+                                <strong>@PageService.VistaPrevia.DiaSemanaNombre</strong>
+                                · @PageService.VistaPrevia.Fecha.ToString("dd/MM/yyyy")
+                            </p>
+                            <ul class="list-unstyled mb-0">
+                                @foreach (var ventana in PageService.VistaPrevia.Ventanas)
+                                {
+                                    <li class="small py-1 border-bottom">
+                                        @ventana.HoraInicio – @ventana.HoraFin
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        @if (PageService.Disponibilidades is null)
+        {
+            <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status"></div>
+        }
+        else if (PageService.Disponibilidades.Count == 0)
+        {
+            <div class="ed-admin-empty-state">
+                <p class="ed-admin-empty-state__title mb-2">Sin franjas vinculadas</p>
+                <p class="small text-muted mb-3">
+                    Vincula franjas del catálogo o usa «Vincular catálogo completo» para asignar todas las franjas activas.
+                </p>
+                <button type="button"
+                        class="btn btn-ed-accent btn-sm text-white"
+                        disabled="@PageService.Guardando"
+                        @onclick="PageService.VincularCatalogoAsync">
+                    Vincular catálogo completo
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="ed-admin-table-wrap">
+                <div class="table-responsive">
+                    <table class="table ed-admin-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Día</th>
+                                <th>Horario</th>
+                                <th>Vigencia</th>
+                                <th>Estado</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in PageService.Disponibilidades.OrderBy(x => x.DiaSemana).ThenBy(x => x.HoraInicio))
+                            {
+                                <tr class="@(d.Disponible ? null : "opacity-75")">
+                                    <td class="fw-medium">
+                                        @(d.DiaSemana is int dia ? FranjaHorariaDisplayLabels.Dia(dia) : "—")
+                                    </td>
+                                    <td>
+                                        @(d.HoraInicio is TimeOnly ini && d.HoraFin is TimeOnly fin
+                                            ? FranjaHorariaDisplayLabels.Horario(ini, fin)
+                                            : "—")
+                                    </td>
+                                    <td class="small">
+                                        @d.VigenciaDesde.ToString("dd/MM/yyyy")
+                                        @(d.VigenciaHasta is DateOnly hasta ? $" – {hasta:dd/MM/yyyy}" : " – sin fin")
+                                    </td>
+                                    <td>
+                                        <span class="badge @(d.Disponible ? "text-bg-success" : "text-bg-secondary")">
+                                            @(d.Disponible ? "Activa" : "Inactiva")
+                                        </span>
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="ed-admin-table-actions">
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary btn-sm"
+                                                    @onclick="() => PageService.IniciarEdicion(d)">
+                                                Editar
+                                            </button>
+                                            <button type="button"
+                                                    class="btn btn-outline-primary btn-sm"
+                                                    @onclick="() => PageService.ToggleDisponibleAsync(d)">
+                                                @(d.Disponible ? "Desactivar" : "Activar")
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+}
+
+@code {
+    [Parameter] public Guid AmbienteId { get; set; }
+
+    private DateTime VigenciaDesdeInput
+    {
+        get => PageService.VigenciaDesde.ToDateTime(TimeOnly.MinValue);
+        set => PageService.VigenciaDesde = DateOnly.FromDateTime(value);
+    }
+
+    private DateTime? VigenciaHastaInput
+    {
+        get => PageService.VigenciaHasta?.ToDateTime(TimeOnly.MinValue);
+        set => PageService.VigenciaHasta = value is null ? null : DateOnly.FromDateTime(value.Value);
+    }
+
+    private DateTime FechaPreviewInput
+    {
+        get => PageService.FechaVistaPrevia.ToDateTime(TimeOnly.MinValue);
+        set => PageService.FechaVistaPrevia = DateOnly.FromDateTime(value);
+    }
+
+    protected override void OnInitialized() =>
+        PageService.Subscribe(() => _ = InvokeAsync(StateHasChanged));
+
+    protected override Task OnInitializedAsync() => PageService.InitializeAsync(AmbienteId);
+
+    private Task OnFechaPreviewChanged() => PageService.ConsultarVistaPreviaAsync();
+}

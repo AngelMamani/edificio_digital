@@ -3,75 +3,62 @@
 @implements IDisposable
 @inject SolicitanteReservaListService ListService
 @inject IReservaApiClient ReservaApi
-@inject AuthSession AuthSession
-
 <PageTitle>Mi cuenta · Edificio Digital</PageTitle>
 
 <RoleGuard RequiredRole="@Core.Roles.Solicitante">
 <div class="container py-4 py-md-5 ed-mi-cuenta">
-    <header class="ed-mi-cuenta__welcome mb-4">
-        <PageHeader Title="Mi cuenta"
-                    Eyebrow="SOLICITANTE"
-                    Subtitle="Reserva ambientes del campus en pocos pasos." />
-    </header>
+    <div class="ed-mi-cuenta__intro">
+        <header class="ed-mi-cuenta__welcome mb-4">
+            <span class="ed-eyebrow d-inline-flex mb-2"><i class="dot"></i> SOLICITANTE</span>
+            <h1 class="h3 mb-0 fw-medium ed-mi-cuenta__title">Panel principal</h1>
+            <p class="ed-mi-cuenta__subtitle text-secondary small mb-0 mt-1">
+                Reserva ambientes del campus en pocos pasos.
+            </p>
+        </header>
 
-    <div class="ed-mi-cuenta__profile card ed-card-glass border-0 shadow-sm mb-4">
-        <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
-                <p class="ed-mi-cuenta__profile-label mb-1">Sesión activa</p>
-                @if (!string.IsNullOrWhiteSpace(displayName))
-                {
-                    <p class="ed-mi-cuenta__profile-name mb-0">@displayName</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(displayEmail))
-                {
-                    <p class="ed-mi-cuenta__profile-email mb-0">@displayEmail</p>
-                }
-                <span class="badge text-bg-light border mt-2">@Core.Roles.Display.Solicitante</span>
-            </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LogoutAsync" disabled="@cerrandoSesion">
-                @(cerrandoSesion ? "Cerrando sesión…" : "Cerrar sesión")
-            </button>
-        </div>
-    </div>
-
-    <div class="ed-sol-status-chips mb-4" aria-label="Resumen de reservas">
-        <span class="ed-sol-status-chip ed-sol-status-chip--pending">
-            Pendientes <span class="ed-sol-status-chip__count">@ListService.PendientesCount</span>
-        </span>
-        <span class="ed-sol-status-chip ed-sol-status-chip--ok">
-            Aprobadas <span class="ed-sol-status-chip__count">@ListService.AprobadasCount</span>
-        </span>
-        @if (totalAmbientes is not null)
-        {
-            <span class="ed-sol-status-chip">
-                Ambientes <span class="ed-sol-status-chip__count">@totalAmbientes</span>
+        <div class="ed-sol-status-chips mb-4" aria-label="Resumen de reservas">
+            <span class="ed-sol-status-chip ed-sol-status-chip--pending">
+                Pendientes <span class="ed-sol-status-chip__count">@ListService.PendientesCount</span>
             </span>
-        }
-    </div>
-
-    <section class="mb-4" aria-labelledby="pasos-reserva-title">
-        <h2 id="pasos-reserva-title" class="ed-sol-section-title">Cómo reservar</h2>
-        <p class="small text-muted mb-3">Sigue el orden recomendado: elige ambiente, revisa horario y envía tu solicitud.</p>
-        <div class="ed-mi-cuenta__steps">
-            @foreach (var paso in PasosReserva)
+            <span class="ed-sol-status-chip ed-sol-status-chip--ok">
+                Aprobadas <span class="ed-sol-status-chip__count">@ListService.AprobadasCount</span>
+            </span>
+            @if (totalAmbientes is not null)
             {
-                <NavLink class="@($"ed-mi-cuenta__step{(paso.Primary ? " ed-mi-cuenta__step--primary" : "")}")"
-                         href="@paso.Route">
-                    <span class="ed-mi-cuenta__step-num">@paso.Numero</span>
-                    <span class="ed-mi-cuenta__step-body">
-                        <span class="ed-mi-cuenta__step-title">@paso.Title</span>
-                        <span class="ed-mi-cuenta__step-desc">@paso.Description</span>
-                        @if (!string.IsNullOrWhiteSpace(paso.Meta))
-                        {
-                            <span class="ed-mi-cuenta__step-meta">@paso.Meta</span>
-                        }
-                    </span>
-                    <span class="ed-mi-cuenta__step-arrow" aria-hidden="true">→</span>
-                </NavLink>
+                <span class="ed-sol-status-chip">
+                    Ambientes <span class="ed-sol-status-chip__count">@totalAmbientes</span>
+                </span>
             }
         </div>
-    </section>
+
+        <section class="ed-mi-cuenta__pasos" aria-labelledby="pasos-reserva-title">
+            <h2 id="pasos-reserva-title" class="ed-sol-section-title">Cómo reservar</h2>
+            <p class="ed-mi-cuenta__pasos-lead">Sigue el orden recomendado: elige ambiente, revisa horario y envía tu solicitud.</p>
+            <div class="ed-mi-cuenta__steps">
+                @for (var i = 0; i < PasosReserva.Count; i++)
+                {
+                    var paso = PasosReserva[i];
+                    <NavLink class="@($"ed-mi-cuenta__step{(paso.Primary ? " ed-mi-cuenta__step--primary" : "")}")"
+                             href="@paso.Route">
+                        <span class="ed-mi-cuenta__step-num">@paso.Numero</span>
+                        <span class="ed-mi-cuenta__step-body">
+                            <span class="ed-mi-cuenta__step-title">@paso.Title</span>
+                            <span class="ed-mi-cuenta__step-desc">@paso.Description</span>
+                            @if (!string.IsNullOrWhiteSpace(paso.Meta))
+                            {
+                                <span class="ed-mi-cuenta__step-meta">@paso.Meta</span>
+                            }
+                        </span>
+                        <span class="ed-mi-cuenta__step-action" aria-hidden="true">Ir →</span>
+                    </NavLink>
+                    @if (i < PasosReserva.Count - 1)
+                    {
+                        <span class="ed-mi-cuenta__step-connector" aria-hidden="true">→</span>
+                    }
+                }
+            </div>
+        </section>
+    </div>
 
     <section class="mb-4" aria-labelledby="accesos-rapidos-title">
         <h2 id="accesos-rapidos-title" class="ed-sol-section-title">Accesos rápidos</h2>
@@ -139,12 +126,7 @@
 </RoleGuard>
 
 @code {
-    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
-
-    private string? displayName;
-    private string? displayEmail;
     private int? totalAmbientes;
-    private bool cerrandoSesion;
 
     private IReadOnlyList<PasoReservaItem> PasosReserva =>
     [
@@ -182,13 +164,6 @@
         ListService.Subscribe(StateHasChanged);
         await ListService.InitializeAsync();
 
-        if (AuthStateTask is not null)
-        {
-            var authState = await AuthStateTask;
-            displayName = UserClaims.GetDisplayName(authState.User);
-            displayEmail = UserClaims.GetDisplayEmail(authState.User);
-        }
-
         try
         {
             totalAmbientes = (await ReservaApi.ListAmbientesReservablesAsync()).Count;
@@ -214,12 +189,6 @@
         return ListService.PendientesCount > 0
             ? $"{ListService.PendientesCount} pendiente(s)"
             : $"{total} en total";
-    }
-
-    private async Task LogoutAsync()
-    {
-        cerrandoSesion = true;
-        await AuthSession.SignOutAsync();
     }
 
     private static string ReservaEstadoBadgeCss(string estado) =>

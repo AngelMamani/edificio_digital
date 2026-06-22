@@ -1,0 +1,16 @@
+@* Regreso al panel principal del solicitante — visible e intuitivo. *@
+<nav class="ed-sol-back-nav" aria-label="Volver al panel principal">
+    <NavLink class="ed-sol-back-link" href="@Href">
+        <span class="ed-sol-back-link__icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 18l-6-6 6-6" />
+            </svg>
+        </span>
+        <span class="ed-sol-back-link__text">@Label</span>
+    </NavLink>
+</nav>
+
+@code {
+    [Parameter] public string Href { get; set; } = AppConstants.BlazorRoutes.MiCuenta;
+    [Parameter] public string Label { get; set; } = "Regresar al panel principal";
+}

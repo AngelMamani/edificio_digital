@@ -2,6 +2,7 @@
 @page "/admin/ambientes"
 @implements IDisposable
 @inject AmbienteListAdminService ListAdmin
+@using edificio_digital.Models.Domain.Estructura.Ambientes
 
 <PageTitle>Ambientes · Admin</PageTitle>
 
@@ -66,7 +67,7 @@
     {
         <div class="ed-admin-empty-state">
             <p class="ed-admin-empty-state__title mb-1">Sin pisos activos</p>
-            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.Edificios">
+            <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.Campus">
                 Configurar en edificios
             </NavLink>
         </div>
@@ -94,6 +95,7 @@
                             <th>Ambiente</th>
                             <th>Tipo</th>
                             <th>Aforo</th>
+                            <th>Reservable</th>
                             <th class="text-end">Acciones</th>
                         </tr>
                     </thead>
@@ -111,8 +113,25 @@
                                 <td class="fw-medium">@EstructuraDisplayLabels.Ambiente(a.Codigo, a.Nombre)</td>
                                 <td>@ListAdmin.MostrarTipo(a.Tipo)</td>
                                 <td>@a.AforoMaximo</td>
+                                <td>
+                                    @if (a.Publicable && a.Estado == AmbienteEstados.Activo)
+                                    {
+                                        <span class="badge text-bg-success">Sí</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-secondary">No</span>
+                                    }
+                                </td>
                                 <td class="text-end">
                                     <div class="ed-admin-table-actions">
+                                        @if (a.Publicable && a.Estado == AmbienteEstados.Activo)
+                                        {
+                                            <NavLink class="btn btn-ed-accent btn-sm text-white"
+                                                     href="@AppConstants.BlazorRoutes.Admin.AmbientesHorario(a.Id)">
+                                                Horario
+                                            </NavLink>
+                                        }
                                         <NavLink class="btn btn-outline-primary btn-sm"
                                                  href="@AppConstants.BlazorRoutes.Admin.AmbientesEditar(a.Id)">
                                             Editar

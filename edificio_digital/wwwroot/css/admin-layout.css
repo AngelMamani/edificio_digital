@@ -1150,3 +1150,146 @@ html[data-ed-theme="dark"] .layout-admin .ed-admin-badge--ok {
   background: #14532d;
   color: #86efac;
 }
+
+/* ── Campus: sedes → edificios → pisos ── */
+.ed-admin-campus__hint {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  color: var(--ed-admin-ink-muted);
+  background: var(--ed-admin-card-muted);
+  border: 1px solid var(--ed-admin-line);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.ed-admin-campus__toolbar {
+  margin-bottom: 1.25rem;
+}
+
+.ed-admin-campus__grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 992px) {
+  .ed-admin-campus__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.ed-admin-campus__col {
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  background: var(--ed-admin-table-wrap-bg);
+  border: 1px solid var(--ed-admin-line);
+  border-radius: var(--bs-border-radius-lg);
+  overflow: hidden;
+}
+
+.ed-admin-campus__col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--ed-admin-line);
+  background: var(--ed-admin-card-muted);
+}
+
+.ed-admin-campus__step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ed-admin-red);
+  vertical-align: middle;
+}
+
+.ed-admin-campus__col-title {
+  display: inline;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  vertical-align: middle;
+}
+
+.ed-admin-campus__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  flex: 1;
+  overflow: auto;
+  max-height: 280px;
+}
+
+.ed-admin-campus__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+  background: transparent;
+  color: var(--ed-admin-ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ed-admin-campus__item:hover {
+  background: var(--ed-admin-card-muted);
+}
+
+.ed-admin-campus__item--active {
+  border-color: color-mix(in srgb, var(--ed-admin-red) 35%, var(--ed-admin-line));
+  background: color-mix(in srgb, var(--ed-admin-red) 10%, var(--ed-admin-card));
+}
+
+.ed-admin-campus__item-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ed-admin-campus__detail,
+.ed-admin-campus__pisos-panel,
+.ed-admin-campus__empty {
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--ed-admin-line);
+}
+
+.ed-admin-campus__empty--muted {
+  color: var(--ed-admin-ink-muted);
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.ed-admin-campus__pisos-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ed-admin-campus__piso-chip {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  color: var(--ed-admin-ink);
+  background: var(--ed-admin-card-muted);
+  border: 1px solid var(--ed-admin-line);
+}

@@ -11,6 +11,7 @@ using edificio_digital.Models.Domain.Estructura.TiposEquipo;
 using edificio_digital.Models.Domain.Usuarios;
 using edificio_digital.Models.Estructura.Ambientes;
 using edificio_digital.Service.Auditoria;
+using edificio_digital.Service.Disponibilidad.DisponibilidadesAmbiente;
 
 namespace edificio_digital.Service.Estructura.Ambientes;
 
@@ -26,7 +27,8 @@ public class AmbienteService(
     ITipoEquipoRepository tipoEquipoRepository,
     ITipoEquipoQueryRepository tipoEquipoQueryRepository,
     IAmbienteEquipamientoRepository ambienteEquipamientoRepository,
-    IUsuarioQueryRepository usuarioQueryRepository) : IAmbienteService
+    IUsuarioQueryRepository usuarioQueryRepository,
+    IDisponibilidadAmbienteService disponibilidadAmbienteService) : IAmbienteService
 {
     public async Task<IReadOnlyList<AmbienteListItemDto>> ListAsync(
         Guid? pisoId = null,
@@ -96,6 +98,8 @@ public class AmbienteService(
         await ambienteEquipamientoRepository.ReplaceForAmbienteAsync(
             ambiente.Id, equipamientoError.Lineas!, cancellationToken);
 
+        await VincularHorarioSiReservableAsync(ambiente, cancellationToken);
+
         return new AmbienteOperationResultDto
         {
             IsSuccess = true,
@@ -146,6 +150,8 @@ public class AmbienteService(
         await ambienteCommandRepository.UpdateAsync(ambiente, cancellationToken);
         await ambienteEquipamientoRepository.ReplaceForAmbienteAsync(
             id, equipamientoError.Lineas!, cancellationToken);
+
+        await VincularHorarioSiReservableAsync(ambiente, cancellationToken);
 
         return new AmbienteOperationResultDto
         {
@@ -416,6 +422,14 @@ public class AmbienteService(
         Equipamiento = equipamiento,
         Trazabilidad = trazabilidad
     };
+
+    private async Task VincularHorarioSiReservableAsync(Ambiente ambiente, CancellationToken cancellationToken)
+    {
+        if (!ambiente.Publicable || ambiente.Estado != AmbienteEstados.Activo)
+            return;
+
+        await disponibilidadAmbienteService.VincularFranjasCatalogoAsync(ambiente.Id, cancellationToken);
+    }
 
     private static AmbienteOperationResultDto Fail(string message) => new()
     {

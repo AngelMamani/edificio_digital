@@ -33,17 +33,9 @@
                                 <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                 Usuarios
                             </NavLink>
-                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminSedes" @onclick="CloseSidebar">
-                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                                Sedes
-                            </NavLink>
-                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminEdificios" @onclick="CloseSidebar">
-                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></svg>
-                                Edificios
-                            </NavLink>
-                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminPisos" @onclick="CloseSidebar">
-                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16M4 14h16M4 8h16M4 2h16"/></svg>
-                                Pisos
+                            <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminCampus" @onclick="CloseSidebar">
+                                <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/><path d="M9 9h.01M15 9h.01M9 13h.01M15 13h.01"/></svg>
+                                Campus y estructura
                             </NavLink>
                             <NavLink class="ed-admin-nav-link" href="@AppConstants.BlazorRoutes.AdminDependencias" @onclick="CloseSidebar">
                                 <svg class="ed-admin-nav-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>
@@ -165,15 +157,16 @@
         {
             "/admin" => "Panel principal",
             "/admin/usuarios-list" => "Usuarios",
-            "/admin/sedes" => "Sedes",
+            "/admin/campus" => "Campus y estructura",
+            "/admin/sedes" => "Campus y estructura",
+            "/admin/edificios" => "Campus y estructura",
+            "/admin/pisos" => "Campus y estructura",
             "/admin/sedes/nuevo" => "Nueva sede",
             _ when path.StartsWith("/admin/sedes/", StringComparison.Ordinal) && path != "/admin/sedes/nuevo" => "Editar sede",
-            "/admin/edificios" => "Edificios",
             "/admin/edificios/nuevo" => "Nuevo edificio",
             _ when path.StartsWith("/admin/edificios/", StringComparison.Ordinal) && path != "/admin/edificios/nuevo" => "Editar edificio",
-            "/admin/pisos" => "Pisos por edificio",
-            "/admin/pisos/nuevo" => "Pisos por edificio",
-            _ when path.StartsWith("/admin/pisos/", StringComparison.Ordinal) => "Pisos por edificio",
+            "/admin/pisos/nuevo" => "Campus y estructura",
+            _ when path.StartsWith("/admin/pisos/", StringComparison.Ordinal) => "Campus y estructura",
             "/admin/dependencias" => "Dependencias",
             "/admin/dependencias/nuevo" => "Nueva dependencia",
             _ when path.StartsWith("/admin/dependencias/", StringComparison.Ordinal) && path != "/admin/dependencias/nuevo" => "Editar dependencia",

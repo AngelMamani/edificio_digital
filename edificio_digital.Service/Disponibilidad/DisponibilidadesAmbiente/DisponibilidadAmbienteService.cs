@@ -11,7 +11,8 @@ public class DisponibilidadAmbienteService(
     IDisponibilidadAmbienteQueryRepository disponibilidadQueryRepository,
     IDisponibilidadAmbienteCommandRepository disponibilidadCommandRepository,
     IAmbienteQueryRepository ambienteQueryRepository,
-    IFranjaHorariaQueryRepository franjaQueryRepository) : IDisponibilidadAmbienteService
+    IFranjaHorariaQueryRepository franjaQueryRepository,
+    IFranjaHorariaRepository franjaRepository) : IDisponibilidadAmbienteService
 {
     public async Task<IReadOnlyList<DisponibilidadAmbienteListItemDto>> ListAsync(
         Guid? ambienteId = null,
@@ -22,7 +23,22 @@ public class DisponibilidadAmbienteService(
     {
         var items = await disponibilidadRepository.ListAsync(
             ambienteId, franjaHorariaId, soloDisponibles, vigenteEn, cancellationToken);
-        return items.Select(ToListItemDto).ToList();
+
+        var result = new List<DisponibilidadAmbienteListItemDto>(items.Count);
+        foreach (var item in items)
+        {
+            var dto = ToListItemDto(item);
+            if (await franjaQueryRepository.GetByIdAsync(item.FranjaHorariaId, cancellationToken) is { } franja)
+            {
+                dto.DiaSemana = franja.DiaSemana;
+                dto.HoraInicio = franja.HoraInicio;
+                dto.HoraFin = franja.HoraFin;
+            }
+
+            result.Add(dto);
+        }
+
+        return result;
     }
 
     public async Task<DisponibilidadAmbienteDetailDto?> GetByIdAsync(
@@ -40,6 +56,13 @@ public class DisponibilidadAmbienteService(
         var refsError = await ValidarReferenciasAsync(request.AmbienteId, request.FranjaHorariaId, cancellationToken);
         if (refsError is not null)
             return Fail(refsError);
+
+        var duplicada = await disponibilidadRepository.ListAsync(
+            request.AmbienteId,
+            request.FranjaHorariaId,
+            cancellationToken: cancellationToken);
+        if (duplicada.Count > 0)
+            return Fail("Este ambiente ya tiene vinculada esa franja horaria.");
 
         var disponibilidad = CrearEntidadDesdeRequest(Guid.NewGuid(), request);
 
@@ -68,6 +91,13 @@ public class DisponibilidadAmbienteService(
         var refsError = await ValidarReferenciasAsync(request.AmbienteId, request.FranjaHorariaId, cancellationToken);
         if (refsError is not null)
             return Fail(refsError);
+
+        var duplicada = await disponibilidadRepository.ListAsync(
+            request.AmbienteId,
+            request.FranjaHorariaId,
+            cancellationToken: cancellationToken);
+        if (duplicada.Any(x => x.Id != id))
+            return Fail("Este ambiente ya tiene vinculada esa franja horaria.");
 
         var disponibilidad = CrearEntidadDesdeRequest(id, request);
 
@@ -102,6 +132,56 @@ public class DisponibilidadAmbienteService(
                 ? "Disponibilidad marcada como disponible."
                 : "Disponibilidad marcada como no disponible.",
             DisponibilidadAmbienteId = id
+        };
+    }
+
+    public async Task<DisponibilidadAmbienteOperationResultDto> VincularFranjasCatalogoAsync(
+        Guid ambienteId,
+        CancellationToken cancellationToken = default)
+    {
+        var ambiente = await ambienteQueryRepository.GetByIdAsync(ambienteId, cancellationToken);
+        if (ambiente is null)
+            return Fail("El ambiente no existe.");
+
+        if (ambiente.Estado != AmbienteEstados.Activo)
+            return Fail("El ambiente no está activo.");
+
+        if (!ambiente.Publicable)
+            return Fail("El ambiente no está marcado como reservable.");
+
+        var franjas = await franjaRepository.ListAsync(cancellationToken: cancellationToken);
+        var vinculadas = 0;
+
+        foreach (var franja in franjas)
+        {
+            var yaVinculado = await disponibilidadRepository.ListAsync(
+                ambienteId,
+                franja.Id,
+                cancellationToken: cancellationToken);
+
+            if (yaVinculado.Count > 0)
+                continue;
+
+            await disponibilidadCommandRepository.AddAsync(new DisponibilidadAmbiente
+            {
+                Id = Guid.NewGuid(),
+                AmbienteId = ambienteId,
+                FranjaHorariaId = franja.Id,
+                VigenciaDesde = DateOnly.FromDateTime(DateTime.UtcNow),
+                VigenciaHasta = null,
+                Disponible = true
+            }, cancellationToken);
+
+            vinculadas++;
+        }
+
+        return new DisponibilidadAmbienteOperationResultDto
+        {
+            IsSuccess = true,
+            Message = vinculadas == 0
+                ? "El ambiente ya tenía todas las franjas del catálogo."
+                : $"Se vincularon {vinculadas} franja(s) del catálogo.",
+            DisponibilidadAmbienteId = ambienteId
         };
     }
 

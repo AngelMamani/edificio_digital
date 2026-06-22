@@ -10,10 +10,10 @@
 
 <RoleGuard RequiredRole="@Core.Roles.Solicitante">
 <div class="container py-4 py-md-5 ed-mi-cuenta">
+    <SolicitanteBackLink />
     <PageHeader Title="Horario de reserva"
                 Eyebrow="PASO 2 · CONSULTA"
                 Subtitle="Verifica el horario permitido antes de enviar tu solicitud." />
-    <p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
 
     <div class="ed-reserva-pasos mb-4" aria-label="Pasos para reservar">
         <NavLink class="ed-reserva-paso" href="@AppConstants.BlazorRoutes.AmbientesReservables">1. Ambientes</NavLink>

@@ -5,16 +5,17 @@
 @inject UiAlertService Alerts
 @inject NavigationManager Nav
 @using edificio_digital.Models.Disponibilidad.HorarioReserva
+@using edificio_digital.Models.Domain.Disponibilidad.FranjasHorarias
 @using DomainReserva = edificio_digital.Models.Domain.Reservas.Reservas
 
 <PageTitle>Reservar ambiente · Edificio Digital</PageTitle>
 
 <RoleGuard RequiredRole="@Core.Roles.Solicitante">
 <div class="container py-4 py-md-5 ed-mi-cuenta">
+<SolicitanteBackLink />
 <PageHeader Title="Nueva reserva"
             Eyebrow="PASO 3 · SOLICITUD"
             Subtitle="@subtituloPagina" />
-<p class="mb-3"><NavLink class="small" href="@AppConstants.BlazorRoutes.MiCuenta">← Mi cuenta</NavLink></p>
 
 <div class="ed-reserva-pasos mb-4" aria-label="Pasos para reservar">
     <NavLink class="ed-reserva-paso" href="@AppConstants.BlazorRoutes.AmbientesReservables">1. Ambientes</NavLink>
@@ -121,13 +122,13 @@ else
                             <label class="form-label">Hora inicio</label>
                             <input type="time" class="form-control" value="@horaInicioTexto"
                                    min="@horaMinima" max="@horaMaxima"
-                                   @onchange="e => horaInicioTexto = e.Value?.ToString() ?? horaInicioTexto" />
+                                   @onchange="OnHoraInicioChanged" />
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Hora fin</label>
                             <input type="time" class="form-control" value="@horaFinTexto"
                                    min="@horaMinima" max="@horaMaxima"
-                                   @onchange="e => horaFinTexto = e.Value?.ToString() ?? horaFinTexto" />
+                                   @onchange="OnHoraFinChanged" />
                         </div>
                     }
                     else if (horarioConsulta?.TieneHorario == true)
@@ -181,8 +182,8 @@ else
     private readonly string fechaMaximaLabel = DateTime.Today
         .AddDays(DomainReserva.ReservaPlazos.MaxAnticipacionDias)
         .ToString("dd/MM/yyyy");
-    private string horaInicioTexto = "08:00";
-    private string horaFinTexto = "10:00";
+    private string horaInicioTexto = "10:00";
+    private string horaFinTexto = "12:00";
     private string? horaMinima;
     private string? horaMaxima;
     private bool esHorarioEspecifico = true;
@@ -291,14 +292,22 @@ else
 
             if (horarioConsulta?.TieneHorario == true)
             {
-                var primera = horarioConsulta.Ventanas[0];
-                horaInicioTexto = primera.HoraInicio;
-                horaFinTexto = horarioConsulta.Ventanas.Count == 1
-                    ? primera.HoraFin
-                    : SumarDosHoras(primera.HoraInicio, primera.HoraFin);
-
                 horaMinima = horarioConsulta.Ventanas.Min(v => v.HoraInicio);
                 horaMaxima = horarioConsulta.Ventanas.Max(v => v.HoraFin);
+
+                if (HorarioCabeEnVentanas("10:00", "12:00"))
+                {
+                    horaInicioTexto = "10:00";
+                    horaFinTexto = "12:00";
+                }
+                else
+                {
+                    var primera = horarioConsulta.Ventanas[0];
+                    horaInicioTexto = primera.HoraInicio;
+                    horaFinTexto = horarioConsulta.Ventanas.Count == 1
+                        ? primera.HoraFin
+                        : SumarDosHoras(primera.HoraInicio, primera.HoraFin);
+                }
             }
         }
         catch
@@ -309,6 +318,16 @@ else
         {
             cargandoHorario = false;
         }
+    }
+
+    private void OnHoraInicioChanged(ChangeEventArgs e)
+    {
+        horaInicioTexto = FranjaHorariaHoras.Normalizar(e.Value?.ToString()) ?? horaInicioTexto;
+    }
+
+    private void OnHoraFinChanged(ChangeEventArgs e)
+    {
+        horaFinTexto = FranjaHorariaHoras.Normalizar(e.Value?.ToString()) ?? horaFinTexto;
     }
 
     private static string SumarDosHoras(string inicio, string finLimite)
@@ -325,15 +344,20 @@ else
         if (horarioConsulta?.Ventanas is null || horarioConsulta.Ventanas.Count == 0)
             return false;
 
-        if (!TimeOnly.TryParse(inicio, out var hi) || !TimeOnly.TryParse(fin, out var hf) || hf <= hi)
+        if (!TimeOnly.TryParse(NormalizarHora(inicio), out var hi)
+            || !TimeOnly.TryParse(NormalizarHora(fin), out var hf)
+            || hf <= hi)
             return false;
 
         return horarioConsulta.Ventanas.Any(v =>
-            TimeOnly.TryParse(v.HoraInicio, out var vi)
-            && TimeOnly.TryParse(v.HoraFin, out var vf)
+            TimeOnly.TryParse(NormalizarHora(v.HoraInicio), out var vi)
+            && TimeOnly.TryParse(NormalizarHora(v.HoraFin), out var vf)
             && hi >= vi
             && hf <= vf);
     }
+
+    private static string NormalizarHora(string? raw) =>
+        FranjaHorariaHoras.Normalizar(raw) ?? raw ?? string.Empty;
 
     private void SeleccionarFranja(bool especifico)
     {
@@ -388,7 +412,8 @@ else
                 return;
             }
 
-            if (!TimeOnly.TryParse(horaInicioTexto, out var hi) || !TimeOnly.TryParse(horaFinTexto, out var hf))
+            if (!TimeOnly.TryParse(NormalizarHora(horaInicioTexto), out var hi)
+                || !TimeOnly.TryParse(NormalizarHora(horaFinTexto), out var hf))
             {
                 await Alerts.ShowErrorAsync("Horario", "Indica hora de inicio y fin válidas.");
                 return;

@@ -1,5 +1,42 @@
 # Registro de cambios
 
+## 2026-05-20 — Panel principal centrado en hub solicitante
+
+- `MiCuenta.razor`: cabecera propia centrada (sin `PageHeader` con flex lateral).
+
+## 2026-05-20 — Panel solicitante: pasos en fila y cabecera centrada
+
+- `MiCuenta.razor`: intro centrada (título, chips y «Cómo reservar»).
+- Pasos en **3 bloques horizontales** con conectores; paso principal en rojo sólido; «Ir →» en cada tarjeta.
+- Responsive: columna en móvil.
+
+## 2026-05-20 — Menú cuenta solicitante: rojo sólido (sin degradado)
+
+- Panel, móvil, trigger y página Mi cuenta: `background: var(--ed-sol-red)` en lugar de gradientes.
+
+## 2026-05-20 — Menú cuenta solicitante: fondo rojo sólido (sin transparencia)
+
+- `--ed-sol-card` indefinida causaba panel transparente; variables rojas en `.ed-sol-account-menu`.
+- Panel desktop y bloque móvil: gradiente rojo UNAMAD opaco; ítems con texto blanco.
+
+## 2026-05-20 — Solicitante: «Mi cuenta» en menú + perfil con fondo rojo
+
+- `SolicitanteAccountMenu.razor`: enlace **Mi cuenta** (desktop y móvil) hacia `/solicitante/mi-perfil`.
+- Cabecera del menú con gradiente rojo UNAMAD (`--ed-sol-red` / `--ed-sol-red-dark`).
+- Nueva vista `SolicitanteMiPerfil.razor`: nombre, correo, rol e identificador de usuario.
+- Ruta `ClientAppConstants.BlazorRoutes.MiPerfil` y estilos en `solicitante-layout.css`.
+
+## 2026-05-20 — Botones inicio y login: rojo fuerte UNAMAD
+
+- `btn-ed-accent`, banner «Reservar ahora» y «Entrar al sistema»: sin gradiente rojo-naranja.
+- `--ed-eddi-gradient-fire` ahora es rojo → rojo oscuro (`#c62828` → `#8e1c1c`).
+
+## 2026-05-20 — Admin: módulo único Campus (sedes + edificios + pisos)
+
+- Ruta `/admin/campus` con panel en 3 columnas en cascada.
+- Menú lateral: un solo ítem «Campus y estructura».
+- Rutas `/admin/sedes`, `/admin/edificios`, `/admin/pisos` redirigen al panel.
+
 ## 2026-05-27 — Home: dock de acciones del banner (presentable + interactivo)
 
 - Panel glass con borde gradiente animado, badge con pulso «en vivo».
@@ -1008,7 +1045,36 @@ Módulo **Estructura** completo en Domain (5 entidades). Siguiente módulo DER s
 - Canvas en capa `ed-hero-3d__stage` sobre el gradiente.
 - Respaldo **CSS 3D** del edificio (pilares rojos + vidrio) si WebGL falla; se oculta al cargar Three.
 
-## 2026-06-11 — Auditoría trazabilidad catálogo estructura (RNF03)
+## 2026-06-19 — Fix reservas: horario lun–vie + seed + formulario
+
+- **Causa**: solo existía franja horaria del **lunes**; otros días (p. ej. viernes) quedaban sin horario y la reserva fallaba.
+- **`CatalogSeeder`**: franjas **lunes–viernes 08:00–19:00**; vinculación automática a ambientes publicables; seed idempotente sin duplicados.
+- **`Reservar.razor`**: horas por defecto **10:00–12:00**; normalización de hora al cambiar campos.
+- **`ReservaService`**: validación de plazo con fecha local (`DateTime.Today`).
+- **Probado**: reserva API AMB-101 / Aula sala 101, hoy 10:00–12:00 → OK.
+
+## 2026-05-20 — Panel solicitante: cuadrícula más suave + horario 08:00–19:00
+
+- **Fondo cuadrícula**: líneas y margen más transparentes (~50% menos opacidad); base ligeramente crema.
+- **Horario de reserva por defecto**: fin cambiado de 18:00 a **19:00** en DTOs, formularios admin y seed demo (`CatalogSeeder`).
+
+## 2026-05-20 — Panel solicitante: fondo cuadrícula
+
+- **`solicitante-layout.css`**: fondo tipo cuaderno (cuadrícula azul suave + margen rosa) en `.layout-public__main:has(.ed-mi-cuenta)` — aplica a panel principal, reservas, ambientes y disponibilidad.
+
+## 2026-05-20 — Panel solicitante: menú de cuenta en navbar
+
+- **`SolicitanteAccountMenu.razor`**: icono ⚙ en esquina superior derecha (navbar) con panel desplegable: nombre, correo, rol, enlace «Panel principal» y botón **«Salir de cuenta»**.
+- **`PublicNavActions`**: reemplazado botón «Mi cuenta» por el menú de cuenta para solicitantes.
+- **`MiCuenta.razor`**: eliminada tarjeta grande «Sesión activa»; título cambiado a «Panel principal»; contenido centrado en reservas y accesos rápidos.
+- **Estilos** en `solicitante-layout.css` (`.ed-sol-account-menu*`).
+
+## 2026-05-20 — Panel solicitante: botón regreso visible
+
+- **`SolicitanteBackLink.razor`**: pill rojo con flecha y texto «Regresar al panel principal» (reutilizable, inspirado en `AdminBackLink`).
+- **Estilos** en `solicitante-layout.css` (`.ed-sol-back-link`, hover rojo UNAMAD).
+- **Vistas actualizadas**: Mis reservas, Ambientes, Disponibilidad y Nueva reserva — enlace pequeño «← Mi cuenta» reemplazado; botón arriba del título de página.
+
 
 - **Dominio**: 7 entidades de `Estructura` implementan `IRegistroAuditable` (`CreadoEn`, `CreadoPorUsuarioId`, `ModificadoEn`, `ModificadoPorUsuarioId`).
 - **EF**: modelos en `model/estructura/` con `[Column]` snake_case; `AppDbContext` mapea columnas y FK opcional a `Usuario` (`OnDelete SetNull`).

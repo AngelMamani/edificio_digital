@@ -1,0 +1,316 @@
+@page "/admin/campus"
+@implements IDisposable
+@inject SedeListAdminService SedeAdmin
+@inject EdificioListAdminService EdificioAdmin
+
+<PageTitle>Campus y estructura · Admin</PageTitle>
+
+<div class="ed-admin-campus-page">
+    <AdminModuleHero Title="Campus y estructura" Eyebrow="GESTIÓN">
+        <Actions>
+            <NavLink class="btn btn-ed-accent btn-sm text-white px-3" href="@AppConstants.BlazorRoutes.Admin.SedesNuevo">
+                + Nueva sede
+            </NavLink>
+        </Actions>
+    </AdminModuleHero>
+
+    <p class="ed-admin-campus__hint">
+        Sigue el flujo: elige una <strong>sede</strong>, luego un <strong>edificio</strong> y revisa sus <strong>pisos</strong>.
+        Los pisos se configuran al crear o editar el edificio.
+    </p>
+
+    <div class="ed-admin-module-toolbar ed-admin-campus__toolbar">
+        <div class="ed-admin-module-stats">
+            <span class="ed-admin-module-stat">
+                Sedes <strong>@(SedeAdmin.Sedes?.Count ?? 0)</strong>
+            </span>
+            <span class="ed-admin-module-stat ed-admin-module-stat--accent">
+                Edificios <strong>@(EdificioAdmin.Edificios?.Count ?? 0)</strong>
+            </span>
+        </div>
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="campus-solo-activas"
+                   @bind="SedeAdmin.SoloActivas" @bind:after="OnFiltroSedesChanged" />
+            <label class="form-check-label" for="campus-solo-activas">Solo sedes activas</label>
+        </div>
+    </div>
+
+    @if (SedeAdmin.Sedes is null || EdificioAdmin.Edificios is null)
+    {
+        <div class="ed-admin-skeleton ed-admin-skeleton-block" role="status" aria-label="Cargando campus"></div>
+    }
+    else
+    {
+        <div class="ed-admin-campus__grid">
+            <section class="ed-admin-campus__col" aria-labelledby="campus-sedes-title">
+                <header class="ed-admin-campus__col-head">
+                    <div>
+                        <span class="ed-admin-campus__step">1</span>
+                        <h2 id="campus-sedes-title" class="ed-admin-campus__col-title">Sedes</h2>
+                    </div>
+                    <NavLink class="btn btn-outline-primary btn-sm" href="@AppConstants.BlazorRoutes.Admin.SedesNuevo">
+                        + Agregar
+                    </NavLink>
+                </header>
+
+                @if (SedeAdmin.Sedes.Count == 0)
+                {
+                    <div class="ed-admin-campus__empty">
+                        <p class="small mb-2">Sin sedes registradas.</p>
+                        <NavLink class="btn btn-ed-accent btn-sm text-white" href="@AppConstants.BlazorRoutes.Admin.SedesNuevo">
+                            Crear sede
+                        </NavLink>
+                    </div>
+                }
+                else
+                {
+                    <ul class="ed-admin-campus__list" role="list">
+                        @foreach (var sede in SedeAdmin.Sedes)
+                        {
+                            <li>
+                                <button type="button"
+                                        class="ed-admin-campus__item @(sedeSeleccionadaId == sede.Id ? "ed-admin-campus__item--active" : null)"
+                                        @onclick="() => SeleccionarSede(sede.Id)">
+                                    <span class="ed-admin-campus__item-name">
+                                        @EstructuraDisplayLabels.Sede(sede.Codigo, sede.Nombre)
+                                    </span>
+                                    <span class="badge @(sede.Activo ? "text-bg-success" : "text-bg-secondary")">
+                                        @(sede.Activo ? "Activa" : "Inactiva")
+                                    </span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+
+                    @if (SedeSeleccionada is { } sedeSel)
+                    {
+                        <div class="ed-admin-campus__detail">
+                            <p class="small text-secondary mb-2">@(string.IsNullOrWhiteSpace(sedeSel.Direccion) ? "Sin dirección" : sedeSel.Direccion)</p>
+                            <div class="ed-admin-table-actions">
+                                <NavLink class="btn btn-outline-primary btn-sm"
+                                         href="@AppConstants.BlazorRoutes.Admin.SedesEditar(sedeSel.Id)">
+                                    Editar
+                                </NavLink>
+                                @if (sedeSel.Activo)
+                                {
+                                    <button type="button" class="btn btn-outline-warning btn-sm"
+                                            @onclick="() => SedeAdmin.TryDesactivarAsync(sedeSel)">
+                                        Desactivar
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm"
+                                            @onclick="() => SedeAdmin.ActivarOptimista(sedeSel)">
+                                        Activar
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </section>
+
+            <section class="ed-admin-campus__col" aria-labelledby="campus-edificios-title">
+                <header class="ed-admin-campus__col-head">
+                    <div>
+                        <span class="ed-admin-campus__step">2</span>
+                        <h2 id="campus-edificios-title" class="ed-admin-campus__col-title">Edificios</h2>
+                    </div>
+                    @if (sedeSeleccionadaId.HasValue)
+                    {
+                        <NavLink class="btn btn-outline-primary btn-sm"
+                                 href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevoParaSede(sedeSeleccionadaId.Value)">
+                            + Agregar
+                        </NavLink>
+                    }
+                </header>
+
+                @if (!sedeSeleccionadaId.HasValue)
+                {
+                    <div class="ed-admin-campus__empty ed-admin-campus__empty--muted">
+                        <p class="small mb-0">Selecciona una sede para ver sus edificios.</p>
+                    </div>
+                }
+                else if (EdificiosDeSede.Count == 0)
+                {
+                    <div class="ed-admin-campus__empty">
+                        <p class="small mb-2">Esta sede no tiene edificios.</p>
+                        <NavLink class="btn btn-ed-accent btn-sm text-white"
+                                 href="@AppConstants.BlazorRoutes.Admin.EdificiosNuevoParaSede(sedeSeleccionadaId.Value)">
+                            Crear edificio
+                        </NavLink>
+                    </div>
+                }
+                else
+                {
+                    <ul class="ed-admin-campus__list" role="list">
+                        @foreach (var edificio in EdificiosDeSede)
+                        {
+                            <li>
+                                <button type="button"
+                                        class="ed-admin-campus__item @(edificioSeleccionadoId == edificio.Id ? "ed-admin-campus__item--active" : null)"
+                                        @onclick="() => SeleccionarEdificio(edificio.Id)">
+                                    <span class="ed-admin-campus__item-name">
+                                        @EstructuraDisplayLabels.Edificio(edificio.Codigo, edificio.Nombre)
+                                    </span>
+                                    <span class="badge @(edificio.Activo ? "text-bg-success" : "text-bg-secondary")">
+                                        @(edificio.Activo ? "Activo" : "Inactivo")
+                                    </span>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+
+                    @if (EdificioSeleccionado is { } edSel)
+                    {
+                        <div class="ed-admin-campus__detail">
+                            <p class="small text-secondary mb-2">
+                                @edSel.TotalPisos piso@(edSel.TotalPisos == 1 ? "" : "s") configurado@(edSel.TotalPisos == 1 ? "" : "s")
+                            </p>
+                            <div class="ed-admin-table-actions">
+                                <NavLink class="btn btn-outline-primary btn-sm"
+                                         href="@AppConstants.BlazorRoutes.Admin.EdificiosEditar(edSel.Id)">
+                                    Editar
+                                </NavLink>
+                                @if (edSel.Activo)
+                                {
+                                    <button type="button" class="btn btn-outline-warning btn-sm"
+                                            @onclick="() => EdificioAdmin.TryDesactivarAsync(edSel)">
+                                        Desactivar
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-success btn-sm"
+                                            @onclick="() => EdificioAdmin.ActivarOptimista(edSel)">
+                                        Activar
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </section>
+
+            <section class="ed-admin-campus__col" aria-labelledby="campus-pisos-title">
+                <header class="ed-admin-campus__col-head">
+                    <div>
+                        <span class="ed-admin-campus__step">3</span>
+                        <h2 id="campus-pisos-title" class="ed-admin-campus__col-title">Pisos</h2>
+                    </div>
+                </header>
+
+                @if (!edificioSeleccionadoId.HasValue || EdificioSeleccionado is null)
+                {
+                    <div class="ed-admin-campus__empty ed-admin-campus__empty--muted">
+                        <p class="small mb-0">Selecciona un edificio para ver sus pisos.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="ed-admin-campus__pisos-panel">
+                        <p class="fw-medium mb-1">@EdificioSeleccionado.Nombre</p>
+                        @if (EdificioSeleccionado.TotalPisos < 1)
+                        {
+                            <p class="small text-secondary mb-3">Sin pisos configurados.</p>
+                        }
+                        else
+                        {
+                            <p class="small text-secondary mb-2">
+                                @FormatearRangoPisos(EdificioSeleccionado.TotalPisos)
+                            </p>
+                            <div class="ed-admin-campus__pisos-chips" aria-label="Pisos del edificio">
+                                @for (var n = 1; n <= EdificioSeleccionado.TotalPisos; n++)
+                                {
+                                    <span class="ed-admin-campus__piso-chip">Piso @n</span>
+                                }
+                            </div>
+                        }
+                        <NavLink class="btn btn-ed-accent btn-sm text-white mt-3"
+                                 href="@AppConstants.BlazorRoutes.Admin.EdificiosEditar(EdificioSeleccionado.Id)">
+                            Configurar pisos en edificio
+                        </NavLink>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private Guid? sedeSeleccionadaId;
+    private Guid? edificioSeleccionadoId;
+
+    private SedeListItemDto? SedeSeleccionada =>
+        sedeSeleccionadaId.HasValue
+            ? SedeAdmin.Sedes?.FirstOrDefault(s => s.Id == sedeSeleccionadaId.Value)
+            : null;
+
+    private EdificioListItemDto? EdificioSeleccionado =>
+        edificioSeleccionadoId.HasValue
+            ? EdificioAdmin.Edificios?.FirstOrDefault(e => e.Id == edificioSeleccionadoId.Value)
+            : null;
+
+    private List<EdificioListItemDto> EdificiosDeSede =>
+        !sedeSeleccionadaId.HasValue || EdificioAdmin.Edificios is null
+            ? []
+            : EdificioAdmin.Edificios
+                .Where(e => e.SedeId == sedeSeleccionadaId.Value)
+                .OrderBy(e => e.Nombre)
+                .ToList();
+
+    protected override void OnInitialized()
+    {
+        SedeAdmin.Subscribe(OnStateChanged);
+        EdificioAdmin.Subscribe(OnStateChanged);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SedeAdmin.InitializeAsync();
+        await EdificioAdmin.InitializeAsync();
+        SeleccionarPrimeraSedeSiHay();
+    }
+
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task OnFiltroSedesChanged()
+    {
+        await SedeAdmin.ReloadAsync();
+        if (sedeSeleccionadaId.HasValue && SedeAdmin.Sedes?.All(s => s.Id != sedeSeleccionadaId) == true)
+        {
+            sedeSeleccionadaId = null;
+            edificioSeleccionadoId = null;
+        }
+
+        SeleccionarPrimeraSedeSiHay();
+    }
+
+    private void SeleccionarSede(Guid sedeId)
+    {
+        sedeSeleccionadaId = sedeId;
+        EdificioAdmin.SedeFiltroId = sedeId;
+        edificioSeleccionadoId = null;
+        _ = EdificioAdmin.ReloadAsync();
+    }
+
+    private void SeleccionarEdificio(Guid edificioId) => edificioSeleccionadoId = edificioId;
+
+    private void SeleccionarPrimeraSedeSiHay()
+    {
+        if (sedeSeleccionadaId.HasValue || SedeAdmin.Sedes is null || SedeAdmin.Sedes.Count == 0)
+            return;
+
+        SeleccionarSede(SedeAdmin.Sedes[0].Id);
+    }
+
+    private static string FormatearRangoPisos(int total) =>
+        total == 1 ? "1 piso" : $"Pisos del 1 al {total}";
+
+    public void Dispose()
+    {
+        SedeAdmin.Dispose();
+        EdificioAdmin.Dispose();
+    }
+}

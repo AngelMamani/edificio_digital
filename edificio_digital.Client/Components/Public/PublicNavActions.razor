@@ -16,12 +16,7 @@
         <Authorized Context="authState">
             @if (RoleNavigation.IsSolicitante(authState.User))
             {
-                <NavLink class="btn btn-ed-account btn-sm ed-public-nav-actions__account"
-                         href="@AppConstants.BlazorRoutes.MiCuenta"
-                         @onclick="NotificarNavegacion">
-                    <UserAccountIcon Class="ed-icon-user--sm" />
-                    <span>Mi cuenta</span>
-                </NavLink>
+                <SolicitanteAccountMenu EnMovil="@EnMovil" OnNavigate="OnNavigate" />
                 <NavLink class="btn btn-ed-accent btn-sm text-white ed-public-nav-actions__cta"
                          href="@AppConstants.BlazorRoutes.Reservar"
                          @onclick="NotificarNavegacion">

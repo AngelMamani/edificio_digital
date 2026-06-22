@@ -1,0 +1,66 @@
+@page "/solicitante/mi-perfil"
+@page "/mi-perfil"
+
+<PageTitle>Mi cuenta · Edificio Digital</PageTitle>
+
+<RoleGuard RequiredRole="@Core.Roles.Solicitante">
+<div class="container py-4 py-md-5 ed-mi-cuenta ed-solicitante-perfil">
+    <SolicitanteBackLink />
+    <PageHeader Title="Mi cuenta"
+                Eyebrow="SOLICITANTE"
+                Subtitle="Consulta los datos de tu sesión activa en el portal de reservas." />
+
+    <AuthorizeView>
+        <Authorized Context="auth">
+            @{
+                var nombre = UserClaims.GetDisplayName(auth.User);
+                var email = UserClaims.GetDisplayEmail(auth.User);
+                var userId = auth.User.FindFirst(Core.Claims.UserId)?.Value;
+            }
+
+            <article class="ed-solicitante-perfil__card" aria-labelledby="perfil-datos-title">
+                <header class="ed-solicitante-perfil__header">
+                    <span class="ed-solicitante-perfil__avatar" aria-hidden="true">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+                        </svg>
+                    </span>
+                    <div class="ed-solicitante-perfil__header-text">
+                        <h2 id="perfil-datos-title" class="ed-solicitante-perfil__title">
+                            @(string.IsNullOrWhiteSpace(nombre) ? "Usuario solicitante" : nombre)
+                        </h2>
+                        @if (!string.IsNullOrWhiteSpace(email))
+                        {
+                            <p class="ed-solicitante-perfil__subtitle">@email</p>
+                        }
+                        <span class="ed-solicitante-perfil__role">@Core.Roles.Display.Solicitante</span>
+                    </div>
+                </header>
+
+                <dl class="ed-solicitante-perfil__fields">
+                    <div class="ed-solicitante-perfil__field">
+                        <dt>Nombre completo</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(nombre) ? "—" : nombre)</dd>
+                    </div>
+                    <div class="ed-solicitante-perfil__field">
+                        <dt>Correo electrónico</dt>
+                        <dd>@(string.IsNullOrWhiteSpace(email) ? "—" : email)</dd>
+                    </div>
+                    <div class="ed-solicitante-perfil__field">
+                        <dt>Rol en el sistema</dt>
+                        <dd>@Core.Roles.Display.Solicitante</dd>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(userId))
+                    {
+                        <div class="ed-solicitante-perfil__field">
+                            <dt>Identificador de usuario</dt>
+                            <dd class="ed-solicitante-perfil__mono">@userId</dd>
+                        </div>
+                    }
+                </dl>
+            </article>
+        </Authorized>
+    </AuthorizeView>
+</div>
+</RoleGuard>

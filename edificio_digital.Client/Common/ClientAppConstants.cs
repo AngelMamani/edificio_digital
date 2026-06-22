@@ -13,12 +13,15 @@ public static class ClientAppConstants
             public const string UsuariosNuevo = "/admin/usuarios/nuevo";
             public static string UsuariosEditar(Guid id) => $"/admin/usuarios/{id}";
             public const string Auditoria = "/admin/auditoria";
+            public const string Campus = "/admin/campus";
             public const string Sedes = "/admin/sedes";
             public const string SedesNuevo = "/admin/sedes/nuevo";
             public static string SedesEditar(Guid id) => $"/admin/sedes/{id}";
             public const string Edificios = "/admin/edificios";
             public const string EdificiosNuevo = "/admin/edificios/nuevo";
             public static string EdificiosEditar(Guid id) => $"/admin/edificios/{id}";
+            public static string EdificiosNuevoParaSede(Guid sedeId) =>
+                $"/admin/edificios/nuevo?sedeId={sedeId}";
             public const string Pisos = "/admin/pisos";
             public const string PisosNuevo = "/admin/pisos/nuevo";
             public static string PisosEditar(Guid id) => $"/admin/pisos/{id}";
@@ -34,6 +37,7 @@ public static class ClientAppConstants
             public const string Ambientes = "/admin/ambientes";
             public const string AmbientesNuevo = "/admin/ambientes/nuevo";
             public static string AmbientesEditar(Guid id) => $"/admin/ambientes/{id}";
+            public static string AmbientesHorario(Guid id) => $"/admin/ambientes/{id}/horario";
             public const string Reservas = "/admin/reservas";
             public const string Configuracion = "/admin/configuracion";
             public const string ConfiguracionApariencia = "/admin/configuracion/apariencia";
@@ -58,6 +62,7 @@ public static class ClientAppConstants
             public const string MisReservas = "/mis-reservas";
             public const string Disponibilidad = "/disponibilidad";
             public const string Ambientes = "/ambientes";
+            public const string MiPerfil = "/solicitante/mi-perfil";
 
             public static string DisponibilidadPara(Guid ambienteId) =>
                 $"{Disponibilidad}?ambiente={ambienteId}";
@@ -71,9 +76,10 @@ public static class ClientAppConstants
         public const string AccessDenied = Auth.AccessDenied;
         public const string AdminHome = Admin.Home;
         public const string AdminUsuarios = Admin.UsuariosList;
-        public const string AdminSedes = Admin.Sedes;
-        public const string AdminEdificios = Admin.Edificios;
-        public const string AdminPisos = Admin.Pisos;
+        public const string AdminCampus = Admin.Campus;
+        public const string AdminSedes = Admin.Campus;
+        public const string AdminEdificios = Admin.Campus;
+        public const string AdminPisos = Admin.Campus;
         public const string AdminDependencias = Admin.Dependencias;
         public const string AdminTiposAmbiente = Admin.TiposAmbiente;
         public const string AdminTiposEquipo = Admin.TiposEquipo;
@@ -87,5 +93,6 @@ public static class ClientAppConstants
         public const string MisReservas = Reservas.MisReservas;
         public const string ConsultarDisponibilidad = Reservas.Disponibilidad;
         public const string AmbientesReservables = Reservas.Ambientes;
+        public const string MiPerfil = Reservas.MiPerfil;
     }
 }

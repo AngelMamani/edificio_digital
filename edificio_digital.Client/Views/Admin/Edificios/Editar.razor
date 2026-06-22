@@ -15,7 +15,7 @@
 else if (noEncontrado)
 {
     <Alert Visible="true" Variant="warning">Edificio no encontrado.</Alert>
-    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Edificios">Volver</NavLink>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Campus">Volver</NavLink>
 }
 else
 {
@@ -38,7 +38,7 @@ else
                     <button type="submit" class="btn btn-ed-accent text-white px-4">
                         Guardar cambios
                     </button>
-                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Edificios">Cancelar</NavLink>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Campus">Cancelar</NavLink>
                 </div>
             </EditForm>
         </div>
@@ -110,7 +110,7 @@ else
         var optimista = EdificioListItemMapper.FromUpdate(Id, payload);
 
         RefreshNotifier.QueuePendingUpdate(optimista);
-        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Edificios, replace: true);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Campus, replace: true);
         _ = Alerts.ToastSuccessAsync(
             payload.Activo ? "Edificio actualizado y activado." : "Edificio actualizado correctamente.");
         _ = PersistirEdicionAsync(payload);

@@ -1,0 +1,168 @@
+@inject AuthSession AuthSession
+
+<AuthorizeView>
+    <Authorized Context="auth">
+        @if (RoleNavigation.IsSolicitante(auth.User))
+        {
+            var name = UserClaims.GetDisplayName(auth.User);
+            var email = UserClaims.GetDisplayEmail(auth.User);
+
+            @if (EnMovil)
+            {
+                <div class="ed-sol-account-menu ed-sol-account-menu--mobile">
+                    <div class="ed-sol-account-menu__profile">
+                        <span class="ed-sol-account-menu__avatar" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="8" r="4" />
+                                <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+                            </svg>
+                        </span>
+                        <div class="ed-sol-account-menu__identity">
+                            @if (!string.IsNullOrWhiteSpace(name))
+                            {
+                                <span class="ed-sol-account-menu__name">@name</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(email))
+                            {
+                                <span class="ed-sol-account-menu__email">@email</span>
+                            }
+                            <span class="ed-sol-account-menu__role">@Core.Roles.Display.Solicitante</span>
+                        </div>
+                    </div>
+                    <NavLink class="ed-sol-account-menu__item"
+                             href="@AppConstants.BlazorRoutes.MiCuenta"
+                             @onclick="NotificarNavegacion">
+                        <span class="ed-sol-account-menu__item-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5z"/></svg>
+                        </span>
+                        Panel principal
+                    </NavLink>
+                    <NavLink class="ed-sol-account-menu__item"
+                             href="@AppConstants.BlazorRoutes.MiPerfil"
+                             @onclick="NotificarNavegacion">
+                        <span class="ed-sol-account-menu__item-icon" aria-hidden="true">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+                        </span>
+                        Mi cuenta
+                    </NavLink>
+                    <button type="button"
+                            class="ed-sol-account-menu__logout"
+                            @onclick="LogoutAsync"
+                            disabled="@cerrandoSesion">
+                        @(cerrandoSesion ? "Cerrando sesión…" : "Salir de cuenta")
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="ed-sol-account-menu ed-sol-account-menu--desktop @(menuAbierto ? "ed-sol-account-menu--open" : null)">
+                    @if (menuAbierto)
+                    {
+                        <button type="button"
+                                class="ed-sol-account-menu__backdrop"
+                                aria-label="Cerrar menú de cuenta"
+                                @onclick="CerrarMenu"></button>
+                    }
+
+                    <button type="button"
+                            class="ed-sol-account-menu__trigger"
+                            aria-expanded="@menuAbierto"
+                            aria-haspopup="true"
+                            aria-label="Cuenta y configuración"
+                            @onclick="ToggleMenu">
+                        <svg class="ed-sol-account-menu__trigger-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                        </svg>
+                    </button>
+
+                    @if (menuAbierto)
+                    {
+                        <div class="ed-sol-account-menu__panel" role="menu" @onclick:stopPropagation="true">
+                            <div class="ed-sol-account-menu__profile">
+                                <span class="ed-sol-account-menu__avatar" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="8" r="4" />
+                                        <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+                                    </svg>
+                                </span>
+                                <div class="ed-sol-account-menu__identity">
+                                    @if (!string.IsNullOrWhiteSpace(name))
+                                    {
+                                        <span class="ed-sol-account-menu__name">@name</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(email))
+                                    {
+                                        <span class="ed-sol-account-menu__email">@email</span>
+                                    }
+                                    <span class="ed-sol-account-menu__role">@Core.Roles.Display.Solicitante</span>
+                                </div>
+                            </div>
+                            <div class="ed-sol-account-menu__divider" role="separator"></div>
+                            <NavLink class="ed-sol-account-menu__item"
+                                     href="@AppConstants.BlazorRoutes.MiCuenta"
+                                     role="menuitem"
+                                     @onclick="CerrarYNavegar">
+                                <span class="ed-sol-account-menu__item-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V9.5z"/></svg>
+                                </span>
+                                Panel principal
+                            </NavLink>
+                            <NavLink class="ed-sol-account-menu__item"
+                                     href="@AppConstants.BlazorRoutes.MiPerfil"
+                                     role="menuitem"
+                                     @onclick="CerrarYNavegar">
+                                <span class="ed-sol-account-menu__item-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+                                </span>
+                                Mi cuenta
+                            </NavLink>
+                            <button type="button"
+                                    class="ed-sol-account-menu__logout"
+                                    role="menuitem"
+                                    @onclick="LogoutAsync"
+                                    disabled="@cerrandoSesion">
+                                <span class="ed-sol-account-menu__item-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                                </span>
+                                @(cerrandoSesion ? "Cerrando sesión…" : "Salir de cuenta")
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public bool EnMovil { get; set; }
+    [Parameter] public EventCallback OnNavigate { get; set; }
+
+    private bool menuAbierto;
+    private bool cerrandoSesion;
+
+    private void ToggleMenu() => menuAbierto = !menuAbierto;
+
+    private void CerrarMenu() => menuAbierto = false;
+
+    private Task CerrarYNavegar()
+    {
+        menuAbierto = false;
+        return NotificarNavegacion();
+    }
+
+    private Task NotificarNavegacion()
+    {
+        if (OnNavigate.HasDelegate)
+            return OnNavigate.InvokeAsync();
+        return Task.CompletedTask;
+    }
+
+    private async Task LogoutAsync()
+    {
+        cerrandoSesion = true;
+        menuAbierto = false;
+        await AuthSession.SignOutAsync();
+    }
+}

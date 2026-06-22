@@ -27,4 +27,8 @@ public interface IDisponibilidadAmbienteService
         Guid id,
         bool disponible,
         CancellationToken cancellationToken = default);
+
+    Task<DisponibilidadAmbienteOperationResultDto> VincularFranjasCatalogoAsync(
+        Guid ambienteId,
+        CancellationToken cancellationToken = default);
 }

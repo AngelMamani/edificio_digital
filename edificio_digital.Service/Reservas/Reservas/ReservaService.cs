@@ -346,7 +346,7 @@ public class ReservaService(
 
     private static string? ValidarPlazoReserva(DateOnly fechaInicio, DateOnly fechaFin)
     {
-        var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
+        var hoy = DateOnly.FromDateTime(DateTime.Today);
         return ReservaPlazos.ValidarRangoFechas(fechaInicio, fechaFin, hoy);
     }
 

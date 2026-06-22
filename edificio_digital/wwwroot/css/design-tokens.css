@@ -29,7 +29,7 @@
 
   /* paleta logo EDDI · UNAMAD (Edificio Digital) */
   --ed-eddi-red: #c62828;
-  --ed-eddi-red-dark: #8e0000;
+  --ed-eddi-red-dark: #8e1c1c;
   --ed-eddi-orange: #ff9800;
   --ed-eddi-teal: #00897b;
   --ed-eddi-cyan: #00bcd4;
@@ -40,7 +40,7 @@
   --ed-eddi-gold: #ffc107;
   --ed-eddi-cream: #faf7f2;
   --ed-eddi-cream-2: #f0ebe3;
-  --ed-eddi-gradient-fire: linear-gradient(115deg, var(--ed-eddi-red) 0%, var(--ed-eddi-orange) 100%);
+  --ed-eddi-gradient-fire: linear-gradient(180deg, var(--ed-eddi-red) 0%, var(--ed-eddi-red-dark) 100%);
   --ed-eddi-gradient-eddi: linear-gradient(115deg, var(--ed-eddi-teal) 0%, var(--ed-eddi-cyan) 100%);
   --ed-eddi-gradient-unamad: linear-gradient(115deg, var(--ed-eddi-magenta) 0%, var(--ed-eddi-pink) 100%);
   --ed-eddi-gradient-hero-text: linear-gradient(

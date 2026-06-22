@@ -1,4 +1,3 @@
-@* Alta de edificio: feedback inmediato; persistencia API en segundo plano. *@
 @page "/admin/edificios/nuevo"
 @inject NavigationManager Nav
 @inject UiAlertService Alerts
@@ -19,7 +18,7 @@ else if (sedesActivas.Count == 0)
     <Alert Visible="true" Variant="warning">
         No hay sedes activas. Crea o activa una sede antes de registrar edificios.
     </Alert>
-    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Sedes">Ir a sedes</NavLink>
+    <NavLink class="btn btn-outline-secondary btn-sm" href="@AppConstants.BlazorRoutes.Admin.Campus">Ir a campus</NavLink>
 }
 else
 {
@@ -40,7 +39,7 @@ else
                     <button type="submit" class="btn btn-ed-accent text-white px-4">
                         Crear edificio
                     </button>
-                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Edificios">Cancelar</NavLink>
+                    <NavLink class="btn btn-outline-secondary" href="@AppConstants.BlazorRoutes.Admin.Campus">Cancelar</NavLink>
                 </div>
             </EditForm>
         </div>
@@ -48,6 +47,9 @@ else
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "sedeId")]
+    public Guid? SedeIdQuery { get; set; }
+
     private CrearEdificioRequestDto model = new();
     private IReadOnlyList<SedeListItemDto> sedesActivas = [];
     private bool cargando = true;
@@ -57,7 +59,9 @@ else
         try
         {
             sedesActivas = (await SedeApi.ListAsync(soloActivas: true)).ToList();
-            if (sedesActivas.Count > 0)
+            if (SedeIdQuery is Guid sedeQuery && sedesActivas.Any(s => s.Id == sedeQuery))
+                model.SedeId = sedeQuery;
+            else if (sedesActivas.Count > 0)
                 model.SedeId = sedesActivas[0].Id;
         }
         catch
@@ -92,7 +96,7 @@ else
 
         RefreshNotifier.QueuePendingAdd(optimista);
         SedeRefreshNotifier.MarcarSedeConEdificios(payload.SedeId);
-        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Edificios, replace: true);
+        Nav.NavigateTo(AppConstants.BlazorRoutes.Admin.Campus, replace: true);
         _ = Alerts.ToastSuccessAsync("Edificio creado correctamente.");
         _ = PersistirCreacionAsync(payload, codigo);
     }
